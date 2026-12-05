@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1210">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Escape the Labyrinth</title>
+<style>{{css}}</style>
+<script>{{artwork}}</script>
+<script>{{engine}}</script>
+<script>{{ui}}</script>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="seal" aria-hidden="true">◈</span><span class="brand-name">Escape the <em>Labyrinth</em><small>Tabletop playtest</small></span></div>
+  <div class="bar-status"><span class="chip" id="mode"></span><span class="chip" id="round"></span></div>
+  <nav><button id="party-help" class="quiet">Party</button><button id="journal-help" class="quiet">Log</button><button id="rules" class="quiet">Rules</button><button id="new" class="brass">New game</button></nav>
+</header>
+<main class="table">
+  <section class="stage" id="stage" aria-label="Game board">
+    <div class="stage-tools">
+      <span class="rotation-indicator" id="rotation-marker"></span>
+      <span class="view-tools"><button class="icon-btn" id="view-left" aria-label="Turn the board left" title="Turn the board left">↺</button><button class="icon-btn" id="view-flat" aria-label="Toggle flat view" title="Flat or tilted view">◱</button><button class="icon-btn" id="view-right" aria-label="Turn the board right" title="Turn the board right">↻</button></span>
+    </div>
+    <div class="scene">
+      <div class="board3d" id="board3d">
+        <div class="plinth" aria-hidden="true"><span class="plinth-side s"></span><span class="plinth-side n"></span><span class="plinth-side e"></span><span class="plinth-side w"></span></div>
+        <div class="columns" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span></div>
+        <div class="rows" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+        <div id="board" class="board" aria-label="Labyrinth tiles"></div>
+      </div>
+    </div>
+    <div class="legend"><span><i class="legend-gold"></i>Pedestal</span><span><i class="legend-red"></i>Sprung trap</span><span><i class="legend-green"></i>Gate</span><span><i class="legend-path"></i>Braced passage</span><span><i class="legend-rubble"></i>Collapsed</span></div>
+  </section>
+  <aside class="hud">
+    <section class="card turn-card"><div class="turn-top"><span class="eyebrow">Active player</span><span id="ap" class="ap"></span></div><div class="active" id="active"></div></section>
+    <section class="card action-card"><div id="actions"></div><button id="end" class="brass end">End turn <span aria-hidden="true">→</span></button></section>
+    <section class="card doom-card"><div class="eyebrow">Escape progress</div><div id="progress"></div></section>
+    <section class="card party"><div class="eyebrow">The party</div><div id="party"></div></section>
+  </aside>
+</main>
+<section class="journal card"><div class="journal-head"><div class="eyebrow">Session log</div><button id="export" class="quiet">Download playtest log</button></div><div id="log"></div></section>
+<dialog id="dialog"><div id="dialog-content"></div></dialog>
+</body>
+</html>
