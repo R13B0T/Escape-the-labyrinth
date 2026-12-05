@@ -1,0 +1,37 @@
+name: Game checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  balance:
+    name: Balance simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Engine parses
+        run: node --check src/engine.js
+      - name: Win rates stay in their target bands
+        run: node sim/check.js 400
+
+  ui:
+    name: UI stress test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the game
+        run: node build.js
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Play random games through the page
+        run: node sim/ui-fuzz.js

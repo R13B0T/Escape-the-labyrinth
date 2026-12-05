@@ -1,0 +1,29 @@
+
+</head>
+<body>
+<header class="top"><div class="top-inner">
+<a class="brand" href="#title"><span class="seal" aria-hidden="true">◇</span><span>LABYRINTH <small>TABLETOP PLAYTEST</small></span></a>
+<nav><button id="party-help" class="quiet">Party</button><button id="journal-help" class="quiet">Log</button><button id="rules" class="quiet">How to play</button><button id="new" class="outline">＋ New game</button></nav></div></header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div class="hero-copy"><div class="eyebrow"><span></span> A COOPERATIVE DUNGEON GAME</div><h1 id="title">Escape the <em>Labyrinth</em></h1><p>Explore the shifting maze. Secure the pedestals.<br class="wide"> Get everyone to the gate.</p></div>
+<div class="hero-art" aria-hidden="true"></div>
+</section>
+<section class="game" aria-label="Game">
+<div class="maze-panel">
+<div class="section-head"><div><div class="eyebrow">THE GAME BOARD</div><h2>The Shifting Maze</h2></div><div class="board-status"><span class="rotation-indicator" id="rotation-marker"></span><span class="mode" id="mode"></span></div></div>
+<div class="frame"><div class="columns" aria-hidden="true"> <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span></div><div class="rows" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div><div id="board" class="board" aria-label="Labyrinth tiles"></div></div>
+<div class="legend"><span><i class="legend-gold"></i> Pedestal</span><span><i class="legend-red"></i> Trap</span><span><i class="legend-green"></i> Gate</span><span><i class="legend-path"></i> Braced passage</span></div>
+</div>
+<aside>
+<section class="turn-panel panel"><div class="turn-top"><div class="eyebrow" id="round"></div><span id="ap" class="ap"></span></div><div class="active" id="active"></div><div id="actions"></div><button id="end" class="gold end">End turn <span>→</span></button></section>
+<section class="panel party"><div class="eyebrow">THE PARTY</div><div id="party"></div></section>
+<section class="panel progress"><div class="eyebrow">ESCAPE PROGRESS</div><div id="progress"></div></section>
+</aside>
+</section>
+<section class="journal panel"><div><div class="eyebrow">SESSION LOG</div><h2>Into the maze</h2></div><div id="log"></div><button id="export" class="outline">Download playtest log</button></section>
+</main>
+<footer>ESCAPE THE LABYRINTH <span>·</span> PASS &amp; PLAY</footer>
+<dialog id="dialog"><div id="dialog-content"></div></dialog>
+</body>
+</html>

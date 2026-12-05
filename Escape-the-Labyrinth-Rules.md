@@ -1,127 +1,180 @@
 # Escape the Labyrinth
 
-**Playtest rules for 2–4 players sharing one iPad**
+**Playtest rules v4 for 2–4 players sharing one iPad. Written so every rule also works on a physical table.**
 
-Explore a shifting maze, secure one pedestal per player, and bring everyone to the gate. You win or escape as a team.
+Explore a shifting, collapsing maze. Secure one pedestal per player and get everyone onto the gate before the labyrinth falls. You win or lose as a team.
+
+## What changed in v4
+
+- **You can lose.** A downed player who is hit again is lost. The maze collapses tile by tile, and it falls completely at the end of the last round.
+- **Tremors** collapse a tile at the end of each round, starting part-way through the game.
+- **Traps are hidden** on Standard and Expert. You find one by stepping on it.
+- **Minotaurs hunt.** On a 5–6, a Minotaur steps toward the player who just finished their turn. Once the gate opens, the large Minotaur moves twice.
+- **A tighter maze.** Corridor tiles no longer get a random extra exit. Pedestals have three exits, and there are dead ends.
+- **Each corridor can be searched once.** Rescue costs 2 AP and restores 2 health.
+- **Fewer rotations.** Halve the count die, rounding up (1–3 rotations). That's faster at a real table.
+- **Reworked roles:** Cursed, Engineer and Control Freak. See Character powers.
+- **Stars** replace the Clean Escape.
 
 ## Start a game
 
-1. Tap **New game**, select the number of players, and choose a difficulty.
-2. Enter your names and draw a character for each player. The deck has one card per character, so every player gets a different role.
-3. The game sets up a randomized 5×5 maze with columns **A–E** and rows **1–5**. It places the exit gate, one more pedestal than there are players, six trap tiles, and one large Minotaur. The gate and your starting tiles are revealed.
-4. Each player begins with **5 health**, **2 personal tokens**, and an empty inventory. Pass the iPad to the first player after the quick-start guide.
+1. Tap **New game**, choose 2–4 players and a difficulty.
+2. Enter names and draw a character for each player. The deck has one card per character.
+3. The game builds a random 5×5 maze, columns **A–E** and rows **1–5**:
+   - one gate, which starts revealed;
+   - one more pedestal than there are players;
+   - six trap tiles among the corridors;
+   - one large Minotaur.
+4. Each player starts on their own revealed corridor tile, at least 2 steps from the gate and never on a trap. The large Minotaur starts at least 2 steps from every player.
+5. Each player begins with **5 health**, **2 personal tokens** and an empty inventory.
 
-| Players | Pedestals in the maze | Pedestals needed to open the gate |
+| Players | Pedestals in the maze | Pedestals needed |
 |---:|---:|---:|
 | 2 | 3 | 2 |
 | 3 | 4 | 3 |
 | 4 | 5 | 4 |
 
+**Physical setup:** shuffle the corridor tiles (6 straights, 6 corners, 5 T-junctions, 2 crossroads, 2 dead ends, using as many as the layout needs). Place every tile face down. Put a face-down trap chit under six of the corridor tiles.
+
 ## Tokens and pedestals
 
-**Your two tokens are your personal supply. One secured pedestal takes one token from each of two different players.** For example, Alex can spend one token with Sam on one pedestal and a second token with Riley on another.
+**Your two tokens are your personal supply. One secured pedestal takes one token from each of two different players.**
 
-- **Find a pedestal.** Reveal dark tiles until you uncover a gold diamond. Finding a pedestal leaves it unsecured.
-- **Place one token.** Stand on a pedestal that has no Minotaur and spend 1 AP to place your own token. A pedestal holding a single token stays unsecured until a different player adds theirs.
-- **Secure it together.** If two players with tokens stand on the same empty pedestal, either can choose **Secure with [name]**. The acting player pays 2 AP to place one token from each player at once. If one of the pair has already placed a token there, finishing the pair costs 1 AP.
-- **Clear an occupied pedestal.** The joint placement action costs 1 extra AP to drive off the Minotaur or Minotaurs on the tile. A solo placement requires the pedestal to be clear.
-- **Recover a loose token.** A Minotaur that enters a pedestal tile knocks any single token back to its owner. You can also tap that pedestal from anywhere and spend 1 AP to recall your own loose token.
+- **Place one token.** Stand on a pedestal with no Minotaur on it and spend 1 AP. A pedestal with one token stays unsecured.
+- **Finish a pedestal.** A different player stands on it and places their token for 1 AP.
+- **Secure together.** If two players with tokens share a pedestal, the acting player can pay 2 AP to place both tokens.
+- **Clear a Minotaur.** Securing together costs 1 extra AP to drive off any Minotaurs on the tile. A solo placement needs the tile clear.
+- **Loose tokens.** A Minotaur that arrives on a pedestal, however it gets there, knocks a single token back to its owner. You can also recall your own loose token from anywhere for 1 AP.
 
-Once a pedestal has two tokens from different players, it counts as **one secured pedestal**. Both tokens are locked there. Rotations and Minotaurs leave secured pedestals intact. The game only offers placements that preserve enough possible pairs to meet the team’s goal.
+Secured pedestals survive rotations and tremors. The game only offers placements that still leave a legal way to pair everyone's remaining tokens.
 
 ## On your turn
 
-You normally start with **4 action points (AP)**. The Over Achiever starts with **5 AP** while standing. A downed player starts with **1 AP**. AP covers your whole turn, and unused AP is lost when you end it.
-
-Tap a tile to see the actions available there. Movement and adjacency are horizontal or vertical.
+You have **4 AP** (Over Achiever 5). A downed player has **1 AP**. Unused AP is lost unless you bank it.
 
 | Action | Cost | How it works |
 |---|---:|---|
-| **Move here** | 1 AP | Move to an adjacent revealed tile through matching corridor exits or a braced passage. |
-| **Reveal tile** | 1 AP | Flip an adjacent hidden tile if your current tile has an exit facing it. Your pawn stays put. |
-| **Force a crossing** | 3 AP | Reveal and cross to an adjacent tile without relying on matching exits. This pays for that crossing only. |
-| **Brace a passage** | 1 AP per player | Two different players contribute to the same blocked edge. Start while a teammate shares your tile. The second contribution reveals the next tile and creates a permanent connection that survives rotations. |
-| **Search for an item** | 1 AP | While standing on a regular corridor tile, roll a d6. On **2, 4, or 6**, draw an item if the deck has cards. The Treasure Hunter draws on **3–6**. |
-| **Rescue a teammate** | 1 AP | While sharing a tile with a downed teammate, restore them to 1 health. |
-| **Use a token, item, or character power** | Varies | Tap the relevant tile and select an available action. |
+| **Move** | 1 | Move to an adjacent revealed tile through matching exits or a braced passage. |
+| **Reveal** | 1 | Flip an adjacent hidden tile that your current tile has an exit facing. Your pawn stays put. |
+| **Force a crossing** | 3 | Reveal and cross into an adjacent tile with no matching exits. You can't cross into rubble. |
+| **Brace a passage** | 1 each | Two players each pay 1 to open a blocked edge permanently. Start it while a teammate shares your tile. |
+| **Search** | 1 | On a corridor nobody has searched: roll a d6 and draw an item on 2, 4 or 6. Mark the tile as searched. |
+| **Rescue** | 2 | On a downed teammate's tile: restore them to 2 health. |
+| **Items and powers** | varies | Tap the relevant tile. |
 
-You can **bank AP across turns** toward the same forced crossing or joint pedestal placement. For example, a downed player can bank 1 AP per turn and complete a forced crossing on the third contribution.
+You can **bank AP** across turns toward a forced crossing or a joint pedestal placement. The banked amount shows on the action.
 
-## End your turn
+## End of turn
 
-Tap **End turn**. Resolve rotations first, then move the Minotaurs one at a time. Read each result before passing the iPad.
+Tap **End turn**. Resolve these in order.
 
-### Rotate the maze
+### 1. Rotate the maze
 
-Only **one column** is active during a turn. The game randomly selects the starting column, then advances the marker one column after each turn, cycling **A → B → C → D → E → A**.
+One column is active each turn. It starts at random and advances A → B → C → D → E → A.
 
-1. Roll **one d6** for the **number of rotation attempts** in the active column.
-2. For each attempt, roll **one d6** to select a row. Use **1–5** and reroll a **6**. The same row can come up more than once.
-3. Roll **one more d6** for the number of **90° clockwise quarter-turns** for that tile. A 4 means a full turn. A 5 or 6 ends in the same orientation as one or two quarter-turns, respectively.
+1. Roll a d6 and **halve it, rounding up**: 1–2 gives one rotation, 3–4 two, 5–6 three.
+2. For each rotation, roll a d6 for the row (reroll a 6), then a d6 for how many quarter-turns clockwise that tile makes.
 
-For example, with column C active, a count roll of **2** gives two attempts. If the first row roll is **4** and the rotation roll is **3**, tile **C4** turns **270° clockwise**. The second attempt rolls for another row in column C and then rolls its rotation. There is no rotation-card draw.
+Tiles shored up by the Engineer don't turn.
 
-### Move the Minotaurs
+### 2. Move the Minotaurs
 
-Roll once for each Minotaur, starting with the large one.
+Roll once for each Minotaur, the large one first. **Once the gate is open, the large Minotaur rolls twice.**
 
 | d6 | Move |
 |---:|---|
-| 1 | West, one tile |
-| 2 | North, one tile |
-| 3 | East, one tile |
-| 4 | South, one tile |
-| 5–6 | Stay |
+| 1 | West |
+| 2 | North |
+| 3 | East |
+| 4 | South |
+| 5–6 | **Hunt:** if the player who just finished their turn is standing within range, step one tile toward them. Close the longer gap first, or the column gap if they're equal. Otherwise stay. |
 
-Minotaurs ignore corridor walls. A move off the board becomes a stay. If a Minotaur enters a player’s tile, that player rolls to dodge. A player entering a tile occupied by a Minotaur also rolls to dodge. Roll **1** to avoid the hit. The Adventurer avoids it on **1–2**. Otherwise lose **1 health**. A Minotaur that stays put during its movement roll does not attack again.
+Hunting range is 2 tiles (3 on Expert). Minotaurs ignore walls, can't enter rubble, and treat a move off the board as staying put. A Minotaur that enters a player's tile attacks. A player who enters a Minotaur's tile is attacked too. **Dodge on a 1** (Adventurer 1–2), otherwise lose 1 health. Hunting Minotaurs ignore downed players, because they hunt what moves.
 
-## Traps and health
+### 3. Tremor (end of round only)
 
-Entering a red trap tile triggers a trap card, including on a return visit. If you start the game on a trap tile, draw at the beginning of your first turn. Revealing a trap from an adjacent tile leaves it untriggered until someone enters.
+A round is one turn per player. From the difficulty's tremor round onward, at the end of each round:
+
+1. Roll a column and a row (d6 each, reroll 6s).
+2. That tile **collapses into rubble** unless any of these is true:
+   - it's the gate, or next to the gate;
+   - it's a secured pedestal;
+   - someone, a player or a Minotaur, is standing on it. Players on a tile that holds dodge falling rubble on 1–3, otherwise they lose 1 health;
+   - the Engineer has shored it up.
+3. Rubble is gone for good. Nobody can enter it or cross it, and braced passages into it break. A loose token on it goes back to its owner.
+
+If too few pedestals survive to open the gate, the team loses.
+
+## Traps
+
+Entering a trap tile draws a trap card, on every visit. On **Standard and Expert, traps are hidden**: a revealed trap tile looks like any other corridor until someone steps on it, and then it's marked. A **Torch** can spot a trap ahead of time.
 
 | Trap card | Result |
 |---|---|
-| **Pressure Plate** | Dodge on **1–2** or lose **1 health**. |
-| **Falling Stones** | Dodge on **1–3** or lose **2 health**. |
-| **Roaming Minotaur** | Spawn a roaming Minotaur at a random tile, if the difficulty’s Minotaur limit allows another. |
+| **Pressure Plate** | Dodge on 1–2, otherwise lose 1 health. |
+| **Falling Stones** | Dodge on 1–3, otherwise lose 2 health. |
+| **Roaming Minotaur** | If the Minotaur limit allows another, roll a column and row for it, rerolling any tile that's occupied or rubble. |
 
-The Adventurer’s dodge range also improves by one face on damage traps. The trap deck reshuffles when it runs out. Health ranges from **0 to 5**. At zero health, your player is downed and gets **1 AP** at the start of their turns. They can still move, work toward crossings and pedestals, and reach the gate. Searching and using items or active character powers require you to be standing. A teammate can rescue them. The team keeps playing even if everyone is downed.
+The Adventurer dodges on one extra face for traps and rubble too. The trap deck reshuffles when it runs out.
+
+## Health, downed and lost
+
+Health runs from 0 to 5. At 0 you're **downed**: you get 1 AP, can move, can work on crossings and pedestals, and can reach the gate. You can't search or use items or active powers. A teammate on your tile can rescue you for 2 AP. A Medic or a Medpac can also revive you.
+
+**If a downed player is hit again, by a Minotaur, a trap or falling rubble, they're lost and the team loses.**
 
 ## Items
 
-A successful search reveals the drawn card if the item deck has cards left. The item deck does not refill. Items you can use go into your inventory. The active player’s item count appears during their turn, and **Party** lists what everyone carries. Each usable item costs **1 AP** and is consumed when used.
+Draw an item on a successful search. The item deck doesn't refill. Using an item costs 1 AP and uses it up.
 
 | Item | Effect |
 |---|---|
 | **Pick** | Cross a blocked edge into a revealed adjacent tile. |
-| **Torch** | Reveal any hidden tile without moving. |
-| **Repellent** | Drive the large Minotaur to an adjacent tile or remove a roaming Minotaur from the board. Select an adjacent Minotaur to use it. |
-| **Medpac** | Restore 2 health to everyone on your tile, including you, up to the 5-health cap. |
-| **Rotate Tile** | Turn your tile or a revealed adjacent tile by 90° or 180° clockwise. |
-| **Clinging Idol** | Applies when drawn. Lose 1 AP at the start of your next turn, with a minimum of 1 AP. Then the curse clears. |
+| **Torch** | Reveal any hidden tile, and spot whether it's trapped. You can also use it on a revealed tile to check for a hidden trap. |
+| **Repellent** | Drive the large Minotaur to an adjacent tile, or remove a roaming Minotaur. It must be on your tile or next to you. |
+| **Medpac** | Everyone on your tile gains 2 health, up to 5. Revives downed players. |
+| **Rotate Tile** | Turn your tile or a revealed adjacent tile 90° or 180° clockwise. |
+| **Clinging Idol** (3 in the deck) | Takes effect when drawn: lose 1 AP at the start of your next turn, to a minimum of 1. |
+
+Deck: Pick 4, Torch 4, Repellent 4, Medpac 4, Rotate Tile 5, Clinging Idol 3.
 
 ## Character powers
 
 | Role | Power |
 |---|---|
-| **Control Freak** | Spend 1 AP to guide another player one legal step. Select the teammate, choose **Guide**, then select their destination. |
-| **Medic** | Spend 1 AP to restore 2 health to yourself or a player on the same or an adjacent tile. A player farther away down a straight connected corridor receives 1 health instead. |
-| **Hacker** | Spend 1 AP to rotate your tile or a revealed adjacent tile by 90° or 180° clockwise. |
-| **Adventurer** | Automatically adds one successful face to your Minotaur and damage-trap dodge rolls. |
-| **Engineer** | Prepare the veto from your own tile. It stops the first end-of-turn rotation that would change a tile’s exits. If it triggers, pay 1 AP at the start of your next turn. |
-| **Treasure Hunter** | Find items on **3–6** when you search. |
-| **Cursed** | Every tile you enter automatically turns 90° counterclockwise. |
-| **Over Achiever** | Start with 5 AP per turn while standing. |
-| **Minotaur Hunter** | Spend 1 AP to try reusable repellent on an adjacent Minotaur. It succeeds on **3–6**. |
+| **Control Freak** | 1 AP: guide a teammate **on your tile or next to you** one legal step. |
+| **Medic** | 1 AP: heal yourself, or a player on your tile or next to you, by 2. A player further down a straight connected corridor gets 1. Revives downed players. |
+| **Hacker** | 1 AP: turn your tile or a revealed adjacent tile 90° or 180° clockwise. |
+| **Adventurer** | Dodge Minotaurs, traps and rubble on one extra face. |
+| **Engineer** | Once per turn, free: **shore up** your tile and the 8 around it. Those tiles can't rotate or collapse until the start of your next turn. |
+| **Treasure Hunter** | Searches find items on 3–6. |
+| **Cursed** | Every tile you enter **must turn 90°, and you choose left or right**. Once per turn, free: **second sight** reveals an adjacent hidden tile, even through a wall. |
+| **Over Achiever** | 5 AP per turn while standing. |
+| **Minotaur Hunter** | 1 AP: reusable repellent on a Minotaur on your tile or next to you. It works on 3–6. |
 
-## Escape and difficulty
+## Escape, stars and difficulty
 
-The visible gate opens when the team secures the required number of pedestals. It stays open. **Everyone must reach the gate tile to escape.** Downed players can escape too. A round is one turn per player.
+The gate opens when the team secures the required pedestals, and it stays open. **Everyone must stand on the gate to escape.** Downed players can escape too.
 
-| Difficulty | Minotaur limit | Result |
-|---|---:|---|
-| **Intro** | 1 | Everyone escapes together at any pace. |
-| **Standard** | 2 | Earn a **Clean Escape** by getting everyone out above zero health by the end of round 12. |
-| **Expert** | 2 | Earn a **Clean Escape** by getting everyone out above zero health by the end of round 10 and within two rounds’ worth of player turns after the gate opens. The sprint starts after the turn that opens the gate. |
+| Difficulty | Minotaur limit | Hunt range | Tremors from | Tremors per round | Labyrinth falls after | Traps |
+|---|---:|---:|---:|---|---:|---|
+| **Intro** | 1 | 2 | round 6 | 1 | round 13 | shown when revealed |
+| **Standard** | 2 | 2 | round 3 | 1 | round 10 | hidden |
+| **Expert** | 3 | 3 | round 2 | 1, or 2 once the gate opens | round 8 | hidden |
 
-In Standard and Expert, missing a Clean Escape target still allows the team to escape together. Open **Log** to download the playtest results.
+**Stars on a win:**
+- ★ You escaped.
+- ★★ Everyone is standing when you escape.
+- ★★★ You also have rounds to spare: 6 on Intro, 4 on Standard, 2 on Expert.
+
+## Balance targets (simulated)
+
+These come from 1,000 bot games per difficulty and player count. Bots are a consistent yardstick, not a stand-in for people. Expect real groups to do somewhat better once they've learned the game.
+
+| Difficulty | Bot win rate (2p / 3p / 4p) | Target |
+|---|---|---|
+| Intro | 92% / 91% / 88% | about 85–90% |
+| Standard | 73% / 71% / 64% | about 60–70% |
+| Expert | 47% / 40% / 35% | about 35–40% |
+
+About 90% of Standard losses are close: the gate had opened, or the team was one pedestal short. That's the "fun even when you lose" target. Open **Log** to download playtest results.
