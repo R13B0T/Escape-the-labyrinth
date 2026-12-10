@@ -69,30 +69,52 @@ function showTrapOutcome(notice){
     land();
   })();
 }
+function showItemCard(notice){
+  showDialog(`<section class="event item-scene">
+    <div class="eyebrow">Relic archive</div>
+    <h2>Item inspection</h2>
+    ${notice.roll?dieFace(notice.roll,notice.rollLabel??'Rolled'):''}
+    <div class="relic-stage"><div class="relic-object${notice.revealed?' is-revealed':''}">
+      <div class="relic-face relic-seal" aria-hidden="true">${glyph('mark')}</div>
+      <div class="relic-face relic-details" ${notice.revealed?'':'inert aria-hidden="true"'}>
+        <div class="eyebrow">${escapeHtml(notice.kind)}</div>
+        <div class="relic-symbol" aria-hidden="true">${glyph(itemGlyphs[notice.title]??'mark')}</div>
+        <h3>${escapeHtml(notice.title)}</h3><p>${escapeHtml(notice.body)}</p>
+      </div>
+    </div></div>
+    ${notice.rule?`<p class="event-rule">${escapeHtml(notice.rule)}</p>`:''}
+    <div class="buttons"><button class="brass" id="${notice.revealed?'event-next':'reveal-card'}" autofocus>${notice.revealed?'Continue':'Inspect relic'} →</button></div>
+  </section>`);
+  const dlg=$('dialog'),button=dlg.querySelector('.buttons button');
+  dlg.oncancel=e=>e.preventDefault();
+  if(notice.revealed){button.onclick=nextEvent;return;}
+  button.disabled=true;
+  animateDice().finally(()=>{button.disabled=false;button.focus({preventScroll:true});});
+  button.onclick=async()=>{
+    button.disabled=true;
+    notice.revealed=true;
+    save();
+    const relic=dlg.querySelector('.relic-object'),details=relic.querySelector('.relic-details');
+    relic.classList.add('is-revealed');
+    if(!reduceMotion())await Promise.all(relic.getAnimations().map(animation=>animation.finished.catch(()=>{})));
+    details.inert=false;
+    details.removeAttribute('aria-hidden');
+    details.setAttribute('role','status');
+    details.setAttribute('aria-live','polite');
+    button.id='event-next';
+    button.textContent='Continue →';
+    button.onclick=nextEvent;
+    button.disabled=false;
+    button.focus({preventScroll:true});
+  };
+}
 function eventDialog(){
   const notice=state.events[0];
   if(notice.before)drawBoard(notice.before,notice.column,notice.focusTile);
   else if(notice.scene)drawBoard(notice.scene,notice.column,notice.focusTile);
   if(notice.kind==='Trap triggered'||notice.kind==='Trap card'){showTrapOutcome(notice);return;}
-  if(notice.card&&!notice.revealed){
-    showDialog(`<section class="event card-draw"><div class="eyebrow">${escapeHtml(notice.kind)}</div><h2>Draw a card</h2>
-      ${notice.roll?dieFace(notice.roll,notice.rollLabel??'Rolled'):''}<div class="card-back" aria-hidden="true"><span>◇</span></div>
-      <div class="buttons"><button class="gold" id="reveal-card" autofocus>Turn over card →</button></div></section>`);
-    $('dialog').oncancel=e=>e.preventDefault();
-    if(notice.column!==undefined)$('dialog').classList.add('board-event');
-    const reveal=$('reveal-card');
-    reveal.disabled=true;
-    animateDice().finally(()=>{reveal.disabled=false;reveal.focus({preventScroll:true});});
-    reveal.onclick=async()=>{
-      reveal.disabled=true;
-      if(!reduceMotion())await $('dialog').querySelector('.card-back').animate(
-        [{transform:'perspective(400px) rotateY(0)'},{transform:'perspective(400px) rotateY(90deg)'}],
-        {duration:220,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
-      notice.revealed=true;save();eventDialog();
-    };
-    return;
-  }
-  showDialog(`<section class="event ${notice.card?'drawn-card':''}">
+  if(notice.card){showItemCard(notice);return;}
+  showDialog(`<section class="event">
     <div class="event-head"><span class="eyebrow">${escapeHtml(notice.kind)}</span>${state.events.length>1?`<span class="event-count">${state.events.length} events left</span>`:''}</div>
     <div class="event-art">${notice.image?`<img src="${art(notice.image)}" alt="">`:`${glyph(itemGlyphs[notice.title]??(notice.kind.startsWith('Rotation')?'turn':notice.kind.includes('Trap')?'trap':notice.kind.includes('Pursuit')||notice.kind.includes('Charge')?'bolt':notice.kind==='Collapse'?'force':notice.roll?'warp':'mark'))}`}</div>
     <h2>${escapeHtml(notice.title)}</h2>
@@ -110,11 +132,9 @@ function eventDialog(){
   if(notice.column!==undefined||notice.focusTile!==undefined)$('dialog').classList.add('board-event');
   const result=$('dialog').querySelector('.event-result');
   const playback=async()=>{
-    if(!notice.card){
-      if((notice.roll||notice.dice?.length)&&!reduceMotion())result.classList.add('pending-result');
-      await animateDice();
-      result.classList.remove('pending-result');
-    }
+    if((notice.roll||notice.dice?.length)&&!reduceMotion())result.classList.add('pending-result');
+    await animateDice();
+    result.classList.remove('pending-result');
     if(notice.kind.startsWith('Charge')&&!reduceMotion()){
       const path=notice.monsterPath?.tiles??[];
       $('board').classList.add('charge-telegraph');
