@@ -7,8 +7,8 @@ function opening(step=0,firstRun=false){
     <div><div class="token-example-dots"><img src="${art('pedestal')}" alt=""><i style="--coin:${color(0)}"></i><i style="--coin:${color(1)}"></i></div><strong>1 token from each of 2 players</strong><small>1 pedestal secured</small></div>
   </div>`;
   const pages=[
-    {title:'Find your starting tile',art:'gate',body:`Your numbered portraits stand on the board. The active player is outlined in gold at <strong>${at(p.pos)}</strong>. The green arch at <strong>${at(state.gate)}</strong> is the exit. Use ↺ ↻ to turn the board toward whoever is holding the iPad.`},
-    {title:'Explore the dark tiles',art:'hidden',body:`Tap a tile next to your portrait. <strong>Move here</strong> along an open corridor, <strong>Reveal tile</strong> to flip dark stone, or <strong>Force a crossing</strong> for 3 AP through a wall. ${E.trapsHidden()?'<strong>Traps are hidden</strong>: a revealed corridor might be trapped, and you only find out when you step on it. A Torch can spot one first.':'Red tiles are traps.'} Each corridor can be <strong>searched once</strong> for items.`},
+    {title:'Find your starting tile',art:'gate',body:`Your numbered portraits stand on the board. The active player is outlined in gold at <strong>${at(p.pos)}</strong>. The green arch at <strong>${at(state.gate)}</strong> is the exit. You control all explorers, one turn at a time.`},
+    {title:'Explore beyond the walls',art:'stone',body:`Tap a tile next to your portrait. <strong>Move here</strong> along an open corridor, <strong>Reveal tile</strong> to uncover a space behind the wall, or <strong>Force a crossing</strong> for 3 AP through a wall. ${E.trapsHidden()?'<strong>Traps are hidden</strong>: a revealed corridor might be trapped, and you only find out when you step on it. A Torch can spot one first.':'Red tiles are traps.'} Each corridor can be <strong>searched once</strong> for items.`},
     {title:'Your tokens and the team’s pedestals',art:'pedestal',diagram:exampleTokens,body:`You start with <strong>2 personal tokens</strong>. A <strong>secured pedestal</strong> holds one token from each of <strong>two different players</strong>. Your two tokens can help secure two different pedestals.`},
     {title:'Secure pedestals, open the gate',art:'pedestal',body:`Place your token on a revealed pedestal, or meet a teammate there and choose <strong>Secure with [name]</strong>. A lone token can be knocked loose by a Minotaur. In this ${goal}-player game, secure <strong>${goal} pedestals</strong> to open the gate, then get everyone onto it.`},
     {title:'The labyrinth is falling',art:'minotaur-token',body:`After every turn, tiles in the gold column rotate and every Minotaur moves. On a 5 or 6 it <strong>hunts</strong> the player who just finished, if they are close. From round <strong>${m.collapseFrom}</strong>, a tremor at the end of each round turns a tile to rubble. At the end of round <strong>${m.rounds}</strong> the labyrinth falls. A downed player who is hit again is lost, and so is the game.`},
@@ -18,7 +18,7 @@ function opening(step=0,firstRun=false){
     $('dialog').close();
     if(firstRun){state.introStep=null;E.beginTurn();selected=player().pos;update();}
   }
-  showDialog(`<section class="opening"><div class="eyebrow">Quick start · ${step+1} of ${pages.length}</div><h2>${page.title}</h2>
+  showDialog(`<section class="opening ${step===0?'opening-entry':''}">${step===0?'<div class="opening-cover" aria-hidden="true"></div>':''}<div class="eyebrow">Quick start · ${step+1} of ${pages.length}</div><h2>${page.title}</h2>
     <div class="opening-main"><img src="${art(page.art)}" alt=""><p>${page.body}</p></div>${page.diagram??''}
     <div class="buttons"><button class="quiet" id="exit-opening">${firstRun?'Skip guide':'Close guide'}</button>
       ${step?`<button class="outline" id="prev-opening">← Back</button>`:''}<button class="gold" id="next-opening" autofocus>${last?(firstRun?'Begin first turn':'Back to board'):'Next →'}</button></div></section>`);
@@ -30,8 +30,8 @@ function opening(step=0,firstRun=false){
 }
 function rulesDialog(){
   const m=E.mode(),T=E.tuning;
-  showDialog(`<div class="eyebrow">Pass &amp; play · ${state.mode}</div><h2>How to play</h2>
-    <p><button class="outline" id="replay-opening">Show the quick-start guide</button></p>
+  showDialog(`<div class="eyebrow">${state.mode}</div><h2>How to play</h2>
+    <p><button class="outline" id="replay-opening">Quick start</button> <button class="outline" id="back-field-guide">Action appendix</button></p>
     <ul>
       <li><strong>Goal.</strong> Secure one pedestal per player, then get everyone onto the gate before the end of round ${m.rounds}.</li>
       <li><strong>Turns.</strong> 4 AP while standing (Over Achiever 5), 1 AP while downed. Move 1, reveal 1, force a crossing ${E.breachCost}, search 1 (once per corridor), rescue ${T.rescueCost}. Bank AP toward crossings and joint placements.</li>
@@ -43,6 +43,7 @@ function rulesDialog(){
       <li><strong>Stars.</strong> ★ escape, ★★ everyone standing, ★★★ at least ${m.stars} rounds to spare.</li>
     </ul><div class="buttons"><button class="gold" id="close-rules">Back to game</button></div>`);
   $('replay-opening').onclick=()=>opening();
+  $('back-field-guide').onclick=()=>fieldGuide();
   $('close-rules').onclick=()=>$('dialog').close();
 }
 $('board').onclick=e=>{
@@ -52,11 +53,13 @@ $('board').onclick=e=>{
   selected=Number(btn.dataset.tile);render();
   $('board').querySelector(`[data-tile="${selected}"]`).focus({preventScroll:true});
 };
-$('actions').onclick=async e=>{
-  if(animating)return;
-  const btn=e.target.closest('[data-action]');
-  if(!btn||state.hold||state.won||state.lost)return;
-  const action=actions[Number(btn.dataset.action)];
+$('actions').onclick=e=>{
+  const button=e.target.closest('[data-action]');
+  if(button)performAction(Number(button.dataset.action));
+};
+async function performAction(index){
+  if(animating||state.hold||state.won||state.lost)return;
+  const action=actions[index];
   if(!action||action.disabled)return;
   const before=E.boardScene();
   action.run();
@@ -73,9 +76,9 @@ $('actions').onclick=async e=>{
     }
   }
   update();
-};
+}
 $('end').onclick=endTurn;
-$('rules').onclick=rulesDialog;$('new').onclick=setupDialog;
+$('rules').onclick=()=>fieldGuide();$('new').onclick=setupDialog;
 $('party-help').onclick=roleDialog;$('journal-help').onclick=journalDialog;
 $('view-left').onclick=()=>{view.turn-=90;applyView();};
 $('view-right').onclick=()=>{view.turn+=90;applyView();};

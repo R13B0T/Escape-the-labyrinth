@@ -38,3 +38,15 @@ None of these exist yet. If you produce them, add a file with this name and I'll
 > Top-down seamless square game tile texture, ancient sandstone labyrinth floor of worn flagstones, warm torchlight, painterly board-game art style, no perspective, no text, even lighting, 512×512.
 
 Swap the subject line for each slot and keep the rest. For the portraits, ask for "a 3×3 character sheet, each cell a centred head-and-shoulders portrait on a dark background, consistent painterly fantasy board-game style" and list the nine roles in order.
+
+## Phone interface artwork
+
+| Slot | Use |
+|---|---|
+| `sanctum` | Torchlit dungeon backdrop behind the map and interface |
+| `entry` | Illustrated quick-start arrival at the labyrinth |
+| `rubble` | Recessed broken-slate texture for collapsed tiles |
+| `relic-back` | Card and character draw backs |
+| `obsidian-die` | Transparent die face with pips rendered by the game |
+
+Unexplored tiles share the labyrinth wall texture.

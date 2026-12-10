@@ -1,25 +1,31 @@
 async function animateDice(){
   const dice=[...$('dialog').querySelectorAll('[data-roll]')];
   if(!dice.length||reduceMotion())return;
-  const flip=(node,value)=>{
-    node.firstElementChild.textContent=dieSymbols[value-1];
-    node.querySelector('strong').textContent=value;
-  };
   const cosmeticDie=()=>1+crypto.getRandomValues(new Uint8Array(1))[0]%6;
-  dice.forEach(node=>{node.classList.add('rolling');flip(node,cosmeticDie());});
   for(const [i,node] of dice.entries()){
-    if(i>0)await pause(90);
-    for(let beat=0;beat<6;beat++){
-      flip(node,cosmeticDie());
-      await pause(beat<4?48:75);
+    if(i)await pause(70);
+    node.classList.add('rolling');
+    const block=node.querySelector('.die-block');
+    const motion=block.animate([
+      {transform:'translate3d(-18px,-24px,0) rotate(-32deg) rotateX(56deg) scale(.78)'},
+      {transform:'translate3d(10px,-21px,0) rotate(110deg) rotateX(20deg)',offset:.35},
+      {transform:'translate3d(-4px,4px,0) rotate(276deg) rotateX(-24deg)',offset:.68},
+      {transform:'translate3d(1px,-5px,0) rotate(364deg) rotateX(8deg)',offset:.84},
+      {transform:'translate3d(0,0,0) rotate(360deg)'}
+    ],{duration:610,easing:'ease-out'});
+    for(const delay of [45,52,62,75,94,122]){
+      paintDie(node,cosmeticDie());
+      await pause(delay);
     }
-    flip(node,Number(node.dataset.roll));
+    paintDie(node,Number(node.dataset.roll));
+    await motion.finished.catch(()=>{});
     node.classList.remove('rolling');
     node.classList.add('landed');
   }
 }
 function eventDialog(){
   const notice=state.events[0];
+  const routine=/^(Rotation count roll|Rotation \d+ of \d+|Movement roll)$/.test(notice.kind);
   if(notice.before)drawBoard(notice.before,notice.column,notice.focusTile);
   else if(notice.scene)drawBoard(notice.scene,notice.column,notice.focusTile);
   if(notice.card&&!notice.revealed){
@@ -46,24 +52,36 @@ function eventDialog(){
     <h2>${escapeHtml(notice.title)}</h2>
     ${notice.roll?dieFace(notice.roll,notice.rollLabel??'Rolled'):''}
     ${notice.dice?.length?`<div class="rotation-dice center">${notice.dice.map(die=>dieFace(die.value,die.label)).join('')}</div>`:''}
-    <p>${escapeHtml(notice.body)}</p>
+    <p class="event-result">${escapeHtml(notice.body)}</p>
     ${notice.checks?.length?`<ul class="rotation-checks">${notice.checks.map(check=>typeof check==='string'? `<li>${escapeHtml(check)}</li>`:
       `<li><strong>${check.tile}</strong><span class="rotation-dice">${check.rowRolls.map((r,i)=>dieFace(r,i===check.rowRolls.length-1?'Row':'Reroll')).join('')}${dieFace(check.roll,'Turn')}</span><span>${escapeHtml(check.result)}</span></li>`).join('')}</ul>`:''}
     ${notice.rule?`<p class="event-rule">${escapeHtml(notice.rule)}</p>`:''}
-    <div class="buttons"><button class="gold" id="event-next" autofocus>${state.events.length>1?'Next event':(state.won||state.lost)?'See the result':state.hold?'Pass the iPad':'Back to board'} →</button></div>
+    <div class="buttons"><button class="gold" id="event-next" autofocus>${state.events.length>1?'Next event':(state.won||state.lost)?'See the result':state.hold?'Next explorer':'Back to board'} →</button></div>
   </section>`);
   $('dialog').oncancel=e=>e.preventDefault();
   const next=$('event-next');
   next.disabled=true;
   if(notice.column!==undefined||notice.focusTile!==undefined)$('dialog').classList.add('board-event');
+  const result=$('dialog').querySelector('.event-result');
   const playback=async()=>{
-    if(!notice.card)await animateDice();
+    if(!notice.card){
+      if((notice.roll||notice.dice?.length)&&!reduceMotion())result.classList.add('pending-result');
+      await animateDice();
+      result.classList.remove('pending-result');
+    }
     if(notice.before&&notice.scene){
       await animateBoard(notice.before,notice.scene,notice);
       if(!reduceMotion())await pause(160);
     }
   };
-  playback().finally(()=>{next.disabled=false;next.focus({preventScroll:true});});
+  playback().finally(async()=>{
+    next.disabled=false;
+    next.focus({preventScroll:true});
+    if(routine&&!reduceMotion()){
+      await pause(400);
+      if($('dialog').open&&state.events[0]===notice&&next.isConnected)next.click();
+    }
+  });
   next.onclick=()=>{
     state.events.shift();
     save();
@@ -73,7 +91,7 @@ function eventDialog(){
 }
 function showDialog(content){
   const dlg=$('dialog');
-  dlg.oncancel=null;dlg.classList.remove('board-event');$('dialog-content').innerHTML=content;
+  dlg.oncancel=null;dlg.classList.remove('board-event','guide-sheet');$('dialog-content').innerHTML=content;
   const heading=dlg.querySelector('h2');
   if(heading){heading.id='dialog-heading';dlg.setAttribute('aria-labelledby',heading.id);}
   if(!dlg.open)dlg.showModal();

@@ -13,14 +13,14 @@
 </head>
 <body>
 <header class="bar">
-  <div class="brand"><span class="seal" aria-hidden="true">◈</span><span class="brand-name">Escape the <em>Labyrinth</em><small>Tabletop playtest</small></span></div>
+  <div class="brand"><span class="seal" aria-hidden="true">◈</span><span class="brand-name">Escape the <em>Labyrinth</em></span></div>
   <div class="bar-status"><span class="chip" id="mode"></span><span class="chip" id="round"></span></div>
-  <nav><button id="party-help" class="quiet">Party</button><button id="journal-help" class="quiet">Log</button><button id="rules" class="quiet">Rules</button><button id="new" class="brass">New game</button></nav>
+  <nav><button id="party-help" class="quiet">Party</button><button id="journal-help" class="quiet">Log</button><button id="rules" class="quiet" aria-label="Open field guide">Guide</button><button id="new" class="brass">New game</button></nav>
 </header>
 <main class="table">
   <section class="stage" id="stage" aria-label="Game board">
     <div class="stage-tools">
-      <span class="rotation-indicator" id="rotation-marker"></span>
+      <div class="stage-objective"><strong id="mission"></strong><span class="rotation-indicator" id="rotation-marker"></span></div>
       <span class="view-tools"><button class="icon-btn" id="view-left" aria-label="Turn the board left" title="Turn the board left">↺</button><button class="icon-btn" id="view-flat" aria-label="Toggle flat view" title="Flat or tilted view">◱</button><button class="icon-btn" id="view-right" aria-label="Turn the board right" title="Turn the board right">↻</button></span>
     </div>
     <div class="scene">
@@ -36,7 +36,7 @@
   <aside class="hud">
     <section class="card turn-card"><div class="turn-top"><span class="eyebrow">Active player</span><span id="ap" class="ap"></span></div><div class="active" id="active"></div></section>
     <section class="card action-card"><div id="actions"></div><button id="end" class="brass end">End turn <span aria-hidden="true">→</span></button></section>
-    <section class="card doom-card"><div class="eyebrow">Escape progress</div><div id="progress"></div></section>
+    <section class="card doom-card"><div class="eyebrow progress-title">Escape progress</div><div id="progress"></div></section>
     <section class="card party"><div class="eyebrow">The party</div><div id="party"></div></section>
   </aside>
 </main>

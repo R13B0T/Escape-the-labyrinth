@@ -13,7 +13,7 @@ let state;
 let selected;
 let actions=[];
 let animating=false;
-let view={turn:0,flat:false};
+let view={turn:0,flat:true};
 try{view={...view,...JSON.parse(localStorage.getItem(viewKey)||'{}')};}catch{}
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -29,10 +29,11 @@ function start(mode,party,teach=false){
 function applyView(){
   $('stage').style.setProperty('--turn',view.turn+'deg');
   $('stage').classList.toggle('flat',view.flat);
+  $('view-flat').setAttribute('aria-pressed',String(view.flat));
   try{localStorage.setItem(viewKey,JSON.stringify(view));}catch{}
 }
 function handoff(){
-  showDialog(`<div class="eyebrow">Round ${round()} of ${E.mode().rounds} · Pass the iPad</div><h2>${escapeHtml(player().name)}’s turn</h2><div class="active">${portrait(player().role,color(state.active))}<p>${roles[player().role][0]}<br>${roles[player().role][1]}</p></div><div class="buttons"><button class="gold" id="ready" autofocus>Begin turn →</button></div>`);
+  showDialog(`<div class="eyebrow">Round ${round()} of ${E.mode().rounds} · Next explorer</div><h2>${escapeHtml(player().name)}’s turn</h2><div class="active">${portrait(player().role,color(state.active))}<p>${roles[player().role][0]}<br>${roles[player().role][1]}</p></div><div class="buttons"><button class="gold" id="ready" autofocus>Begin turn →</button></div>`);
   $('dialog').oncancel=e=>e.preventDefault();
   $('ready').onclick=()=>{state.hold=false;E.beginTurn();selected=player().pos;$('dialog').close();update();};
 }
@@ -45,6 +46,9 @@ function inShore(i){
 }
 function boardHtml(scene=E.boardScene(),column=state.column){
   const current=scene.players[scene.active];
+  const inPlay=!state.hold&&!state.won&&!state.lost&&!state.events.length&&!state.pendingTurn;
+  const routes=new Map(inPlay?adjacent[current].filter(tile=>tile>=0).map(tile=>[tile,E.options(tile).find(a=>['move','reveal'].includes(a.type)&&!a.disabled)?.type]):[]);
+
   return state.tiles.map((t,i)=>{
     const ids=scene.players.map((pos,id)=>pos===i?id:null).filter(id=>id!==null);
     const here=scene.monsters.filter(m=>m.pos===i);
@@ -66,7 +70,7 @@ function boardHtml(scene=E.boardScene(),column=state.column){
     const kindLabel={floor:'corridor',hidden:'unexplored',collapsed:'collapsed rubble'}[type]??type;
     const label=`${at(i)}, ${kindLabel}${type==='pedestal'?`, ${tokens.length} of 2 tokens placed, ${tokens.length===2?'secured':'unsecured'}`:''}${occupants.length?', '+occupants.join(', '):''}`;
     const cls=['tile',type,i===selected&&'selected',i===current&&'current',adjacent[current].includes(i)&&'neighbor',tokens.length===2&&'secured',
-      scene.open&&'open',i%5===column&&'in-column',inShore(i)&&type!=='collapsed'&&'shored'].filter(Boolean).join(' ');
+      scene.open&&'open',routes.get(i)&&'route-'+routes.get(i),i%5===column&&'in-column',inShore(i)&&type!=='collapsed'&&'shored'].filter(Boolean).join(' ');
     return `<button data-tile="${i}" class="${cls}" aria-pressed="${i===selected}" aria-label="${escapeHtml(label)}"><span class="side s"></span><span class="side n"></span><span class="side e"></span><span class="side w"></span><span class="face">${path}${icon}<span class="tokens">${marks}</span>${searched}</span><span class="pawn-wrap ${occupants.length>2?'crowded':''}">${pieces}${monsters}</span></button>`;
   }).join('');
 }
@@ -188,18 +192,32 @@ function render(){
   const p=player(),active=state.active,t=state.tiles[selected],m=E.mode(),r=round();
   drawBoard();
   $('mode').textContent=state.mode;
+  $('mission').textContent=state.openTurn?`Rally at gate ${at(state.gate)}`:`Secure pedestals · ${E.secureCount()}/${state.players.length}`;
   $('round').textContent=`Round ${r} of ${m.rounds}`;
   $('round').classList.toggle('warn',r>=m.rounds-1&&!state.won&&!state.lost);
   const totalAP=p.hp?4+Number(p.role===7):1;
-  $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Pass the iPad':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
-  $('active').innerHTML=`${portrait(p.role,color(active))}<div><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]}${p.hp?'':' · <strong style="color:var(--red)">Downed</strong>'} · ${at(p.pos)}</p><p>${hearts(p)} ${tokenDots(active)} <span class="token-count">${E.available(active)} tokens</span> <span class="item-count" title="${escapeHtml(inventory(p)||'Empty inventory')}">${itemCount(p)}</span></p><p class="role-help">${p.hp?roleDirections[p.role]:`1 AP per turn. A teammate on your tile can rescue you. One more hit and the team loses.`}</p></div><button class="quiet" id="roles-help">Roles</button>`;
-  $('roles-help').onclick=roleDialog;
+  $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Next explorer':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
+  $('active').innerHTML=`${portrait(p.role,color(active))}<div><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]}${p.hp?'':' · <strong style="color:var(--red)">Downed</strong>'} · ${at(p.pos)}</p><p>${hearts(p)} ${tokenDots(active)} <span class="token-count">${E.available(active)} tokens</span> <span class="item-count" title="${escapeHtml(inventory(p)||'Empty inventory')}">${itemCount(p)}</span></p><p class="role-help">${p.hp?roleDirections[p.role]:`1 AP per turn. A teammate on your tile can rescue you. One more hit and the team loses.`}</p></div><button class="quiet" id="roles-help">Ability</button>`;
+  $('roles-help').onclick=abilityDialog;
   $('party').innerHTML=state.players.map((q,i)=>`<div class="member ${i===active?'is-active':''}" title="${escapeHtml(roles[q.role][1])}">${portrait(q.role,color(i))}<div><strong>${escapeHtml(q.name)}${i===active&&!state.won&&!state.lost?' · Active':''}</strong><small>${roles[q.role][0]} · ${at(q.pos)} ${tokenDots(i)} · ${itemCount(q)}</small>${q.curseAP?'<small class="curse-status">Clinging Idol · −1 AP next turn</small>':''}${q.items.length?`<small>${inventory(q)}</small>`:''}</div>${hearts(q)}</div>`).join('');
   actions=E.options(selected);
   const desc={floor:'Corridor',hidden:'Unexplored tile',collapsed:'Rubble',trap:'Sprung trap',pedestal:'Pedestal',gate:'Gate'}[E.tileType(selected)];
+  const actionButtons=actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}><span class="action-symbol" aria-hidden="true">${actionIcons[a.type]??'◇'}</span><span class="action-name">${escapeHtml(a.type==='secure'?a.label.replace('Secure with','Place tokens with'):a.label)}</span><small>${a.price||'Free'}</small></button>`).join('');
+  const info=state.control!==null?`Tap a connected tile next to ${escapeHtml(state.players[state.control].name)}.`:searchStatus(t)||tileAdvice(selected);
   $('actions').innerHTML=state.won||state.lost?resultHtml()
-    :`<p class="selected-help"><strong>${at(selected)} · ${desc}</strong>${state.control!==null?`Tap a connected tile next to ${escapeHtml(state.players[state.control].name)}.`:tileAdvice(selected)}</p>
-      <div class="action-list">${actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}>${escapeHtml(a.label)}<small>${a.price}</small></button>`).join('')||'<p class="hint">No actions here. Tap another tile.</p>'}</div>`;
+    :`<div class="action-heading"><p class="selected-help"><strong>${at(selected)} · ${desc}</strong><span>${info}</span></p><button class="icon-btn" id="action-help" aria-label="Explain actions">?</button></div>
+      <div class="action-list">${actionButtons||'<p class="hint">Choose another tile.</p>'}</div>
+      ${actions.length>2?`<button class="quiet more-actions" id="more-actions">All ${actions.length} actions →</button>`:''}`;
+  $('action-help')?.addEventListener('click',()=>fieldGuide('actions',actions.map(a=>a.type)));
+  $('more-actions')?.addEventListener('click',()=>{
+    showDialog(`<div class="sheet-heading"><h2>${at(selected)} · ${desc}</h2><button class="icon-btn" id="close-actions" aria-label="Close actions">×</button></div><div class="action-list sheet-actions">${actionButtons}</div>`);
+    $('dialog').classList.add('guide-sheet');
+    $('close-actions').onclick=()=>$('dialog').close();
+    $('dialog-content').querySelector('.sheet-actions').onclick=e=>{
+      const button=e.target.closest('[data-action]:not(:disabled)');
+      if(button){$('dialog').close();performAction(Number(button.dataset.action));}
+    };
+  });
   $('again')?.addEventListener('click',setupDialog);
   $('end').disabled=state.hold||state.won||Boolean(state.lost)||state.introStep!=null||Boolean(state.pendingTurn);
   $('end').hidden=Boolean(state.won||state.lost);
