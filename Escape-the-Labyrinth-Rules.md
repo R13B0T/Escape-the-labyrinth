@@ -8,8 +8,8 @@ Explore a shifting, collapsing maze. Secure one pedestal per player and get ever
 
 - **You can lose.** A downed player who is hit again is lost. The maze collapses tile by tile, and it falls completely at the end of the last round.
 - **Tremors** collapse a tile at the end of each round, starting part-way through the game.
-- **Traps are hidden** on Standard and Expert. You find one by stepping on it.
-- **Minotaurs hunt.** On a 5–6, a Minotaur steps toward the player who just finished their turn. Once the gate opens, the large Minotaur moves twice.
+- **Traps are hidden** on all difficulties. You find one by stepping on it.
+- **Minotaurs hunt.** Standard and Expert resolve pursuit at the end of each round. Once the gate opens, the large Minotaur acts twice in that phase.
 - **A tighter maze.** Corridor tiles no longer get a random extra exit. Pedestals have three exits, and there are dead ends.
 - **Each corridor can be searched once.** Rescue costs 2 AP and restores 2 health.
 - **Fewer rotations.** Halve the count die, rounding up (1–3 rotations). That's faster at a real table.
@@ -87,19 +87,25 @@ Tiles shored up by the Engineer don't turn.
 
 ### 2. Move the Minotaurs
 
-Roll once for each Minotaur, the large one first. **Once the gate is open, the large Minotaur rolls twice.**
+In **Standard and Expert**, resolve one Minotaur phase after the last explorer’s turn, before the tremor. In **Intro**, resolve a Minotaur phase after each turn. Move the large Minotaur first. **Once the gate is open, the large Minotaur acts twice in its phase.**
 
-| d6 | Move |
+| Difficulty | When an explorer is nearby |
+|---|---|
+| **Intro** | Roll standard movement. On 5–6, move one tile toward the standing explorer who just finished their turn if they are one tile away. |
+| **Standard** | At exactly 3 tiles, track one tile toward the target without rolling. Within 2 tiles, roll for speed. **1–3** moves 1 tile, **4–5** moves 2, and **6** moves 3. |
+| **Expert** | Within 3 tiles, roll for speed. **1–2** moves 1 tile, **3–4** moves 2, and **5–6** moves 3. |
+
+On Standard and Expert, target the nearest standing explorer. Count horizontal and vertical steps. If tied, choose the explorer who took their turn most recently. If nobody is in range, roll standard movement.
+
+| Standard movement roll | Result |
 |---:|---|
 | 1 | West |
 | 2 | North |
 | 3 | East |
 | 4 | South |
-| 5–6 | **Hunt:** if the player who just finished their turn is standing within range, step one tile toward them. Close the longer gap first, or the column gap if they're equal. Otherwise stay. |
+| 5–6 | Stay, except for the Intro hunt above |
 
-Hunting range is 1 tile on Intro, 2 on Standard, and 3 on Expert. Count horizontal and vertical steps when measuring the distance. Minotaurs ignore walls, can't enter rubble, and treat a move off the board as staying put. A Minotaur that enters a player's tile attacks. A player who enters a Minotaur's tile is attacked too. **Dodge on a 1** (Adventurer 1–2), otherwise lose 1 health. Hunting Minotaurs ignore downed players, because they hunt what moves.
-
-**Expert charge.** On a 5 or 6, a Minotaur first looks for a standing explorer two or three tiles away along a straight, revealed corridor with matching exits or braced passages. It charges to the nearest eligible explorer and attacks once. The first occupied tile in each direction ends that lane. If there is no charge, resolve the ordinary hunt. The board marks possible charge lanes before End turn. Rotations can open or close those lanes before the attack roll.
+Minotaurs ignore corridor walls, cannot enter rubble, and stop when they reach an occupied tile. When pursuing, they close the larger distance first and move across the column on a tie. Entering a player's tile triggers an attack. Dodge on **1** (Adventurer **1–2**) or lose **1 health**.
 
 ### 3. Tremor (end of round only)
 
@@ -168,8 +174,8 @@ The gate opens when the team secures the required pedestals, and it stays open. 
 
 | Difficulty | Minotaur limit | Hunt range | Tremors from | Tremors per round | Labyrinth falls after | Traps |
 |---|---:|---:|---:|---|---:|---|
-| **Intro** | 1 | 2 | round 6 | 1 | round 13 | shown when revealed |
-| **Standard** | 2 | 2 | round 3 | 1 | round 10 | hidden |
+| **Intro** | 1 | 1 | round 6 | 1 | round 13 | hidden |
+| **Standard** | 2 | 3 | round 3 | 1 | round 10 | hidden |
 | **Expert** | 3 | 3 | round 2 | 1, or 2 once the gate opens | round 8 | hidden |
 
 **Stars on a win:**
@@ -177,14 +183,6 @@ The gate opens when the team secures the required pedestals, and it stays open. 
 - ★★ Everyone is standing when you escape.
 - ★★★ You also have rounds to spare: 6 on Intro, 4 on Standard, 2 on Expert.
 
-## Balance targets (simulated)
+## Balance checks
 
-These come from 1,000 bot games per difficulty and player count. Bots are a consistent yardstick, not a stand-in for people. Expect real groups to do somewhat better once they've learned the game.
-
-| Difficulty | Bot win rate (2p / 3p / 4p) | Target |
-|---|---|---|
-| Intro | 92% / 91% / 88% | about 85–90% |
-| Standard | 73% / 71% / 64% | about 60–70% |
-| Expert | 47% / 40% / 35% | about 35–40% |
-
-About 90% of Standard losses are close: the gate had opened, or the team was one pedestal short. That's the "fun even when you lose" target. Open **Log** to download playtest results.
+The seeded balance check runs 400 bot games per difficulty and player count. The target average bands are 80–97% on Intro, 45–80% on Standard, and 28–52% on Expert. Standard’s lower bound reflects the tougher once-per-round pursuit playtest. Open **Log** to download human playtest results.

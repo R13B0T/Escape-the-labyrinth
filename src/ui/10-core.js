@@ -74,25 +74,25 @@ function boardHtml(scene=E.boardScene(),column=state.column){
     return `<button data-tile="${i}" class="${cls}" aria-pressed="${i===selected}" aria-label="${escapeHtml(label)}"><span class="side s"></span><span class="side n"></span><span class="side e"></span><span class="side w"></span><span class="face">${path}${icon}<span class="tokens">${marks}</span>${searched}</span><span class="pawn-wrap ${occupants.length>2?'crowded':''}">${pieces}${monsters}</span></button>`;
   }).join('');
 }
-function drawChargeWarnings(){
-  const lanes=state.hold||state.won||state.lost||state.events.length?[]:state.monsters.map(E.chargeLane).filter(lane=>lane.length);
-  $('charge-warning').hidden=!lanes.length;
-  for(const lane of lanes){
-    const axis=lane[1]-lane[0]===1||lane[1]-lane[0]===-1?'across':'down';
-    lane.forEach((tile,i)=>{
-      const button=$('board').querySelector(`[data-tile="${tile}"]`);
-      const marker=document.createElement('span');
-      marker.className=`charge-lane ${axis}${i===lane.length-1?' charge-target':''}`;
-      marker.setAttribute('aria-hidden','true');
-      button.querySelector('.face').append(marker);
-      button.setAttribute('aria-label',`${button.getAttribute('aria-label')}, possible Minotaur charge`);
-    });
+function drawHuntWarnings(){
+  const targets=new Set();
+  if(!state.hold&&!state.won&&!state.lost&&!state.events.length){
+    for(const monster of state.monsters){
+      const target=E.pursuitTarget(monster);
+      if(target)targets.add(target.explorer.pos);
+    }
+  }
+  $('pursuit-warning').hidden=!targets.size;
+  for(const tile of targets){
+    const button=$('board').querySelector(`[data-tile="${tile}"]`);
+    button.classList.add('pursuit-target');
+    button.setAttribute('aria-label',`${button.getAttribute('aria-label')}, Minotaur pursuit target`);
   }
 }
 function drawBoard(scene,column=scene?.column??state.column,target){
   $('board').innerHTML=boardHtml(scene??E.boardScene(),column);
-  if(scene)$('charge-warning').hidden=true;
-  else drawChargeWarnings();
+  if(scene)$('pursuit-warning').hidden=true;
+  else drawHuntWarnings();
   document.querySelectorAll('.columns span').forEach((span,i)=>span.classList.toggle('rotation-column',i===column));
   document.querySelectorAll('.rows span').forEach((span,i)=>span.classList.toggle('rotation-row',target!==undefined&&Math.floor(target/5)===i));
   $('board').querySelector(`[data-tile="${target}"]`)?.classList.add('rotation-target');
@@ -106,7 +106,7 @@ function piecePositions(scene){
   return map;
 }
 // Pieces slide across the board plane with a small hop, so the motion reads correctly at any tilt.
-function movePieces(before,after){
+function movePieces(before,after,stepDuration){
   const from=piecePositions(before),to=piecePositions(after);
   const board=$('board'),cell=board.querySelector('.tile').offsetWidth+parseFloat(getComputedStyle(board).columnGap||0);
   const jobs=[];
@@ -115,7 +115,7 @@ function movePieces(before,after){
     if(a===undefined||a===b)continue;
     const x=(a%5-b%5)*cell,y=(Math.floor(a/5)-Math.floor(b/5))*cell;
     piece.classList.add('traveling');
-    const duration=piece.dataset.piece.startsWith('m')?900:650;
+    const duration=stepDuration??(piece.dataset.piece.startsWith('m')?900:650);
     jobs.push(piece.animate([
       {transform:`translate3d(${x}px,${y}px,0)`},
       {transform:`translate3d(${x/2}px,${y/2}px,${cell*.35}px)`,offset:.5},
@@ -123,7 +123,7 @@ function movePieces(before,after){
   }
   return Promise.all(jobs);
 }
-async function animateBoard(before,after,{column=before.column??state.column,focusTile,spin}={}){
+async function animateBoard(before,after,{column=before.column??state.column,focusTile,spin,monsterPath}={}){
   drawBoard(before,column,focusTile);
   if(reduceMotion()||!after){drawBoard(after??before,column,focusTile);return;}
   const lift=`translateZ(calc(var(--depth) + ${$('board').offsetWidth*.06}px))`;
@@ -146,8 +146,18 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
     if(f)await f.animate([{transform:'translateZ(var(--depth)) rotateZ(0)'},{transform:`${lift} rotateZ(${spin.degrees*.15}deg)`,offset:.2},{transform:`${lift} rotateZ(${spin.degrees*.85}deg)`,offset:.8},{transform:`translateZ(var(--depth)) rotateZ(${spin.degrees}deg)`}],
       {duration:Math.min(1700,650+Math.abs(spin.degrees)*1.4),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
   }
-  drawBoard(after,column,focusTile);
-  await movePieces(before,after);
+  if(monsterPath?.tiles.length>1){
+    let previous=before;
+    for(const pos of monsterPath.tiles){
+      const next={...after,monsters:after.monsters.map(m=>m.id===monsterPath.id?{...m,pos}:m)};
+      drawBoard(next,column,pos);
+      await movePieces(previous,next,420);
+      previous=next;
+    }
+  }else{
+    drawBoard(after,column,focusTile);
+    await movePieces(before,after);
+  }
 }
 
 // ---------- Panels ----------
@@ -208,6 +218,11 @@ function render(){
   if(state.pendingTurn)selected=state.pendingTurn.tile;
   const p=player(),active=state.active,t=state.tiles[selected],m=E.mode(),r=round();
   drawBoard();
+  const huntClock=$('hunt-clock');
+  const remaining=state.players.length-state.active;
+  huntClock.hidden=!m.roundHunt||state.won||Boolean(state.lost);
+  huntClock.textContent=remaining===1?'Hunt after this turn':`Hunt in ${remaining} turns`;
+  huntClock.classList.toggle('due',remaining===1);
   $('mode').textContent=state.mode;
   $('mission').textContent=state.openTurn?`Rally at gate ${at(state.gate)}`:`Secure pedestals · ${E.secureCount()}/${state.players.length}`;
   $('round').textContent=`Round ${r} of ${m.rounds}`;

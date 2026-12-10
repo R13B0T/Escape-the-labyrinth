@@ -15,7 +15,7 @@ const defaultTuning=()=>({
   searchOncePerTile:true,
   rescueCost:2, rescueHp:2,
   downedHitLoses:true,
-  hunt:true, huntRange:2, huntWho:'active', huntSkipsDowned:true,
+  hunt:true,
   safeStarts:true,
   guideRange:1,          // Control Freak: teammate on the same or an adjacent tile. Infinity for legacy.
   collapse:true,
@@ -51,8 +51,8 @@ const roleDirections=[
 // rounds: the labyrinth falls at the end of this round. collapseFrom: first round whose end collapses a tile.
 const modes={
   Intro:{description:'One Minotaur that hunts within 1 tile, and hidden traps. The maze starts collapsing after round 6 and falls after round 13.',cap:1,rounds:13,collapseFrom:6,collapses:1,huntRange:1,trapsHidden:true,stars:6},
-  Standard:{description:'Up to two Minotaurs that hunt within 2 tiles, and hidden traps. The maze starts collapsing after round 3 and falls after round 10.',cap:2,rounds:10,collapseFrom:3,collapses:1,huntRange:2,trapsHidden:true,stars:4},
-  Expert:{description:'Up to three Minotaurs that hunt from 3 tiles away or charge down straight, revealed corridors on a 5 or 6. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:3,charge:true,trapsHidden:true,stars:2}
+  Standard:{description:'Up to two Minotaurs. They track explorers within 3 tiles and roll for speed within 2. Traps are hidden. The maze starts collapsing after round 3 and falls after round 10.',cap:2,rounds:10,collapseFrom:3,collapses:1,huntRange:3,roundHunt:true,pursuit:[1,1,1,2,2,3],trapsHidden:true,stars:4},
+  Expert:{description:'Up to three Minotaurs that roll for pursuit speed within 3 tiles. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:3,roundHunt:true,pursuit:[1,1,2,2,3,3],trapsHidden:true,stars:2}
 };
 const items={
   Pick:'Cross any revealed adjacent edge.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
@@ -70,7 +70,7 @@ const movement=[
   {direction:'East',arrow:'→',edge:1},{direction:'South',arrow:'↓',edge:2},
   {direction:'Hunt',arrow:'◎',edge:-1},{direction:'Hunt',arrow:'◎',edge:-1}
 ];
-const moveKey='1 West · 2 North · 3 East · 4 South · 5–6 Hunt: step toward the player whose turn just ended if they are standing within range, otherwise stay';
+const moveKey='1 West · 2 North · 3 East · 4 South · 5–6 Stay';
 
 // ---------- Helpers ----------
 const cells=Array.from({length:25},(_,i)=>i);
@@ -129,7 +129,7 @@ function start(modeName,party,teach=false){
   state={version:4,events:[],introStep:teach?0:null,mode:modeName,tiles,gate,players,monsters:[{id:0,pos:monster}],nextMonster:1,links:{},contributions:{},
     active:0,turn:1,ap:0,column:random(5),openTurn:0,won:false,lost:null,hold:false,engineer:false,rescued:[],pendingTurn:null,sensed:false,control:null,
     deck:Object.fromEntries(Object.entries(decks).map(([k,v])=>[k,shuffle(v)])),log:[],
-    stats:{breaches:0,braced:0,downed:0,revived:0,rotation:0,pedestals:0,collapsed:0,trapsSprung:0,searches:0,items:0,hits:0,charges:0}};
+    stats:{breaches:0,braced:0,downed:0,revived:0,rotation:0,pedestals:0,collapsed:0,trapsSprung:0,searches:0,items:0,hits:0}};
   E.state=state;
   note(`${modeName} game began with ${count} players. The gate is at ${at(gate)}.`);
   if(!teach)beginTurn();
@@ -140,7 +140,7 @@ function migrate(){
   state.events??=[];
   state.tiles.forEach(t=>{t.trap??=t.kind==='trap';if(t.kind==='trap'){t.kind='floor';t.trapKnown=true;}t.trapKnown??=false;t.searched??=false;t.collapsed??=false;});
   state.lost??=null;state.pendingTurn??=null;state.control??=null;state.sensed??=false;
-  state.stats={collapsed:0,trapsSprung:0,searches:0,items:0,hits:0,charges:0,...state.stats};
+  state.stats={collapsed:0,trapsSprung:0,searches:0,items:0,hits:0,...state.stats};
 }
 
 function player(){return state.players[state.active];}
@@ -393,59 +393,72 @@ function rotateColumn(){
     });
   }
 }
-function huntTarget(m){
-  const range=mode().huntRange??tune().huntRange;
-  const order=state.players.map((p,id)=>({p,id,d:dist(p.pos,m.pos),k:(id-state.active+state.players.length)%state.players.length}))
-    .filter(x=>x.d<=range&&x.d>0&&(tune().huntWho!=='active'||x.id===state.active)&&(!tune().huntSkipsDowned||x.p.hp>0)).sort((a,b)=>a.d-b.d||a.k-b.k);
-  return order[0]?.p;
-}
-function huntStep(m,target){
-  const dx=target.pos%5-m.pos%5,dy=Math.floor(target.pos/5)-Math.floor(m.pos/5);
-  const horiz=dx?m.pos+Math.sign(dx):-1,vert=dy?m.pos+5*Math.sign(dy):-1;
-  const choices=Math.abs(dx)>=Math.abs(dy)?[horiz,vert]:[vert,horiz];
-  return choices.find(c=>c>=0&&open(c))??-1;
-}
-// A charge uses the revealed exits and stops at the first explorer in its lane.
-function chargeLane(monster){
-  if(!mode().charge||!tune().hunt||!state.tiles[monster.pos].seen)return [];
-  const range=mode().huntRange??tune().huntRange;
-  let best=[];
-  for(let direction=0;direction<4;direction++){
-    const lane=[monster.pos];
-    for(let distance=1;distance<=range;distance++){
-      const from=lane.at(-1),to=adjacent[from][direction];
-      if(to<0||!open(to)||!state.tiles[to].seen||blocked(from,to))break;
-      lane.push(to);
-      const occupants=state.players.filter(p=>p.pos===to);
-      if(!occupants.length)continue;
-      if(distance>=2&&(!best.length||lane.length<best.length)&&occupants.some(p=>p.hp>0))best=lane;
-      break;
+function pursuitTarget(monster){
+  if(!tune().hunt||!mode().pursuit)return null;
+  let nearest=null;
+  const n=state.players.length;
+  // Most recent turns come first, then players who have yet to act this game.
+  for(let ago=0;ago<n;ago++){
+    const explorer=state.players[(state.active-ago+n)%n];
+    const distance=dist(monster.pos,explorer.pos);
+    if(explorer.hp>0&&distance>0&&distance<=mode().huntRange&&(!nearest||distance<nearest.distance)){
+      nearest={explorer,distance};
     }
   }
-  return best;
+  return nearest;
+}
+function huntStep(from,target){
+  const dx=target%5-from%5,dy=Math.floor(target/5)-Math.floor(from/5);
+  const horiz=dx?from+Math.sign(dx):-1,vert=dy?from+5*Math.sign(dy):-1;
+  const choices=Math.abs(dx)>=Math.abs(dy)?[horiz,vert]:[vert,horiz];
+  return choices.find(tile=>tile>=0&&open(tile))??-1;
+}
+function pursuitPath(from,target,pace){
+  const path=[];
+  while(path.length<pace&&from!==target){
+    const next=huntStep(from,target);
+    if(next<0)break;
+    path.push(next);
+    if(state.players.some(explorer=>explorer.pos===next))break;
+    from=next;
+  }
+  return path;
+}
+function minotaurRule(){
+  if(state.mode==='Expert')return `Within 3 tiles, pursue the nearest standing explorer. Pace die: 1–2 → 1, 3–4 → 2, 5–6 → 3 tiles. No target: ${moveKey}.`;
+  if(state.mode==='Standard')return `Track one step without rolling at exactly 3 tiles. Within 2 tiles roll for pace: 1–3 → 1, 4–5 → 2, 6 → 3 tiles. No target: ${moveKey}.`;
+  return '1 West · 2 North · 3 East · 4 South · 5–6 Hunt the explorer whose turn ended if they are standing one tile away, otherwise stay.';
 }
 function moveMonster(m,step){
-  const before=boardScene();
-  const roll=die(),move=movement[roll-1],from=m.pos,name=monsterName(m);
-  const lane=move.edge<0?chargeLane(m):[];
-  let b=-1,body;
-  if(lane.length){
-    b=lane.at(-1);
-    state.stats.charges++;
-    body=`${name} charged from ${at(from)} to ${at(b)} along ${lane.length-1} connected tiles.`;
-  }else if(move.edge>=0){
-    b=adjacent[from][move.edge];
-    if(b>=0&&!open(b)){body=`${name} would move ${move.direction.toLowerCase()} into a collapsed tile, so it stayed at ${at(from)}.`;b=-1;}
-    else body=b>=0?`${name} moved ${move.direction.toLowerCase()} from ${at(from)} to ${at(b)}. It ignores corridor walls.`
-      :`${name} would move ${move.direction.toLowerCase()} off the board, so it stayed at ${at(from)}.`;
+  const before=boardScene(),from=m.pos,name=monsterName(m);
+  const target=pursuitTarget(m);
+  let roll,path,body,modeLabel,icon='◎';
+  if(target){
+    const tracking=state.mode==='Standard'&&target.distance===3;
+    if(!tracking)roll=die();
+    const pace=tracking?1:mode().pursuit[roll-1];
+    path=pursuitPath(from,target.explorer.pos,pace);
+    modeLabel=tracking?'Tracking · no roll':'Pursuit speed';
+    const moved=path.length;
+    const progress=moved?`moved ${moved} ${moved===1?'tile':'tiles'} to ${at(path.at(-1))}`:`could not get closer and stayed at ${at(from)}`;
+    body=`${name} spotted ${target.explorer.name} ${target.distance} ${target.distance===1?'tile':'tiles'} away and ${progress}.`;
   }else{
-    const target=tune().hunt?huntTarget(m):null;
-    if(target){b=huntStep(m,target);body=b>=0?`${name} caught the scent of ${target.name} and stalked from ${at(from)} to ${at(b)}.`:`${name} snarled at ${target.name} but could not reach them.`;}
-    else body=tune().hunt?`${name} found nobody within ${mode().huntRange??tune().huntRange} ${(mode().huntRange??tune().huntRange)===1?'tile':'tiles'} and stayed at ${at(from)}.`:`${name} stayed at ${at(from)}.`;
+    roll=die();
+    const move=movement[roll-1];
+    icon=move.edge>=0?move.arrow:'•';
+    modeLabel='Movement roll';
+    const explorer=player();
+    const introHunt=move.edge<0&&!mode().pursuit&&tune().hunt&&explorer.hp>0&&dist(from,explorer.pos)===1;
+    const to=introHunt?huntStep(from,explorer.pos):move.edge>=0?adjacent[from][move.edge]:-1;
+    path=to>=0&&open(to)?[to]:[];
+    body=path.length?`${name} ${introHunt?'tracked '+explorer.name:'moved '+move.direction.toLowerCase()} from ${at(from)} to ${at(to)}.`
+      :`${name} stayed at ${at(from)}.`;
   }
-  if(b>=0)m.pos=b;
-  announce('Movement roll',`${name}${lane.length?' charges!':step?` · move ${step}`:''}`,body,{roll,icon:move.arrow,rule:mode().charge?`On 5–6, charge a standing explorer 2–${mode().huntRange} tiles away along a straight revealed corridor. Otherwise use the normal hunt. ${moveKey}`:moveKey,before,focusTile:b>=0?b:from});
-  if(b>=0)monsterArrives(m,b);
+  const b=path.at(-1)??from;
+  m.pos=b;
+  announce(modeLabel,name+(step?` · move ${step}`:''),body,{roll,rollLabel:target?'Pace':undefined,icon,
+    rule:minotaurRule(),before,focusTile:b,monsterPath:{id:m.id,tiles:path}});
+  path.forEach((tile,i)=>monsterArrives(m,tile,i===path.length-1));
 }
 function collapseRound(){
   const m=mode();
@@ -479,10 +492,11 @@ function collapseRound(){
   }
   if(!state.lost&&pedestalsLeft()<state.players.length)lose(`Too many pedestals have collapsed. The gate can never open.`,'The Way Is Sealed');
 }
+function minotaurPhaseDue(){return !mode().roundHunt||state.active===state.players.length-1;}
 function endTurn(){
   if(state.hold||state.won||state.lost||state.events.length||state.introStep!=null||state.pendingTurn)return false;
   rotateColumn();
-  for(const m of [...state.monsters]){
+  for(const m of minotaurPhaseDue()?[...state.monsters]:[]){
     const moves=m.id===0&&state.openTurn&&tune().enrage?2:1;
     for(let s=1;s<=moves&&!state.lost&&state.monsters.includes(m);s++)moveMonster(m,moves>1?s:0);
     if(state.lost)break;
@@ -613,7 +627,7 @@ function tileType(i,scene){
 }
 
 Object.assign(E,{start,player,round,note,boardScene,announce,monsterName,blocked,floorOpening,monstersAt,open,enter,beginTurn,endTurn,options,
-  secureCount,available,feasible,matchRemaining,finishCheck,pedestalsLeft,tileType,straight,chargeLane,stars,mode:()=>mode()});
+  secureCount,available,feasible,matchRemaining,finishCheck,pedestalsLeft,tileType,straight,pursuitTarget,minotaurRule,minotaurPhaseDue,stars,mode:()=>mode()});
 
 if(typeof module!=='undefined'&&module.exports)module.exports=E;else root.LabyrinthEngine=E;
 })(typeof globalThis!=='undefined'?globalThis:this);

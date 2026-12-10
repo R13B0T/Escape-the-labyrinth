@@ -3,7 +3,8 @@
 // Seeded, so the same rules always give the same numbers.
 'use strict';
 const {run}=require('./run.js');
-const bands={Intro:[80,97],Standard:[55,80],Expert:[28,52]};
+// The once-per-round pursuit playtest puts Standard near a 50% escape rate.
+const bands={Intro:[80,97],Standard:[45,80],Expert:[28,52]};
 const games=Number(process.argv[2]||400);
 let failed=false;
 for(const [mode,[lo,hi]] of Object.entries(bands)){
