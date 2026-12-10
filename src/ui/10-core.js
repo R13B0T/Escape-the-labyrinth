@@ -74,8 +74,25 @@ function boardHtml(scene=E.boardScene(),column=state.column){
     return `<button data-tile="${i}" class="${cls}" aria-pressed="${i===selected}" aria-label="${escapeHtml(label)}"><span class="side s"></span><span class="side n"></span><span class="side e"></span><span class="side w"></span><span class="face">${path}${icon}<span class="tokens">${marks}</span>${searched}</span><span class="pawn-wrap ${occupants.length>2?'crowded':''}">${pieces}${monsters}</span></button>`;
   }).join('');
 }
+function drawChargeWarnings(){
+  const lanes=state.hold||state.won||state.lost||state.events.length?[]:state.monsters.map(E.chargeLane).filter(lane=>lane.length);
+  $('charge-warning').hidden=!lanes.length;
+  for(const lane of lanes){
+    const axis=lane[1]-lane[0]===1||lane[1]-lane[0]===-1?'across':'down';
+    lane.forEach((tile,i)=>{
+      const button=$('board').querySelector(`[data-tile="${tile}"]`);
+      const marker=document.createElement('span');
+      marker.className=`charge-lane ${axis}${i===lane.length-1?' charge-target':''}`;
+      marker.setAttribute('aria-hidden','true');
+      button.querySelector('.face').append(marker);
+      button.setAttribute('aria-label',`${button.getAttribute('aria-label')}, possible Minotaur charge`);
+    });
+  }
+}
 function drawBoard(scene,column=scene?.column??state.column,target){
   $('board').innerHTML=boardHtml(scene??E.boardScene(),column);
+  if(scene)$('charge-warning').hidden=true;
+  else drawChargeWarnings();
   document.querySelectorAll('.columns span').forEach((span,i)=>span.classList.toggle('rotation-column',i===column));
   document.querySelectorAll('.rows span').forEach((span,i)=>span.classList.toggle('rotation-row',target!==undefined&&Math.floor(target/5)===i));
   $('board').querySelector(`[data-tile="${target}"]`)?.classList.add('rotation-target');

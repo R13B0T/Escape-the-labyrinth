@@ -444,3 +444,9 @@ dialog h2{font-size:29px;font-weight:400;letter-spacing:-.025em}
 @media(max-width:860px){.doom span.end{font-size:8px}}
 #dialog.trap-event .event-art{display:grid;width:48px;height:48px;margin:4px auto}
 .trap-event .trap-cycling{color:var(--gold);text-shadow:0 0 14px #c68e5166}
+.stage-signals{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}
+#charge-warning{color:#ffc0a6;font-size:10px;font-weight:750;white-space:nowrap;text-shadow:0 0 8px #d34123}
+.charge-lane{position:absolute;pointer-events:none;z-index:3;color:#ff956e;opacity:.86}
+.charge-lane.across{left:0;right:0;top:calc(50% - 1px);border-top:2px dashed currentColor}
+.charge-lane.down{top:0;bottom:0;left:calc(50% - 1px);border-left:2px dashed currentColor}
+.charge-lane.charge-target::after{content:'';position:absolute;top:50%;left:50%;width:18cqw;height:18cqw;transform:translate(-50%,-50%) rotate(45deg);border:2px solid currentColor;box-shadow:0 0 10px currentColor}

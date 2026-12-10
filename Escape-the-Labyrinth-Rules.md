@@ -97,7 +97,9 @@ Roll once for each Minotaur, the large one first. **Once the gate is open, the l
 | 4 | South |
 | 5–6 | **Hunt:** if the player who just finished their turn is standing within range, step one tile toward them. Close the longer gap first, or the column gap if they're equal. Otherwise stay. |
 
-Hunting range is 2 tiles (3 on Expert). Minotaurs ignore walls, can't enter rubble, and treat a move off the board as staying put. A Minotaur that enters a player's tile attacks. A player who enters a Minotaur's tile is attacked too. **Dodge on a 1** (Adventurer 1–2), otherwise lose 1 health. Hunting Minotaurs ignore downed players, because they hunt what moves.
+Hunting range is 1 tile on Intro, 2 on Standard, and 3 on Expert. Count horizontal and vertical steps when measuring the distance. Minotaurs ignore walls, can't enter rubble, and treat a move off the board as staying put. A Minotaur that enters a player's tile attacks. A player who enters a Minotaur's tile is attacked too. **Dodge on a 1** (Adventurer 1–2), otherwise lose 1 health. Hunting Minotaurs ignore downed players, because they hunt what moves.
+
+**Expert charge.** On a 5 or 6, a Minotaur first looks for a standing explorer two or three tiles away along a straight, revealed corridor with matching exits or braced passages. It charges to the nearest eligible explorer and attacks once. The first occupied tile in each direction ends that lane. If there is no charge, resolve the ordinary hunt. The board marks possible charge lanes before End turn. Rotations can open or close those lanes before the attack roll.
 
 ### 3. Tremor (end of round only)
 
