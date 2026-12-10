@@ -393,19 +393,20 @@ function rotateColumn(){
     });
   }
 }
-function pursuitTarget(monster){
-  if(!tune().hunt||!mode().pursuit)return null;
-  let nearest=null;
-  const n=state.players.length;
-  // Most recent turns come first, then players who have yet to act this game.
-  for(let ago=0;ago<n;ago++){
-    const explorer=state.players[(state.active-ago+n)%n];
+function pursuitTargets(monster){
+  if(!tune().hunt||!mode().pursuit)return [];
+  let nearest=mode().huntRange;
+  const tied=[];
+  for(const explorer of state.players){
     const distance=dist(monster.pos,explorer.pos);
-    if(explorer.hp>0&&distance>0&&distance<=mode().huntRange&&(!nearest||distance<nearest.distance)){
-      nearest={explorer,distance};
+    if(explorer.hp<=0||distance===0||distance>nearest)continue;
+    if(distance<nearest){
+      nearest=distance;
+      tied.length=0;
     }
+    tied.push({explorer,distance});
   }
-  return nearest;
+  return tied;
 }
 function huntStep(from,target){
   const dx=target%5-from%5,dy=Math.floor(target/5)-Math.floor(from/5);
@@ -431,7 +432,8 @@ function minotaurRule(){
 }
 function moveMonster(m,step){
   const before=boardScene(),from=m.pos,name=monsterName(m);
-  const target=pursuitTarget(m);
+  const targets=pursuitTargets(m);
+  const target=targets.length>1?targets[random(targets.length)]:targets[0];
   let roll,path,body,modeLabel,icon='◎';
   if(target){
     const tracking=state.mode==='Standard'&&target.distance===3;
@@ -441,7 +443,7 @@ function moveMonster(m,step){
     modeLabel=tracking?'Tracking · no roll':'Pursuit speed';
     const moved=path.length;
     const progress=moved?`moved ${moved} ${moved===1?'tile':'tiles'} to ${at(path.at(-1))}`:`could not get closer and stayed at ${at(from)}`;
-    body=`${name} spotted ${target.explorer.name} ${target.distance} ${target.distance===1?'tile':'tiles'} away and ${progress}.`;
+    body=`${name} spotted ${target.explorer.name} ${target.distance} ${target.distance===1?'tile':'tiles'} away and ${progress}.${targets.length>1?` The target was drawn at random from ${targets.length} equally close explorers.`:''}`;
   }else{
     roll=die();
     const move=movement[roll-1];
@@ -627,7 +629,7 @@ function tileType(i,scene){
 }
 
 Object.assign(E,{start,player,round,note,boardScene,announce,monsterName,blocked,floorOpening,monstersAt,open,enter,beginTurn,endTurn,options,
-  secureCount,available,feasible,matchRemaining,finishCheck,pedestalsLeft,tileType,straight,pursuitTarget,minotaurRule,minotaurPhaseDue,stars,mode:()=>mode()});
+  secureCount,available,feasible,matchRemaining,finishCheck,pedestalsLeft,tileType,straight,pursuitTargets,minotaurRule,minotaurPhaseDue,stars,mode:()=>mode()});
 
 if(typeof module!=='undefined'&&module.exports)module.exports=E;else root.LabyrinthEngine=E;
 })(typeof globalThis!=='undefined'?globalThis:this);

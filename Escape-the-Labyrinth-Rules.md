@@ -95,7 +95,7 @@ In **Standard and Expert**, resolve one Minotaur phase after the last explorer�
 | **Standard** | At exactly 3 tiles, track one tile toward the target without rolling. Within 2 tiles, roll for speed. **1–3** moves 1 tile, **4–5** moves 2, and **6** moves 3. |
 | **Expert** | Within 3 tiles, roll for speed. **1–2** moves 1 tile, **3–4** moves 2, and **5–6** moves 3. |
 
-On Standard and Expert, target the nearest standing explorer. Count horizontal and vertical steps. If tied, choose the explorer who took their turn most recently. If nobody is in range, roll standard movement.
+On Standard and Expert, target the nearest standing explorer. Count horizontal and vertical steps. Randomly draw one target from the equally close explorers if there is a tie. If nobody is in range, roll standard movement.
 
 | Standard movement roll | Result |
 |---:|---|

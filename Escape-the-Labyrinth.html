@@ -871,19 +871,20 @@ function rotateColumn(){
     });
   }
 }
-function pursuitTarget(monster){
-  if(!tune().hunt||!mode().pursuit)return null;
-  let nearest=null;
-  const n=state.players.length;
-  // Most recent turns come first, then players who have yet to act this game.
-  for(let ago=0;ago<n;ago++){
-    const explorer=state.players[(state.active-ago+n)%n];
+function pursuitTargets(monster){
+  if(!tune().hunt||!mode().pursuit)return [];
+  let nearest=mode().huntRange;
+  const tied=[];
+  for(const explorer of state.players){
     const distance=dist(monster.pos,explorer.pos);
-    if(explorer.hp>0&&distance>0&&distance<=mode().huntRange&&(!nearest||distance<nearest.distance)){
-      nearest={explorer,distance};
+    if(explorer.hp<=0||distance===0||distance>nearest)continue;
+    if(distance<nearest){
+      nearest=distance;
+      tied.length=0;
     }
+    tied.push({explorer,distance});
   }
-  return nearest;
+  return tied;
 }
 function huntStep(from,target){
   const dx=target%5-from%5,dy=Math.floor(target/5)-Math.floor(from/5);
@@ -909,7 +910,8 @@ function minotaurRule(){
 }
 function moveMonster(m,step){
   const before=boardScene(),from=m.pos,name=monsterName(m);
-  const target=pursuitTarget(m);
+  const targets=pursuitTargets(m);
+  const target=targets.length>1?targets[random(targets.length)]:targets[0];
   let roll,path,body,modeLabel,icon='◎';
   if(target){
     const tracking=state.mode==='Standard'&&target.distance===3;
@@ -919,7 +921,7 @@ function moveMonster(m,step){
     modeLabel=tracking?'Tracking · no roll':'Pursuit speed';
     const moved=path.length;
     const progress=moved?`moved ${moved} ${moved===1?'tile':'tiles'} to ${at(path.at(-1))}`:`could not get closer and stayed at ${at(from)}`;
-    body=`${name} spotted ${target.explorer.name} ${target.distance} ${target.distance===1?'tile':'tiles'} away and ${progress}.`;
+    body=`${name} spotted ${target.explorer.name} ${target.distance} ${target.distance===1?'tile':'tiles'} away and ${progress}.${targets.length>1?` The target was drawn at random from ${targets.length} equally close explorers.`:''}`;
   }else{
     roll=die();
     const move=movement[roll-1];
@@ -1105,7 +1107,7 @@ function tileType(i,scene){
 }
 
 Object.assign(E,{start,player,round,note,boardScene,announce,monsterName,blocked,floorOpening,monstersAt,open,enter,beginTurn,endTurn,options,
-  secureCount,available,feasible,matchRemaining,finishCheck,pedestalsLeft,tileType,straight,pursuitTarget,minotaurRule,minotaurPhaseDue,stars,mode:()=>mode()});
+  secureCount,available,feasible,matchRemaining,finishCheck,pedestalsLeft,tileType,straight,pursuitTargets,minotaurRule,minotaurPhaseDue,stars,mode:()=>mode()});
 
 if(typeof module!=='undefined'&&module.exports)module.exports=E;else root.LabyrinthEngine=E;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -1192,15 +1194,14 @@ function drawHuntWarnings(){
   const targets=new Set();
   if(!state.hold&&!state.won&&!state.lost&&!state.events.length){
     for(const monster of state.monsters){
-      const target=E.pursuitTarget(monster);
-      if(target)targets.add(target.explorer.pos);
+      for(const target of E.pursuitTargets(monster))targets.add(target.explorer.pos);
     }
   }
   $('pursuit-warning').hidden=!targets.size;
   for(const tile of targets){
     const button=$('board').querySelector(`[data-tile="${tile}"]`);
     button.classList.add('pursuit-target');
-    button.setAttribute('aria-label',`${button.getAttribute('aria-label')}, Minotaur pursuit target`);
+    button.setAttribute('aria-label',`${button.getAttribute('aria-label')}, possible Minotaur pursuit target`);
   }
 }
 function drawBoard(scene,column=scene?.column??state.column,target){
@@ -1679,7 +1680,7 @@ function opening(step=0,firstRun=false){
     {title:'Explore beyond the walls',art:'stone',body:`Tap a tile next to your portrait. <strong>Move here</strong> along an open corridor, <strong>Reveal tile</strong> to uncover a space behind the wall, or <strong>Force a crossing</strong> for 3 AP through a wall. ${E.trapsHidden()?'<strong>Traps are hidden</strong>: a revealed corridor might be trapped, and you only find out when you step on it. A Torch reveals a tile’s layout, while stepping onto it exposes any trap.':'Red tiles are traps.'} Each corridor can be <strong>searched once</strong> for items.`},
     {title:'Your tokens and the team’s pedestals',art:'pedestal',diagram:exampleTokens,body:`You start with <strong>2 personal tokens</strong>. A <strong>secured pedestal</strong> holds one token from each of <strong>two different players</strong>. Your two tokens can help secure two different pedestals.`},
     {title:'Secure pedestals, open the gate',art:'pedestal',body:`Place your token on a revealed pedestal, or meet a teammate there and choose <strong>Secure with [name]</strong>. A lone token can be knocked loose by a Minotaur. In this ${goal}-player game, secure <strong>${goal} pedestals</strong> to open the gate, then get everyone onto it.`},
-    {title:'The labyrinth is falling',art:'minotaur-token',body:`After every turn, tiles in the gold column rotate. ${m.roundHunt?'Minotaurs hunt after the last explorer in each round.':'Minotaurs move after every turn.'} ${m.pursuit?'A Minotaur <strong>tracks the nearest standing explorer</strong> within three tiles. Ties go to the explorer who played most recently.':'On a 5 or 6 it <strong>hunts</strong> the explorer who just finished, if they are one tile away.'} From round <strong>${m.collapseFrom}</strong>, a tremor at the end of each round turns a tile to rubble. At the end of round <strong>${m.rounds}</strong> the labyrinth falls. A downed player who is hit again is lost, and so is the game.`},
+    {title:'The labyrinth is falling',art:'minotaur-token',body:`After every turn, tiles in the gold column rotate. ${m.roundHunt?'Minotaurs hunt after the last explorer in each round.':'Minotaurs move after every turn.'} ${m.pursuit?'A Minotaur <strong>tracks the nearest standing explorer</strong> within three tiles. Tied explorers are drawn at random.':'On a 5 or 6 it <strong>hunts</strong> the explorer who just finished, if they are one tile away.'} From round <strong>${m.collapseFrom}</strong>, a tremor at the end of each round turns a tile to rubble. At the end of round <strong>${m.rounds}</strong> the labyrinth falls. A downed player who is hit again is lost, and so is the game.`},
   ];
   const page=pages[step],last=step===pages.length-1;
   function finish(){
@@ -1704,7 +1705,7 @@ function rulesDialog(){
       <li><strong>Goal.</strong> Secure one pedestal per player, then get everyone onto the gate before the end of round ${m.rounds}.</li>
       <li><strong>Turns.</strong> 4 AP while standing (Over Achiever 5), 1 AP while downed. Move 1, reveal 1, force a crossing ${E.breachCost}, search 1 (once per corridor), rescue ${T.rescueCost}. Bank AP toward crossings and joint placements.</li>
       <li><strong>Pedestals.</strong> One token from each of two different players secures a pedestal. Clearing a Minotaur off a pedestal costs 1 more AP.</li>
-      <li><strong>After each turn.</strong> Roll for 1–3 rotations in the gold column (halve a d6, rounding up). ${m.roundHunt?'After the last explorer’s turn, resolve the Minotaur phase before tremors.':'Then move each Minotaur.'} ${E.minotaurRule()} ${m.pursuit?'Ties go to whoever played most recently.':' '} When the gate opens, the large Minotaur moves twice during its phase.</li>
+      <li><strong>After each turn.</strong> Roll for 1–3 rotations in the gold column (halve a d6, rounding up). ${m.roundHunt?'After the last explorer’s turn, resolve the Minotaur phase before tremors.':'Then move each Minotaur.'} ${E.minotaurRule()} ${m.pursuit?'Draw randomly among equally close explorers.':' '} When the gate opens, the large Minotaur moves twice during its phase.</li>
       <li><strong>Hits.</strong> Dodge a Minotaur on 1 (Adventurer 1–2). A hit costs 1 health. At 0 you are downed. A downed player who is hit again is lost and the team loses.</li>
       <li><strong>Traps.</strong> ${E.trapsHidden()?'Hidden until someone steps on them, then they stay marked and fire on every visit.':'Shown in red once revealed. They fire on every visit.'}</li>
       <li><strong>Tremors.</strong> From round ${m.collapseFrom}, roll a column and row at the end of each round${m.collapsesOpen?` (${m.collapsesOpen} times once the gate opens)`:''}. That tile collapses unless it is the gate or next to it, a secured pedestal, or occupied. Anyone on a tile that holds dodges rubble on 1–3. If too few pedestals survive, the team loses.</li>

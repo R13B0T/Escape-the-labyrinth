@@ -78,15 +78,14 @@ function drawHuntWarnings(){
   const targets=new Set();
   if(!state.hold&&!state.won&&!state.lost&&!state.events.length){
     for(const monster of state.monsters){
-      const target=E.pursuitTarget(monster);
-      if(target)targets.add(target.explorer.pos);
+      for(const target of E.pursuitTargets(monster))targets.add(target.explorer.pos);
     }
   }
   $('pursuit-warning').hidden=!targets.size;
   for(const tile of targets){
     const button=$('board').querySelector(`[data-tile="${tile}"]`);
     button.classList.add('pursuit-target');
-    button.setAttribute('aria-label',`${button.getAttribute('aria-label')}, Minotaur pursuit target`);
+    button.setAttribute('aria-label',`${button.getAttribute('aria-label')}, possible Minotaur pursuit target`);
   }
 }
 function drawBoard(scene,column=scene?.column??state.column,target){
