@@ -52,7 +52,7 @@ const roleDirections=[
 const modes={
   Intro:{description:'One Minotaur that hunts within 1 tile, and hidden traps. The maze starts collapsing after round 6 and falls after round 13.',cap:1,rounds:13,collapseFrom:6,collapses:1,huntRange:1,trapsHidden:true,stars:6},
   Standard:{description:'Up to two Minotaurs. They track explorers within 3 tiles and roll for speed within 2. Traps are hidden. The maze starts collapsing after round 3 and falls after round 10.',cap:2,rounds:10,collapseFrom:3,collapses:1,huntRange:3,roundHunt:true,pursuit:[1,1,1,2,2,3],trapsHidden:true,stars:4},
-  Expert:{description:'Up to three Minotaurs that roll for pursuit speed within 3 tiles. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:3,roundHunt:true,pursuit:[1,1,2,2,3,3],trapsHidden:true,stars:2}
+  Expert:{description:'Up to three Minotaurs. A clear line of sight triggers an automatic charge. Otherwise they roll for pursuit speed within 3 tiles. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:3,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true,stars:2}
 };
 const items={
   Pick:'Cross any revealed adjacent edge.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
@@ -393,8 +393,36 @@ function rotateColumn(){
     });
   }
 }
+function chargeTargets(monster){
+  if(!mode().charge||!state.tiles[monster.pos].seen)return [];
+  let nearest=Infinity;
+  const targets=[];
+  for(let direction=0;direction<4;direction++){
+    const path=[];
+    let from=monster.pos;
+    for(let to=adjacent[from][direction];to>=0;to=adjacent[from][direction]){
+      if(!open(to)||!state.tiles[to].seen||blocked(from,to))break;
+      path.push(to);
+      from=to;
+      const occupants=state.players.filter(explorer=>explorer.pos===to);
+      if(!occupants.length)continue;
+      const standing=occupants.filter(explorer=>explorer.hp>0);
+      if(standing.length&&path.length<=nearest){
+        if(path.length<nearest){
+          nearest=path.length;
+          targets.length=0;
+        }
+        for(const explorer of standing)targets.push({explorer,distance:path.length,path});
+      }
+      break;
+    }
+  }
+  return targets;
+}
 function pursuitTargets(monster){
   if(!tune().hunt||!mode().pursuit)return [];
+  const charges=chargeTargets(monster);
+  if(charges.length)return charges;
   let nearest=mode().huntRange;
   const tied=[];
   for(const explorer of state.players){
@@ -426,7 +454,7 @@ function pursuitPath(from,target,pace){
   return path;
 }
 function minotaurRule(){
-  if(state.mode==='Expert')return `Within 3 tiles, pursue the nearest standing explorer. Pace die: 1–2 → 1, 3–4 → 2, 5–6 → 3 tiles. No target: ${moveKey}.`;
+  if(state.mode==='Expert')return `Charge without rolling along a straight, revealed corridor to a standing explorer, at any distance. Otherwise, pursue within 3 tiles. Pace die: 1–2 → 1, 3–4 → 2, 5–6 → 3 tiles. No target: ${moveKey}.`;
   if(state.mode==='Standard')return `Track one step without rolling at exactly 3 tiles. Within 2 tiles roll for pace: 1–3 → 1, 4–5 → 2, 6 → 3 tiles. No target: ${moveKey}.`;
   return '1 West · 2 North · 3 East · 4 South · 5–6 Hunt the explorer whose turn ended if they are standing one tile away, otherwise stay.';
 }
@@ -435,7 +463,12 @@ function moveMonster(m,step){
   const targets=pursuitTargets(m);
   const target=targets.length>1?targets[random(targets.length)]:targets[0];
   let roll,path,body,modeLabel,icon='◎';
-  if(target){
+  if(target?.path){
+    path=target.path;
+    modeLabel='Charge · no roll';
+    icon='↯';
+    body=`${name} saw ${target.explorer.name} and charged ${path.length} ${path.length===1?'tile':'tiles'} from ${at(from)} to ${at(path.at(-1))}.`;
+  }else if(target){
     const tracking=state.mode==='Standard'&&target.distance===3;
     if(!tracking)roll=die();
     const pace=tracking?1:mode().pursuit[roll-1];
@@ -443,7 +476,7 @@ function moveMonster(m,step){
     modeLabel=tracking?'Tracking · no roll':'Pursuit speed';
     const moved=path.length;
     const progress=moved?`moved ${moved} ${moved===1?'tile':'tiles'} to ${at(path.at(-1))}`:`could not get closer and stayed at ${at(from)}`;
-    body=`${name} spotted ${target.explorer.name} ${target.distance} ${target.distance===1?'tile':'tiles'} away and ${progress}.${targets.length>1?` The target was drawn at random from ${targets.length} equally close explorers.`:''}`;
+    body=`${name} spotted ${target.explorer.name} ${target.distance} ${target.distance===1?'tile':'tiles'} away and ${progress}.`;
   }else{
     roll=die();
     const move=movement[roll-1];
@@ -456,9 +489,10 @@ function moveMonster(m,step){
     body=path.length?`${name} ${introHunt?'tracked '+explorer.name:'moved '+move.direction.toLowerCase()} from ${at(from)} to ${at(to)}.`
       :`${name} stayed at ${at(from)}.`;
   }
+  if(targets.length>1)body+=` The target was drawn at random from ${targets.length} equally close explorers.`;
   const b=path.at(-1)??from;
   m.pos=b;
-  announce(modeLabel,name+(step?` · move ${step}`:''),body,{roll,rollLabel:target?'Pace':undefined,icon,
+  announce(modeLabel,name+(step?` · move ${step}`:''),body,{roll,rollLabel:target&&roll?'Pace':undefined,icon,
     rule:minotaurRule(),before,focusTile:b,monsterPath:{id:m.id,tiles:path}});
   path.forEach((tile,i)=>monsterArrives(m,tile,i===path.length-1));
 }

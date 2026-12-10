@@ -466,3 +466,6 @@ dialog h2{font-size:29px;font-weight:400;letter-spacing:-.025em}
 
 #hunt-clock{color:#d2c4a4;font-size:10px;white-space:nowrap}
 #hunt-clock.due{color:#ffc0a6;font-weight:750}
+.charge-lane{position:absolute;pointer-events:none;z-index:3;color:#ff9571;filter:drop-shadow(0 0 3px #cf361a)}
+.charge-lane.across{left:0;right:0;top:50%;border-top:2px dashed currentColor}
+.charge-lane.down{top:0;bottom:0;left:50%;border-left:2px dashed currentColor}

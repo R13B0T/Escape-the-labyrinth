@@ -93,9 +93,9 @@ In **Standard and Expert**, resolve one Minotaur phase after the last explorer�
 |---|---|
 | **Intro** | Roll standard movement. On 5–6, move one tile toward the standing explorer who just finished their turn if they are one tile away. |
 | **Standard** | At exactly 3 tiles, track one tile toward the target without rolling. Within 2 tiles, roll for speed. **1–3** moves 1 tile, **4–5** moves 2, and **6** moves 3. |
-| **Expert** | Within 3 tiles, roll for speed. **1–2** moves 1 tile, **3–4** moves 2, and **5–6** moves 3. |
+| **Expert** | With a clear line of sight, charge without rolling. Otherwise, within 3 tiles, roll for speed. **1–2** moves 1 tile, **3–4** moves 2, and **5–6** moves 3. |
 
-On Standard and Expert, target the nearest standing explorer. Count horizontal and vertical steps. Randomly draw one target from the equally close explorers if there is a tie. If nobody is in range, roll standard movement.
+On Standard and Expert, target the nearest standing explorer within the applicable range. On Expert, a charge takes priority over normal pursuit. A charge follows a straight, revealed corridor with matching exits or braced passages, at any distance. It stops at the first occupied tile in that direction. The board marks potential charge lanes, and the last rotation of the round can change them. Count horizontal and vertical steps. Randomly draw one target from the equally close explorers if there is a tie. If nobody is in range, roll standard movement.
 
 | Standard movement roll | Result |
 |---:|---|

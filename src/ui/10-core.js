@@ -75,17 +75,36 @@ function boardHtml(scene=E.boardScene(),column=state.column){
   }).join('');
 }
 function drawHuntWarnings(){
-  const targets=new Set();
+  const targets=new Set(),lanes=new Map();
   if(!state.hold&&!state.won&&!state.lost&&!state.events.length){
     for(const monster of state.monsters){
-      for(const target of E.pursuitTargets(monster))targets.add(target.explorer.pos);
+      for(const target of E.pursuitTargets(monster)){
+        targets.add(target.explorer.pos);
+        if(!target.path)continue;
+        const axis=Math.floor(monster.pos/5)===Math.floor(target.explorer.pos/5)?'across':'down';
+        for(const tile of [monster.pos,...target.path]){
+          if(!lanes.has(tile))lanes.set(tile,new Set());
+          lanes.get(tile).add(axis);
+        }
+      }
     }
   }
-  $('pursuit-warning').hidden=!targets.size;
+  const warning=$('pursuit-warning');
+  warning.hidden=!targets.size;
+  warning.textContent=lanes.size?'↯ Charge lane':'↯ In pursuit range';
   for(const tile of targets){
     const button=$('board').querySelector(`[data-tile="${tile}"]`);
     button.classList.add('pursuit-target');
-    button.setAttribute('aria-label',`${button.getAttribute('aria-label')}, possible Minotaur pursuit target`);
+    button.setAttribute('aria-label',`${button.getAttribute('aria-label')}, possible Minotaur ${lanes.has(tile)?'charge':'pursuit'} target`);
+  }
+  for(const [tile,axes] of lanes){
+    const surface=face(tile);
+    for(const axis of axes){
+      const marker=document.createElement('span');
+      marker.className=`charge-lane ${axis}`;
+      marker.setAttribute('aria-hidden','true');
+      surface.append(marker);
+    }
   }
 }
 function drawBoard(scene,column=scene?.column??state.column,target){
