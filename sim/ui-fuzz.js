@@ -21,6 +21,7 @@ const path=require('path');
     await p.click('#exit-opening');
     for(let step=0;step<1500;step++){
       const over=await p.evaluate(()=>{const s=globalThis.LabyrinthEngine.get();return s.won||Boolean(s.lost);});
+      if(over&&await p.$('#review-board:visible')){await p.click('#review-board');break;}
       if(await p.$('dialog[open], .trap-reel')){
         for(const id of ['#reveal-card','#event-next','#ready']){
           const el=await p.$(id+':not([disabled])');

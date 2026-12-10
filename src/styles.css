@@ -469,3 +469,73 @@ dialog h2{font-size:29px;font-weight:400;letter-spacing:-.025em}
 .charge-lane{position:absolute;pointer-events:none;z-index:3;color:#ff9571;filter:drop-shadow(0 0 3px #cf361a)}
 .charge-lane.across{left:0;right:0;top:50%;border-top:2px dashed currentColor}
 .charge-lane.down{top:0;bottom:0;left:50%;border-left:2px dashed currentColor}
+
+/* Expedition interface. Shared engraved marks use one offline bitmap mask. */
+:root{
+  --cream:#f0e7d4;--muted:#aebcb6;--gold:#e7ba7c;--gold-2:#f6d499;
+  --brass:linear-gradient(180deg,#ebbe82,#d49b5d);
+}
+.glyph{
+  display:inline-block;width:1.22em;height:1.22em;flex:none;vertical-align:-.24em;
+  background:currentColor;
+  -webkit-mask:url({{art:glyphs}}) var(--gx) var(--gy)/600% 500% no-repeat;
+  mask:url({{art:glyphs}}) var(--gx) var(--gy)/600% 500% no-repeat;
+}
+.bar{background:#111a19f7;border-bottom-color:#89998d41}
+.brand{letter-spacing:-.05em}
+.seal{background:#242e2b;border-color:#b18c5880;color:#eac285;box-shadow:none}
+.seal .glyph{font-size:24px}
+#menu-toggle{display:inline-flex;align-items:center;gap:6px;color:#e0e4d8;font-size:12px}
+#menu-toggle .glyph{font-size:16px}
+.card{background:#17201ff5;border-color:#56605a82;box-shadow:0 6px 18px #0006}
+.turn-card{background:#1d2724f8;border-top-color:#cba17096}
+.doom-card,.party{background:#131c1bf5}
+.turn-top .eyebrow,.progress-title{color:#aebcb0;letter-spacing:.13em}
+.action{min-height:42px;background:#26312d;border-color:#65736780;box-shadow:none}
+.action .action-symbol,.guide-icon{color:#ddbd8c}
+.guide-icon{font-size:20px;background:#242e2a;border-color:#70807166}
+.action:hover:not(:disabled){background:#32413a;border-color:#bfa979}
+.brass,.gold{box-shadow:0 1px 0 #ffe2af inset,0 2px 0 #684b34;color:#251b12}
+.action-heading .icon-btn,.view-tools .icon-btn{display:inline-grid;place-items:center;color:#ddc295}
+.view-tools .icon-btn[aria-pressed=true]{background:#3e392c;border-color:#b7a074}
+.dialog-content,.sheet-heading{min-width:0}
+dialog{background:#182221;border-color:#788479;box-shadow:0 24px 66px #000d}
+dialog::backdrop{background:#020807c2}
+.guide-sheet{border-radius:12px}
+.guide-tabs{border-color:#67786a66}
+.guide-grid article{background:#202a27;border-color:#65776c66}
+.event-art{color:#e5be85;background:#25312b;border-color:#7c856e;box-shadow:none}
+.event .event-rule{border-color:#69766a77;color:#c8cfc2}
+.expedition-menu{display:grid;gap:8px;margin-top:10px}
+.menu-entry{display:grid;grid-template-columns:30px minmax(0,1fr) 20px;align-items:center;gap:9px;text-align:left;min-height:60px;padding:8px 12px;
+ border:1px solid #677a6e88;background:#202b27;border-radius:8px;color:var(--cream)}
+.menu-entry:hover{background:#29372f;border-color:#b5a077}
+.menu-entry>.glyph{font-size:21px;color:#e4b981}
+.menu-entry>.glyph:last-child{font-size:14px}
+.menu-entry strong,.menu-entry small{display:block}
+.menu-entry small{font-size:12px;color:#b4c2b7;margin-top:2px}
+.tile.current .face{box-shadow:inset 0 0 0 2px #ecc58a,0 0 13px #f5ae5b55}
+.tile.selected .face{box-shadow:inset 0 0 0 2px #fff1cc,0 0 7px #eac88a77}
+.charge-telegraph .telegraph-tile .face{animation:telegraph .27s ease-out both}
+@keyframes telegraph{
+ from{box-shadow:inset 0 0 0 1px #cf6755}
+ to{box-shadow:inset 0 0 0 3px #ffba9b,inset 0 0 16px #dc492783,0 0 8px #ffa27464}
+}
+.victory-art{object-position:center 48%}
+@media(max-width:860px){
+  #menu-toggle{min-height:39px;padding:3px 7px;font-size:11px}
+  #menu-toggle .glyph{font-size:14px}
+  .active .quiet{color:#efc988}
+  .result .victory-art{display:block;width:100%;height:55px;aspect-ratio:auto;object-fit:cover;margin:0 0 5px}
+}
+@media(max-width:860px) and (max-height:740px){
+  .result .victory-art{display:none}
+}
+@media(prefers-reduced-motion:reduce){.charge-telegraph .telegraph-tile .face{animation:none}}
+.finished-action{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px}
+.result-sheet .result-art{display:block;width:100%;height:clamp(110px,24dvh,185px);aspect-ratio:auto;object-fit:cover;margin-bottom:12px}
+.result-sheet .result h2{font-size:clamp(27px,7vw,42px);margin:4px 0}
+.result-sheet .result dl{padding:10px 0;border-block:1px solid #64766966;margin:10px 0}
+.result-sheet .result .brass{width:100%;margin-top:5px}
+.result-sheet .buttons{margin-top:6px}
+.setup-banner{height:clamp(75px,15dvh,130px);margin:-16px -19px 9px;background:linear-gradient(0deg,#182221,transparent 55%),url({{art:entry}}) 50% 62%/cover;border-radius:12px 12px 0 0}

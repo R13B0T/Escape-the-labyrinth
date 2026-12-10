@@ -50,3 +50,5 @@ Swap the subject line for each slot and keep the rest. For the portraits, ask fo
 | `obsidian-die` | Transparent die face with pips rendered by the game |
 
 Unexplored tiles share the labyrinth wall texture.
+
+The interface uses `glyphs.webp` for its engraved icons, `app-icon.png` for the browser and Home Screen mark, and `victory.webp` for the escape illustration.

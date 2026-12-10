@@ -3,7 +3,7 @@ function setupDialog(){
   const count=state.players.length;
   const draft=Array.from({length:4},(_,i)=>({name:state.players[i]?.name??`Player ${i+1}`,role:null}));
   const deck=shuffle(roles.map((_,i)=>i));
-  showDialog(`<div class="eyebrow">PASS &amp; PLAY</div><h2>Set up a new game</h2>
+  showDialog(`<div class="setup-banner"></div><div class="eyebrow">Expedition setup</div><h2>Set up a new game</h2>
     <div class="settings"><label>Players<select id="count">${[2,3,4].map(n=>`<option ${n===count?'selected':''}>${n}</option>`).join('')}</select></label>
     <label>Difficulty<select id="difficulty">${Object.keys(modes).map(m=>`<option ${m===currentMode?'selected':''}>${m}</option>`).join('')}</select></label></div>
     <p id="mode-description"></p><p class="hint">Draw one random character per player. Each role appears once in the deck.</p>

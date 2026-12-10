@@ -28,6 +28,26 @@ function opening(step=0,firstRun=false){
   if(step)$('prev-opening').onclick=()=>advance(step-1);
   $('next-opening').onclick=()=>last?finish():advance(step+1);
 }
+function expeditionMenu(){
+  const routes=[
+    ['party','Party','Health, supplies and abilities',roleDialog],
+    ['book','Field guide','Actions, characters and items',()=>fieldGuide()],
+    ['log','Session log','Review turns and export results',journalDialog],
+    ['sound',soundOn?'Sound on':'Sound off','Dice, footsteps and moving stone',()=>{
+      soundOn=!soundOn;
+      try{localStorage.setItem(soundKey,soundOn?'on':'off');}catch{}
+      enableSound();
+      expeditionMenu();
+    }]
+  ];
+  showDialog(`<div class="sheet-heading"><h2>Expedition</h2><button class="icon-btn" id="close-menu" aria-label="Close menu" autofocus>${glyph('close')}</button></div>
+    <div class="expedition-menu">${routes.map(([icon,label,detail],i)=>`<button class="menu-entry" data-expedition="${i}">${glyph(icon)}<span><strong>${label}</strong><small>${detail}</small></span>${glyph('move')}</button>`).join('')}</div>`);
+  $('dialog').classList.add('guide-sheet');
+  $('close-menu').onclick=()=>$('dialog').close();
+  $('dialog-content').querySelectorAll('[data-expedition]').forEach(button=>{
+    button.onclick=routes[Number(button.dataset.expedition)][3];
+  });
+}
 function rulesDialog(){
   const m=E.mode(),T=E.tuning;
   showDialog(`<div class="eyebrow">${state.mode}</div><h2>How to play</h2>
@@ -78,8 +98,13 @@ async function performAction(index){
   update();
 }
 $('end').onclick=endTurn;
-$('rules').onclick=()=>fieldGuide();$('new').onclick=setupDialog;
-$('party-help').onclick=roleDialog;$('journal-help').onclick=journalDialog;
+$('menu-toggle').onclick=expeditionMenu;
+$('new').onclick=setupDialog;
+$('brand-mark').innerHTML=glyph('mark');
+$('menu-toggle').innerHTML=glyph('menu')+' Menu';
+$('view-left').innerHTML=glyph('left');
+$('view-right').innerHTML=glyph('right');
+$('view-flat').innerHTML=glyph('warp');
 $('view-left').onclick=()=>{view.turn-=90;applyView();};
 $('view-right').onclick=()=>{view.turn+=90;applyView();};
 $('view-flat').onclick=()=>{view.flat=!view.flat;applyView();};

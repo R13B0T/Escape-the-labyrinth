@@ -21,6 +21,7 @@ async function animateDice(){
     await motion.finished.catch(()=>{});
     node.classList.remove('rolling');
     node.classList.add('landed');
+    foley('die');
   }
 }
 const trapOutcomes=[
@@ -93,7 +94,7 @@ function eventDialog(){
   }
   showDialog(`<section class="event ${notice.card?'drawn-card':''}">
     <div class="event-head"><span class="eyebrow">${escapeHtml(notice.kind)}</span>${state.events.length>1?`<span class="event-count">${state.events.length} events left</span>`:''}</div>
-    <div class="event-art">${notice.image?`<img src="${art(notice.image)}" alt="">`:`<span aria-hidden="true">${escapeHtml(notice.icon||'◇')}</span>`}</div>
+    <div class="event-art">${notice.image?`<img src="${art(notice.image)}" alt="">`:`${glyph(itemGlyphs[notice.title]??(notice.kind.startsWith('Rotation')?'turn':notice.kind.includes('Trap')?'trap':notice.kind.includes('Pursuit')||notice.kind.includes('Charge')?'bolt':notice.kind==='Collapse'?'force':notice.roll?'warp':'mark'))}`}</div>
     <h2>${escapeHtml(notice.title)}</h2>
     ${notice.roll?dieFace(notice.roll,notice.rollLabel??'Rolled'):''}
     ${notice.dice?.length?`<div class="rotation-dice center">${notice.dice.map(die=>dieFace(die.value,die.label)).join('')}</div>`:''}
@@ -114,6 +115,14 @@ function eventDialog(){
       await animateDice();
       result.classList.remove('pending-result');
     }
+    if(notice.kind.startsWith('Charge')&&!reduceMotion()){
+      const path=notice.monsterPath?.tiles??[];
+      $('board').classList.add('charge-telegraph');
+      for(const tile of path)$('board').querySelector(`[data-tile="${tile}"]`)?.classList.add('telegraph-tile');
+      foley('danger');
+      try{await pause(270);}finally{$('board').classList.remove('charge-telegraph');}
+    }
+    if(notice.kind==='Escape objective'||notice.kind==='Game complete')foley('gate');
     if(notice.before&&notice.scene){
       await animateBoard(notice.before,notice.scene,notice);
       if(!reduceMotion())await pause(160);
@@ -127,7 +136,7 @@ function eventDialog(){
 }
 function showDialog(content){
   const dlg=$('dialog');
-  dlg.oncancel=null;dlg.classList.remove('board-event','guide-sheet');$('dialog-content').innerHTML=content;
+  dlg.oncancel=null;dlg.classList.remove('board-event','guide-sheet','result-sheet');$('dialog-content').innerHTML=content;
   const heading=dlg.querySelector('h2');
   if(heading){heading.id='dialog-heading';dlg.setAttribute('aria-labelledby',heading.id);}
   if(!dlg.open)dlg.showModal();

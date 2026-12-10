@@ -133,6 +133,7 @@ function movePieces(before,after,stepDuration){
     if(a===undefined||a===b)continue;
     const x=(a%5-b%5)*cell,y=(Math.floor(a/5)-Math.floor(b/5))*cell;
     piece.classList.add('traveling');
+    foley('step');
     const duration=stepDuration??(piece.dataset.piece.startsWith('m')?900:650);
     jobs.push(piece.animate([
       {transform:`translate3d(${x}px,${y}px,0)`},
@@ -154,12 +155,14 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
   }
   const fallen=after.collapsed?.map((v,i)=>v&&!before.collapsed?.[i]?i:-1).filter(i=>i>=0)??[];
   if(fallen.length){
+    foley('stone');
     await Promise.all(fallen.map(i=>{
       const tile=$('board').querySelector(`[data-tile="${i}"]`);
       return tile.animate([{transform:'translateZ(0)',opacity:1},{transform:'translateZ(4px) rotateZ(2deg)',offset:.2},{transform:'translateZ(-3px) rotateZ(-2deg)',offset:.35},{transform:'translateZ(-90px) rotateX(8deg)',opacity:0}],{duration:900,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
     }));
   }
   if(spin){
+    foley('stone');
     const f=face(spin.tile);
     if(f)await f.animate([{transform:'translateZ(var(--depth)) rotateZ(0)'},{transform:`${lift} rotateZ(${spin.degrees*.15}deg)`,offset:.2},{transform:`${lift} rotateZ(${spin.degrees*.85}deg)`,offset:.8},{transform:`translateZ(var(--depth)) rotateZ(${spin.degrees}deg)`}],
       {duration:Math.min(1700,650+Math.abs(spin.degrees)*1.4),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
@@ -222,15 +225,21 @@ function resultHtml(){
   const n=state.players.length;
   if(state.won){
     const s=state.stars;
-    return `<div class="result"><div class="eyebrow">Escaped</div><h2>${s===3?'Flawless escape!':'Everyone escaped!'}</h2>
+    return `<div class="result"><img class="result-art victory-art" src="${art('victory')}" alt=""><div class="eyebrow">Escaped</div><h2>${s===3?'Flawless escape!':'Everyone escaped!'}</h2>
       <div class="stars" aria-label="${s} of 3 stars">${'★'.repeat(s)}<span class="off">${'★'.repeat(3-s)}</span></div>
       <dl><dt>Round</dt><dd>${round()} of ${E.mode().rounds}</dd><dt>★</dt><dd>Escaped</dd><dt>★★</dt><dd>Everyone standing at the end</dd><dt>★★★</dt><dd>At least ${E.mode().stars} rounds to spare</dd></dl>
-      <button class="brass" id="again">Play again</button></div>`;
+      <button class="brass" id="again-result">Play again</button></div>`;
   }
   const L=state.lost;
   return `<div class="result"><img class="result-art" src="${art('minotaur')}" alt=""><div class="eyebrow">The labyrinth wins</div><h2>So close.</h2><p class="hint">${escapeHtml(L.reason)}</p>
     <dl><dt>Pedestals</dt><dd>${L.secured} of ${n} secured</dd><dt>At the gate</dt><dd>${L.atGate} of ${n} players</dd><dt>Survived to</dt><dd>Round ${L.round} of ${E.mode().rounds}</dd><dt>Gate</dt><dd>${state.openTurn?'Opened':'Never opened'}</dd></dl>
-    <button class="brass" id="again">Try again</button></div>`;
+    <button class="brass" id="again-result">Try again</button></div>`;
+}
+function showResult(){
+  showDialog(`${resultHtml()}<div class="buttons"><button class="quiet" id="review-board" autofocus>Review board</button></div>`);
+  $('dialog').classList.add('result-sheet');
+  $('again-result').onclick=setupDialog;
+  $('review-board').onclick=()=>$('dialog').close();
 }
 function render(){
   if(state.pendingTurn)selected=state.pendingTurn.tile;
@@ -252,15 +261,15 @@ function render(){
   $('party').innerHTML=state.players.map((q,i)=>`<div class="member ${i===active?'is-active':''}" title="${escapeHtml(roles[q.role][1])}">${portrait(q.role,color(i))}<div><strong>${escapeHtml(q.name)}${i===active&&!state.won&&!state.lost?' · Active':''}</strong><small>${roles[q.role][0]} · ${at(q.pos)} ${tokenDots(i)} · ${itemCount(q)}</small>${q.curseAP?'<small class="curse-status">Clinging Idol · −1 AP next turn</small>':''}${q.items.length?`<small>${inventory(q)}</small>`:''}</div>${hearts(q)}</div>`).join('');
   actions=E.options(selected);
   const desc={floor:'Corridor',hidden:'Unexplored tile',collapsed:'Rubble',trap:'Sprung trap',pedestal:'Pedestal',gate:'Gate'}[E.tileType(selected)];
-  const actionButtons=actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}><span class="action-symbol" aria-hidden="true">${actionIcons[a.type]??'◇'}</span><span class="action-name">${escapeHtml(a.type==='secure'?a.label.replace('Secure with','Place tokens with'):a.label)}</span><small>${a.price||'Free'}</small></button>`).join('');
+  const actionButtons=actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}><span class="action-symbol" aria-hidden="true">${glyph(actionIcons[a.type]??'mark')}</span><span class="action-name">${escapeHtml(a.type==='secure'?a.label.replace('Secure with','Place tokens with'):a.label)}</span><small>${a.price||'Free'}</small></button>`).join('');
   const info=state.control!==null?`Tap a connected tile next to ${escapeHtml(state.players[state.control].name)}.`:searchStatus(t)||tileAdvice(selected);
-  $('actions').innerHTML=state.won||state.lost?resultHtml()
-    :`<div class="action-heading"><p class="selected-help"><strong>${at(selected)} · ${desc}</strong><span>${info}</span></p><button class="icon-btn" id="action-help" aria-label="Explain actions">?</button></div>
+  $('actions').innerHTML=state.won||state.lost?`<div class="finished-action"><strong>${state.won?'Party escaped':'Expedition ended'}</strong><button class="outline" id="see-result">See result</button></div>`
+    :`<div class="action-heading"><p class="selected-help"><strong>${at(selected)} · ${desc}</strong><span>${info}</span></p><button class="icon-btn" id="action-help" aria-label="Explain actions">${glyph('book')}</button></div>
       <div class="action-list">${actionButtons||'<p class="hint">Choose another tile.</p>'}</div>
       ${actions.length>2?`<button class="quiet more-actions" id="more-actions">All ${actions.length} actions →</button>`:''}`;
   $('action-help')?.addEventListener('click',()=>fieldGuide('actions',actions.map(a=>a.type)));
   $('more-actions')?.addEventListener('click',()=>{
-    showDialog(`<div class="sheet-heading"><h2>${at(selected)} · ${desc}</h2><button class="icon-btn" id="close-actions" aria-label="Close actions">×</button></div><div class="action-list sheet-actions">${actionButtons}</div>`);
+    showDialog(`<div class="sheet-heading"><h2>${at(selected)} · ${desc}</h2><button class="icon-btn" id="close-actions" aria-label="Close actions">${glyph('close')}</button></div><div class="action-list sheet-actions">${actionButtons}</div>`);
     $('dialog').classList.add('guide-sheet');
     $('close-actions').onclick=()=>$('dialog').close();
     $('dialog-content').querySelector('.sheet-actions').onclick=e=>{
@@ -268,7 +277,7 @@ function render(){
       if(button){$('dialog').close();performAction(Number(button.dataset.action));}
     };
   });
-  $('again')?.addEventListener('click',setupDialog);
+  $('see-result')?.addEventListener('click',showResult);
   $('end').disabled=state.hold||state.won||Boolean(state.lost)||state.introStep!=null||Boolean(state.pendingTurn);
   $('end').hidden=Boolean(state.won||state.lost);
   // Escape progress and the collapse track.
@@ -288,12 +297,13 @@ function update(){
   render();
   if(state.introStep!=null)opening(state.introStep,true);
   else if(state.events.length)eventDialog();
-  else if(state.hold&&!state.lost)handoff();
+  else if(state.won||state.lost)showResult();
+  else if(state.hold)handoff();
 }
 function afterEvents(){
   drawBoard();
   if(state.hold&&!state.lost)handoff();
-  else{$('dialog').close();render();}
+  else{$('dialog').close();render();if(state.won||state.lost)showResult();}
 }
 function endTurn(){
   if(animating)return;

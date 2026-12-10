@@ -22,6 +22,7 @@ const uiFiles=fs.readdirSync(path.join(src,'ui')).filter(f=>f.endsWith('.js')).s
 const ui="document.addEventListener('DOMContentLoaded',()=>{'use strict';\n"+uiFiles.map(f=>`// ---- ${f}\n`+read('ui/'+f)).join('\n')+"\n});";
 // Use functions as replacements so `$` sequences in the code are left alone.
 const html=read('template.html')
+  .replace(/\{\{art:([a-z0-9-]+)\}\}/g,(_,name)=>art[name]??'')
   .replace('{{css}}',()=>css)
   .replace('{{artwork}}',()=>'globalThis.labyrinthArtwork='+JSON.stringify(art)+';')
   .replace('{{engine}}',()=>read('engine.js'))
