@@ -48,7 +48,7 @@ function rulesDialog(){
 }
 $('board').onclick=e=>{
   const btn=e.target.closest('[data-tile]');
-  if(!btn||animating||state.hold||state.won||state.lost)return;
+  if(!btn||animating||state.hold||state.won||state.lost||state.events.length)return;
   if(state.pendingTurn)return;
   selected=Number(btn.dataset.tile);render();
   $('board').querySelector(`[data-tile="${selected}"]`).focus({preventScroll:true});
@@ -58,7 +58,7 @@ $('actions').onclick=e=>{
   if(button)performAction(Number(button.dataset.action));
 };
 async function performAction(index){
-  if(animating||state.hold||state.won||state.lost)return;
+  if(animating||state.hold||state.won||state.lost||state.events.length)return;
   const action=actions[index];
   if(!action||action.disabled)return;
   const before=E.boardScene();

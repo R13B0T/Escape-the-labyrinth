@@ -23,35 +23,57 @@ async function animateDice(){
     node.classList.add('landed');
   }
 }
-async function cycleTrap(notice,result){
-  if(reduceMotion())return;
-  const choices=[
-    ['Pressure Plate','trap'],['Falling Stones','trap'],['Roaming Minotaur','minotaur-token']
-  ];
-  const title=$('dialog-heading'), icon=$('dialog').querySelector('.event-art img');
-  result.classList.add('pending-result');
-  title.classList.add('trap-cycling');
-  const start=Math.max(0,choices.findIndex(([name])=>name===notice.title));
-  try{
-    for(const [beat,delay] of [85,95,110,130,150,185].entries()){
-      const [name,slot]=choices[(start+beat+1)%choices.length];
-      title.textContent=name;
-      if(icon)icon.src=art(slot);
+const trapOutcomes=[
+  ['Pressure Plate','trap'],['Falling Stones','trap'],['Roaming Minotaur','minotaur-token']
+];
+function nextEvent(){
+  state.events.shift();
+  save();
+  if(state.events.length)eventDialog();
+  else afterEvents();
+}
+function showTrapOutcome(notice){
+  $('dialog').close();
+  $('dialog-content').replaceChildren();
+  const panel=$('actions');
+  const landed=trapOutcomes.findIndex(([label])=>label===notice.title);
+  panel.innerHTML=`<section class="trap-reel" aria-label="Trap outcome">
+    <div class="trap-reel-head"><span class="eyebrow">Trap triggered</span>${notice.focusTile!=null?`<strong>${at(notice.focusTile)}</strong>`:''}</div>
+    <div class="trap-outcomes" aria-hidden="true">${trapOutcomes.map(([label,slot])=>`<span><img src="${art(slot)}" alt=""><small>${label}</small></span>`).join('')}</div>
+    <p class="trap-resolution" role="status"></p>
+    <button class="brass" id="event-next" disabled>${state.events[1]?.kind==='Trap dodge roll'?'See dodge roll':'Continue'} →</button>
+  </section>`;
+  $('end').hidden=true;
+  const locked=[...document.querySelectorAll('.bar button:not(:disabled),.view-tools button:not(:disabled)')];
+  locked.forEach(button=>{button.disabled=true;});
+  const choices=[...panel.querySelectorAll('.trap-outcomes > span')],next=$('event-next');
+  const highlight=index=>choices.forEach((option,i)=>option.classList.toggle('lit',i===index));
+  const land=()=>{
+    highlight(landed);
+    panel.querySelector('.trap-resolution').textContent=`${notice.title} · ${notice.body}`;
+    next.disabled=false;
+    next.focus({preventScroll:true});
+  };
+  next.onclick=()=>{
+    locked.forEach(button=>{button.disabled=false;});
+    panel.replaceChildren();
+    nextEvent();
+  };
+  if(reduceMotion()){land();return;}
+  (async()=>{
+    for(const [beat,delay] of [88,96,108,128,150,170].entries()){
+      highlight((Math.max(0,landed)+beat+1)%choices.length);
       await pause(delay);
     }
-  }finally{
-    title.classList.remove('trap-cycling');
-    title.textContent=notice.title;
-    if(icon)icon.src=art(notice.image);
-    result.classList.remove('pending-result');
-  }
+    land();
+  })();
 }
 function eventDialog(){
   const notice=state.events[0];
-  const trap=notice.kind==='Trap triggered'||notice.kind==='Trap card';
   if(notice.before)drawBoard(notice.before,notice.column,notice.focusTile);
   else if(notice.scene)drawBoard(notice.scene,notice.column,notice.focusTile);
-  if(!trap&&notice.card&&!notice.revealed){
+  if(notice.kind==='Trap triggered'||notice.kind==='Trap card'){showTrapOutcome(notice);return;}
+  if(notice.card&&!notice.revealed){
     showDialog(`<section class="event card-draw"><div class="eyebrow">${escapeHtml(notice.kind)}</div><h2>Draw a card</h2>
       ${notice.roll?dieFace(notice.roll,notice.rollLabel??'Rolled'):''}<div class="card-back" aria-hidden="true"><span>◇</span></div>
       <div class="buttons"><button class="gold" id="reveal-card" autofocus>Turn over card →</button></div></section>`);
@@ -69,8 +91,8 @@ function eventDialog(){
     };
     return;
   }
-  showDialog(`<section class="event ${!trap&&notice.card?'drawn-card':''}">
-    <div class="event-head"><span class="eyebrow">${trap?'Trap triggered':escapeHtml(notice.kind)}</span>${state.events.length>1?`<span class="event-count">${state.events.length} events left</span>`:''}</div>
+  showDialog(`<section class="event ${notice.card?'drawn-card':''}">
+    <div class="event-head"><span class="eyebrow">${escapeHtml(notice.kind)}</span>${state.events.length>1?`<span class="event-count">${state.events.length} events left</span>`:''}</div>
     <div class="event-art">${notice.image?`<img src="${art(notice.image)}" alt="">`:`<span aria-hidden="true">${escapeHtml(notice.icon||'◇')}</span>`}</div>
     <h2>${escapeHtml(notice.title)}</h2>
     ${notice.roll?dieFace(notice.roll,notice.rollLabel??'Rolled'):''}
@@ -84,12 +106,10 @@ function eventDialog(){
   $('dialog').oncancel=e=>e.preventDefault();
   const next=$('event-next');
   next.disabled=true;
-  if(trap||notice.column!==undefined||notice.focusTile!==undefined)$('dialog').classList.add('board-event');
-  if(trap)$('dialog').classList.add('trap-event');
+  if(notice.column!==undefined||notice.focusTile!==undefined)$('dialog').classList.add('board-event');
   const result=$('dialog').querySelector('.event-result');
   const playback=async()=>{
-    if(trap)await cycleTrap(notice,result);
-    else if(!notice.card){
+    if(!notice.card){
       if((notice.roll||notice.dice?.length)&&!reduceMotion())result.classList.add('pending-result');
       await animateDice();
       result.classList.remove('pending-result');
@@ -103,16 +123,11 @@ function eventDialog(){
     next.disabled=false;
     next.focus({preventScroll:true});
   });
-  next.onclick=()=>{
-    state.events.shift();
-    save();
-    if(state.events.length)eventDialog();
-    else afterEvents();
-  };
+  next.onclick=nextEvent;
 }
 function showDialog(content){
   const dlg=$('dialog');
-  dlg.oncancel=null;dlg.classList.remove('board-event','guide-sheet','trap-event');$('dialog-content').innerHTML=content;
+  dlg.oncancel=null;dlg.classList.remove('board-event','guide-sheet');$('dialog-content').innerHTML=content;
   const heading=dlg.querySelector('h2');
   if(heading){heading.id='dialog-heading';dlg.setAttribute('aria-labelledby',heading.id);}
   if(!dlg.open)dlg.showModal();

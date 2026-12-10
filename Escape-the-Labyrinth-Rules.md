@@ -117,7 +117,7 @@ If too few pedestals survive to open the gate, the team loses.
 
 ## Traps
 
-A trap tile looks like an ordinary corridor on every difficulty, even if a Torch revealed the tile. The first explorer who steps onto it exposes the trap. The tile stays marked and triggers on every visit. The app cycles through the three trap outcomes before showing the actual draw; tap to continue.
+A trap tile looks like an ordinary corridor on every difficulty, even if a Torch revealed the tile. The first explorer who steps onto it exposes the trap. The tile stays marked and triggers on every visit. The action panel cycles through the three possible trap outcomes and settles on the result. Tap to continue to the dodge roll or return to the map.
 
 | Trap card | Result |
 |---|---|

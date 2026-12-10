@@ -442,11 +442,27 @@ dialog h2{font-size:29px;font-weight:400;letter-spacing:-.025em}
 .tile.collapsed .face::before{content:none}
 .doom span.end{font-size:10px;line-height:1}
 @media(max-width:860px){.doom span.end{font-size:8px}}
-#dialog.trap-event .event-art{display:grid;width:48px;height:48px;margin:4px auto}
-.trap-event .trap-cycling{color:var(--gold);text-shadow:0 0 14px #c68e5166}
 .stage-signals{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}
 #charge-warning{color:#ffc0a6;font-size:10px;font-weight:750;white-space:nowrap;text-shadow:0 0 8px #d34123}
 .charge-lane{position:absolute;pointer-events:none;z-index:3;color:#ff956e;opacity:.86}
 .charge-lane.across{left:0;right:0;top:calc(50% - 1px);border-top:2px dashed currentColor}
 .charge-lane.down{top:0;bottom:0;left:calc(50% - 1px);border-left:2px dashed currentColor}
 .charge-lane.charge-target::after{content:'';position:absolute;top:50%;left:50%;width:18cqw;height:18cqw;transform:translate(-50%,-50%) rotate(45deg);border:2px solid currentColor;box-shadow:0 0 10px currentColor}
+.trap-reel{display:grid;gap:6px}
+.trap-reel-head{display:flex;align-items:center;justify-content:space-between;color:#ffc5ac}
+.trap-reel-head .eyebrow{color:#ffb191}
+.trap-outcomes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.trap-outcomes>span{display:grid;place-items:center;gap:2px;border-bottom:2px solid #5e4836;padding:3px;color:#e0b5a4;opacity:.5}
+.trap-outcomes>span.lit{opacity:1;border-color:#ffa980;background:#b75a2c25;box-shadow:0 5px 10px -8px #ffa980}
+.trap-outcomes small{text-align:center;font-size:10px;line-height:1.1}
+.trap-outcomes img{width:31px;height:31px;object-fit:contain}
+.trap-resolution{min-height:2.6em;margin:0;color:#ffe0cf;font-size:12px;line-height:1.28}
+.trap-reel .brass{min-height:39px}
+@media(max-width:360px) and (max-height:650px){
+  .trap-outcomes img{width:22px;height:22px}
+  .trap-reel{gap:3px}
+  .trap-resolution{font-size:11px}
+}
+@media(max-width:860px) and (max-height:740px){
+ .hud:has(.trap-reel) .turn-card{display:none}
+}
