@@ -59,10 +59,11 @@ function boardHtml(scene=E.boardScene(),column=state.column){
     }).join('');
     const monsters=here.map(m=>`<span class="piece" data-piece="m${m.id}"><span class="shadow"></span><span class="stand"><span class="pawn monster" title="${E.monsterName(m)}"><img alt="" src="${art('minotaur-token')}"></span></span></span>`).join('');
     const showFace=type!=='hidden'&&type!=='collapsed';
-    const path=showFace?`<span class="ground"></span>`+adjacent[i].map((b,d)=>{
-      const braced=b>=0&&scene.links[E.edge(i,b)];
-      return (scene.masks[i]&(1<<d))||braced?`<span class="road ${'nesw'[d]} ${braced?'braced':''}"></span>`:'';
+    const turns=scene.turns?.[i]??0;
+    const path=showFace?'<span class="ground"></span>'+adjacent[i].map((_,d)=>{
+      return scene.masks[i]&(1<<((d+turns)%4))?`<span class="road ${'nesw'[d]}"></span>`:'';
     }).join(''):'';
+    const braces=showFace?adjacent[i].map((b,d)=>b>=0&&scene.links[E.edge(i,b)]?`<span class="road ${'nesw'[d]} braced"></span>`:'').join(''):'';
     const icon=['pedestal','gate','trap'].includes(type)?`<img class="tile-icon" alt="" src="${art(type)}">`:'';
     const tokens=scene.tokens[i], marks=tokens.map(id=>`<i style="--player:${color(id)}"></i>`).join('');
     const searched=showFace&&scene.searched?.[i]?'<span class="searched" title="Searched">⌕</span>':'';
@@ -71,7 +72,7 @@ function boardHtml(scene=E.boardScene(),column=state.column){
     const label=`${at(i)}, ${kindLabel}${type==='pedestal'?`, ${tokens.length} of 2 tokens placed, ${tokens.length===2?'secured':'unsecured'}`:''}${occupants.length?', '+occupants.join(', '):''}`;
     const cls=['tile',type,i===selected&&'selected',i===current&&'current',adjacent[current].includes(i)&&'neighbor',tokens.length===2&&'secured',
       scene.open&&'open',routes.get(i)&&'route-'+routes.get(i),i%5===column&&'in-column',inShore(i)&&type!=='collapsed'&&'shored'].filter(Boolean).join(' ');
-    return `<button data-tile="${i}" class="${cls}" aria-pressed="${i===selected}" aria-label="${escapeHtml(label)}"><span class="side s"></span><span class="side n"></span><span class="side e"></span><span class="side w"></span><span class="face">${path}${icon}<span class="tokens">${marks}</span>${searched}</span><span class="pawn-wrap ${occupants.length>2?'crowded':''}">${pieces}${monsters}</span></button>`;
+    return `<button data-tile="${i}" class="${cls}" aria-pressed="${i===selected}" aria-label="${escapeHtml(label)}"><span class="side s"></span><span class="side n"></span><span class="side e"></span><span class="side w"></span><span class="face"><span class="tile-surface" style="--orientation:${turns*90}deg">${path}${icon}</span>${braces}<span class="tokens">${marks}</span>${searched}</span><span class="pawn-wrap ${occupants.length>2?'crowded':''}">${pieces}${monsters}</span></button>`;
   }).join('');
 }
 function drawHuntWarnings(){
@@ -163,8 +164,12 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
   }
   if(spin){
     foley('stone');
-    const f=face(spin.tile);
-    if(f)await f.animate([{transform:'translateZ(var(--depth)) rotateZ(0)'},{transform:`${lift} rotateZ(${spin.degrees*.15}deg)`,offset:.2},{transform:`${lift} rotateZ(${spin.degrees*.85}deg)`,offset:.8},{transform:`translateZ(var(--depth)) rotateZ(${spin.degrees}deg)`}],
+    const surface=face(spin.tile)?.querySelector('.tile-surface');
+    const start=(before.turns?.[spin.tile]??0)*90;
+    const angle=fraction=>`rotateZ(${start+spin.degrees*fraction}deg)`;
+    if(surface)await surface.animate([{transform:angle(0)},
+      {transform:`scale(1.13) ${angle(.15)}`,offset:.2},{transform:`scale(1.13) ${angle(.85)}`,offset:.8},
+      {transform:angle(1)}],
       {duration:Math.min(1700,650+Math.abs(spin.degrees)*1.4),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
   }
   if(monsterPath?.tiles.length>1){

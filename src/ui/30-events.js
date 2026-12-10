@@ -1,5 +1,5 @@
-async function animateDice(){
-  const dice=[...$('dialog').querySelectorAll('[data-roll]')];
+async function animateDice(container=$('dialog')){
+  const dice=[...container.querySelectorAll('[data-roll]')];
   if(!dice.length||reduceMotion())return;
   const cosmeticDie=()=>1+crypto.getRandomValues(new Uint8Array(1))[0]%6;
   for(const [i,node] of dice.entries()){
@@ -7,10 +7,10 @@ async function animateDice(){
     node.classList.add('rolling');
     const block=node.querySelector('.die-block');
     const motion=block.animate([
-      {transform:'translate3d(-18px,-24px,0) rotate(-32deg) rotateX(56deg) scale(.78)'},
-      {transform:'translate3d(10px,-21px,0) rotate(110deg) rotateX(20deg)',offset:.35},
-      {transform:'translate3d(-4px,4px,0) rotate(276deg) rotateX(-24deg)',offset:.68},
-      {transform:'translate3d(1px,-5px,0) rotate(364deg) rotateX(8deg)',offset:.84},
+      {transform:'translate3d(-36px,-46px,0) rotate(-32deg) rotateX(56deg) scale(.78)'},
+      {transform:'translate3d(-12px,3px,0) rotate(110deg) rotateX(20deg)',offset:.35},
+      {transform:'translate3d(8px,-17px,0) rotate(276deg) rotateX(-24deg)',offset:.57},
+      {transform:'translate3d(3px,1px,0) rotate(364deg) rotateX(8deg)',offset:.83},
       {transform:'translate3d(0,0,0) rotate(360deg)'}
     ],{duration:610,easing:'ease-out'});
     for(const delay of [45,52,62,75,94,122]){
@@ -22,6 +22,24 @@ async function animateDice(){
     node.classList.remove('rolling');
     node.classList.add('landed');
     foley('die');
+  }
+}
+async function rollOnBoard(){
+  const dialog=$('dialog');
+  const results=[...dialog.querySelectorAll('[data-roll]')];
+  if(!results.length)return;
+  const tray=document.createElement('div');
+  tray.className='board-roll';
+  tray.setAttribute('aria-hidden','true');
+  tray.append(...results.map(die=>die.cloneNode(true)));
+  $('stage').append(tray);
+  dialog.classList.add('table-rolling');
+  try{
+    await animateDice(tray);
+    if(!reduceMotion())await pause(370);
+  }finally{
+    tray.remove();
+    dialog.classList.remove('table-rolling');
   }
 }
 const trapOutcomes=[
@@ -133,7 +151,8 @@ function eventDialog(){
   const result=$('dialog').querySelector('.event-result');
   const playback=async()=>{
     if((notice.roll||notice.dice?.length)&&!reduceMotion())result.classList.add('pending-result');
-    await animateDice();
+    if(notice.kind.startsWith('Rotation')&&$('dialog').classList.contains('board-event')&&!reduceMotion())await rollOnBoard();
+    else await animateDice();
     result.classList.remove('pending-result');
     if(notice.kind.startsWith('Charge')&&!reduceMotion()){
       const path=notice.monsterPath?.tiles??[];

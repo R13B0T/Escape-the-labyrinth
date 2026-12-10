@@ -79,14 +79,14 @@ nav{display:flex;gap:4px}
 /* Tiles are slabs: a top face lifted by --depth, with four side faces. */
 .tile{position:relative;padding:0;margin:0;border:0;background:none;transform-style:preserve-3d;container-type:inline-size;-webkit-tap-highlight-color:transparent}
 .tile .face{position:absolute;inset:0;overflow:hidden;border-radius:4px;transform:translateZ(var(--depth));
-  background:#1d241d url({{art:stone}}) center/cover;box-shadow:inset 0 0 0 1px #c6b07c55,inset 0 0 14px #0009;transition:box-shadow .2s}
+  box-shadow:inset 0 0 0 1px #c6b07c55,inset 0 0 14px #0009;transition:box-shadow .2s}
 .tile .face::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 40%,#0007);pointer-events:none}
 .tile .side{position:absolute;background:linear-gradient(#6d5d3d,#2b2416);pointer-events:none}
 .tile .side.s{left:0;right:0;bottom:0;height:var(--depth);transform-origin:bottom;transform:rotateX(-90deg)}
 .tile .side.n{left:0;right:0;top:0;height:var(--depth);transform-origin:top;transform:rotateX(90deg);filter:brightness(.7)}
 .tile .side.e{top:0;bottom:0;right:0;width:var(--depth);transform-origin:right;transform:rotateY(90deg);filter:brightness(.85)}
 .tile .side.w{top:0;bottom:0;left:0;width:var(--depth);transform-origin:left;transform:rotateY(-90deg);filter:brightness(.8)}
-.tile.hidden .face{background:#24302a url({{art:hidden}}) center/cover;box-shadow:inset 0 0 0 1px #6b6a5455,inset 0 0 18px #000a}
+.tile.hidden .face{box-shadow:inset 0 0 0 1px #6b6a5455,inset 0 0 18px #000a}
 .tile.hidden .face::after{content:'◇';position:absolute;inset:0;display:grid;place-items:center;color:#d9c48c40;font-size:28cqw}
 .tile.hidden .side{background:linear-gradient(#4a4a3d,#1f201a)}
 .tile.collapsed{transform-style:flat}
@@ -397,8 +397,6 @@ dialog h2{font-size:29px;font-weight:400;letter-spacing:-.025em}
 /* Unexplored spaces are the labyrinth's masonry, recessed until revealed. */
 .tile.hidden .face{border-radius:2px;
  box-shadow:inset 0 1px 0 #d1c19a22,inset 0 0 12px #000b,0 1px 2px #0009}
-.tile.hidden:nth-child(3n+1) .face{background-position:40% 57%}
-.tile.hidden:nth-child(3n+2) .face{background-position:58% 41%}
 .tile.hidden .side{background:linear-gradient(#303931,#121711)}
 .tile.hidden.route-reveal:not(.selected) .face{box-shadow:inset 0 0 0 1px #ddbc7fa8,inset 0 0 13px #dbb2782e}
 .tile.hidden.selected .face{box-shadow:inset 0 0 0 2px #ffe3ad,0 0 11px #ffc675aa}
@@ -563,7 +561,7 @@ body{background:radial-gradient(ellipse at 50% 48%,#443332 0%,#211d23 54%,#13121
 .plinth::after{border-radius:0;background:#1e1820}
 .plinth-side{background:#251d23}
 .board{background:#2c2329}
-.tile.hidden .face{background:linear-gradient(145deg,#46343c40,#17121c9c),url({{art:stone}}) center/cover;box-shadow:inset 0 0 0 1px #9e746338}
+.tile.hidden .face{box-shadow:inset 0 0 0 1px #9e746338}
 .tile.current .face{box-shadow:inset 0 0 0 2px #ffe6b5,0 0 12px #ff8b52aa}
 .legend{color:#e3c8b8}
 .card{border-radius:3px;box-shadow:none}
@@ -617,7 +615,7 @@ body::before{background:linear-gradient(170deg,#351e2e78,#15121cef 70%),url({{ar
 .opening-cover{background:linear-gradient(0deg,var(--paper),transparent 36%),url({{art:entry}}) 50% 59%/cover;border-radius:3px 3px 0 0}
 dialog .outline,dialog .guide-tabs button:not(.is-selected){color:#5a3629;background:#f8edd9;border-color:#ac8b73}
 @media(max-width:860px) and (min-height:691px) and (max-height:780px) and (orientation:portrait){
-  :root{--board:min(calc(100vw - 44px),calc(100dvh - 390px - env(safe-area-inset-bottom)),460px)}
+  :root{--board:min(calc(100vw - 44px),calc(100dvh - 416px - env(safe-area-inset-bottom)),460px)}
 }
 @media(max-width:860px) and (orientation:portrait){
   .hud{flex:1}
@@ -629,3 +627,19 @@ dialog .outline,dialog .guide-tabs button:not(.is-selected){color:#5a3629;backgr
 @media(max-width:360px) and (max-height:650px) and (orientation:portrait){
   :root{--board:min(calc(100vw - 42px),calc(100dvh - 454px - env(safe-area-inset-top) - env(safe-area-inset-bottom)),460px)}
 }
+/* Turn each slab's art in place; temporary paths, tokens and pawns stay in board coordinates. */
+.tile .tile-surface{position:absolute;inset:0;transform:rotateZ(var(--orientation));background:inherit}
+.tile .face{background:transparent}
+.tile:not(.collapsed) .tile-surface{background:#30252b url({{art:stone}}) center/cover}
+.tile.hidden .tile-surface{background:linear-gradient(145deg,#46343c40,#17121c9c),url({{art:stone}}) center/cover}
+.tile.hidden:nth-child(3n+1) .tile-surface{background-position:40% 57%}
+.tile.hidden:nth-child(3n+2) .tile-surface{background-position:58% 41%}
+.tile.gate .face{background-color:#30252b}
+.board-roll{position:absolute;top:24%;left:50%;transform:translateX(-50%);z-index:20;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;width:min(78%,320px);pointer-events:none}
+.board-roll .rolled{filter:drop-shadow(0 8px 7px #07040b);background:#21181eb0;border-radius:5px;padding:4px}
+.board-roll .die-label,.board-roll .die-label strong{color:#fff0d7}
+#dialog.table-rolling [data-roll]{visibility:hidden}
+.rotation-dice.center{display:flex;align-items:flex-start}
+.rotation-dice.center .rolled{min-width:76px}
+#dialog.table-rolling .event{position:relative}
+#dialog.table-rolling .event::after{content:'Rolling on the board';position:absolute;top:52%;left:0;right:0;text-align:center;color:#6c3d31;font-size:12px;pointer-events:none}

@@ -150,7 +150,7 @@ function boardScene(){
   if(E.headless)return null;
   return {
     active:state.active,open:state.openTurn,column:state.column,
-    masks:state.tiles.map(t=>t.mask),seen:state.tiles.map(t=>t.seen),
+    masks:state.tiles.map(t=>t.mask),turns:state.tiles.map(t=>t.turns??0),seen:state.tiles.map(t=>t.seen),
     collapsed:state.tiles.map(t=>t.collapsed),trapKnown:state.tiles.map(t=>t.trapKnown),searched:state.tiles.map(t=>t.searched),
     tokens:state.tiles.map(t=>[...t.tokens]),links:{...state.links},
     players:state.players.map(p=>p.pos),monsters:state.monsters.map(m=>({...m}))
@@ -383,7 +383,7 @@ function rotateColumn(){
     const t=state.tiles[tile];
     const mask=spin(t.mask,r%4);
     const eng=!t.collapsed&&mask!==t.mask&&shored(tile);
-    if(!eng&&!t.collapsed){t.mask=mask;state.stats.rotation++;}
+    if(!eng&&!t.collapsed){t.mask=mask;t.turns=((t.turns??0)+r)%4;state.stats.rotation++;}
     const result=t.collapsed?`${at(tile)} has collapsed. Nothing turns.`:eng?`${eng.name}’s braces held. ${at(tile)} does not turn.`
       :`The tile turns ${r} ${r===1?'quarter-turn':'quarter-turns'} clockwise (${degrees}°).${before&&before.masks[tile]===mask?' Its exits finish in the same positions.':''}`;
     announce(`Rotation ${i+1} of ${total}`,`Rotate ${at(tile)}`,result,{
@@ -621,7 +621,7 @@ function options(b){
   if(!p.hp)return actions;
   const rotate=(name,consume,type)=>{
     if(!tile.seen||!(a===b||near))return;
-    for(const k of [1,2])add(`${name} · rotate ${k*90}°`,1,()=>{consume?.();const before=boardScene();tile.mask=spin(tile.mask,k);announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
+    for(const k of [1,2])add(`${name} · rotate ${k*90}°`,1,()=>{consume?.();const before=boardScene();tile.mask=spin(tile.mask,k);tile.turns=((tile.turns??0)+k)%4;announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
   };
   if(p.role===2)rotate('Hack',null,'hack');
   if(p.role===1&&(a===b||near||straight(a,b))){
