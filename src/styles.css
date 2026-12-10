@@ -442,3 +442,5 @@ dialog h2{font-size:29px;font-weight:400;letter-spacing:-.025em}
 .tile.collapsed .face::before{content:none}
 .doom span.end{font-size:10px;line-height:1}
 @media(max-width:860px){.doom span.end{font-size:8px}}
+#dialog.trap-event .event-art{display:grid;width:48px;height:48px;margin:4px auto}
+.trap-event .trap-cycling{color:var(--gold);text-shadow:0 0 14px #c68e5166}

@@ -18,7 +18,7 @@ const actionGuide={
 };
 const itemGuide={
  Pick:'Cross a blocked edge into an adjacent revealed tile.',
- Torch:'Reveal any hidden tile or check an unchecked corridor for a trap. Stay where you are.',
+ Torch:'Reveal any hidden tile without moving. A trap on it stays hidden until an explorer steps on it.',
  Repellent:'Drive off a Minotaur on your tile or next to you. The large one moves away and a roaming one leaves the board.',
  Medpac:'Restore 2 health to everyone on your tile, including downed explorers, up to 5 health.',
  'Rotate Tile':'Turn your tile or a revealed adjacent tile 90° or 180° clockwise.',

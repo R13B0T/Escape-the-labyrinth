@@ -7,7 +7,7 @@ const E={};
 // ---------- Tunable rules ----------
 // The simulator overrides these to compare rule sets. The UI uses the defaults.
 const defaultTuning=()=>({
-  corridorDeck:{5:6,3:6,7:5,15:2,1:2},   // exit mask -> count. 5 straight, 3 corner, 7 T-junction, 15 cross, 1 dead end
+  corridorDeck:{5:5,3:5,7:8,15:2,1:1},   // exit mask -> count. 5 straight, 3 corner, 7 T-junction, 15 cross, 1 dead end
   extraExit:false,       // legacy: add a random extra exit to every corridor tile
   pedestalMask:7,        // pedestals have three exits
   gateMask:15,
@@ -50,12 +50,12 @@ const roleDirections=[
 ];
 // rounds: the labyrinth falls at the end of this round. collapseFrom: first round whose end collapses a tile.
 const modes={
-  Intro:{description:'One Minotaur. Traps show when revealed. The maze starts collapsing after round 6 and falls after round 13.',cap:1,rounds:13,collapseFrom:6,collapses:1,trapsHidden:false,stars:6},
+  Intro:{description:'One Minotaur and hidden traps. The maze starts collapsing after round 6 and falls after round 13.',cap:1,rounds:13,collapseFrom:6,collapses:1,trapsHidden:true,stars:6},
   Standard:{description:'Two Minotaurs and hidden traps. The maze starts collapsing after round 3 and falls after round 10.',cap:2,rounds:10,collapseFrom:3,collapses:1,trapsHidden:true,stars:4},
   Expert:{description:'Up to three Minotaurs that hunt from 3 tiles away, and hidden traps. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:3,trapsHidden:true,stars:2}
 };
 const items={
-  Pick:'Cross any revealed adjacent edge.', Torch:'Reveal any tile and spot whether it is trapped.', Repellent:'Repel a Minotaur on your tile or next to you.',
+  Pick:'Cross any revealed adjacent edge.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
   Medpac:'Heal everyone on your tile by 2. Revives downed players.', 'Rotate Tile':'Rotate your tile or an adjacent tile.'
 };
 const curse='Clinging Idol';
@@ -209,12 +209,12 @@ function trap(id){
   const p=state.players[id], card=draw('trap');
   state.stats.trapsSprung++;
   if(card!=='spawn'){
-    announce('Trap card',card===1?'Pressure Plate':'Falling Stones',`${p.name} triggered a trap at ${at(p.pos)}. Roll to dodge ${card} damage.`,{image:'trap',card:true});
+    announce('Trap triggered',card===1?'Pressure Plate':'Falling Stones',`${p.name} triggered a trap at ${at(p.pos)}. Roll to dodge ${card} damage.`,{image:'trap',focusTile:p.pos});
     hit(id,card,'trap','Trap');
     return;
   }
   if(state.monsters.length>=mode().cap){
-    announce('Trap card','Roaming Minotaur',`${p.name} triggered a trap at ${at(p.pos)}, but the maze is already at its Minotaur limit. No Minotaur appears.`,{image:'minotaur-token',card:true});
+    announce('Trap triggered','Roaming Minotaur',`${p.name} triggered a trap at ${at(p.pos)}, but the maze is already at its Minotaur limit. No Minotaur appears.`,{image:'minotaur-token',focusTile:p.pos});
     return;
   }
   // Roll a column and row, rerolling until the tile is clear of players and still standing.
@@ -222,7 +222,7 @@ function trap(id){
   do{spawn=(die5().at(-1)-1)+5*(die5().at(-1)-1);tries++;}while(tries<50&&(!open(spawn)||state.players.some(q=>q.pos===spawn)));
   const m={id:state.nextMonster++,pos:spawn};
   state.monsters.push(m);
-  announce('Trap card','Roaming Minotaur',`${p.name} triggered a trap at ${at(p.pos)}. A roaming Minotaur appeared at ${at(spawn)}.`,{image:'minotaur-token',card:true,focusTile:spawn});
+  announce('Trap triggered','Roaming Minotaur',`${p.name} triggered a trap at ${at(p.pos)}. A roaming Minotaur appeared at ${at(spawn)}.`,{image:'minotaur-token',focusTile:p.pos});
   monsterArrives(m,spawn,false);
 }
 // Shared by walking, hunting, being pushed and spawning, so the rules are the same however a Minotaur arrives.
@@ -563,9 +563,8 @@ function options(b){
   for(const item of new Set(p.items)){
     const consume=()=>{p.items.splice(p.items.indexOf(item),1);announce('Item used',item,`${p.name} used ${item}. ${items[item]}`,{icon:itemIcon[item],card:true});};
     if(item==='Pick'&&near&&tile.seen&&blocked(a,b))add('Use Pick',1,()=>{consume();enter(id,b);},null,{type:'pick'});
-    if(item==='Torch'&&(!tile.seen||(trapsHidden()&&tile.kind==='floor'&&!tile.trapKnown&&!tile.checked)))add(tile.seen?'Use Torch · check for a trap':'Use Torch',1,()=>{
-      consume();tile.seen=true;tile.checked=true;if(tile.trap)tile.trapKnown=true;
-      if(trapsHidden()&&tile.kind==='floor')announce('Torchlight',tile.trap?'Trap Spotted':'All Clear',tile.trap?`${at(b)} hides a trap. It is now marked.`:`${at(b)} is not trapped.`,{icon:'✦',focusTile:b});
+    if(item==='Torch'&&!tile.seen)add('Use Torch',1,()=>{
+      tile.seen=true;consume();
     },null,{type:'torch'});
     if(item==='Rotate Tile')rotate('Use Rotate Tile',consume,'rotate-item');
     if(item==='Medpac'&&a===b)add('Use Medpac',1,()=>{consume();state.players.filter(q=>q.pos===a).forEach(q=>{if(!q.hp)state.stats.revived++;q.hp=Math.min(5,q.hp+2);});},null,{type:'medpac'});

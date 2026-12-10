@@ -34,7 +34,7 @@ Explore a shifting, collapsing maze. Secure one pedestal per player and get ever
 | 3 | 4 | 3 |
 | 4 | 5 | 4 |
 
-**Physical setup:** shuffle the corridor tiles (6 straights, 6 corners, 5 T-junctions, 2 crossroads, 2 dead ends, using as many as the layout needs). Place every tile face down. Put a face-down trap chit under six of the corridor tiles.
+**Physical setup:** shuffle the corridor tiles (5 straights, 5 corners, 8 T-junctions, 2 crossroads, 1 dead end, using as many as the layout needs). Place every tile face down. Put a face-down trap chit under six of the corridor tiles.
 
 ## Tokens and pedestals
 
@@ -115,7 +115,7 @@ If too few pedestals survive to open the gate, the team loses.
 
 ## Traps
 
-Entering a trap tile draws a trap card, on every visit. On **Standard and Expert, traps are hidden**: a revealed trap tile looks like any other corridor until someone steps on it, and then it's marked. A **Torch** can spot a trap ahead of time.
+A trap tile looks like an ordinary corridor on every difficulty, even if a Torch revealed the tile. The first explorer who steps onto it exposes the trap. The tile stays marked and triggers on every visit. The app cycles through the three trap outcomes before showing the actual draw; tap to continue.
 
 | Trap card | Result |
 |---|---|
@@ -138,7 +138,7 @@ Draw an item on a successful search. The item deck doesn't refill. Using an item
 | Item | Effect |
 |---|---|
 | **Pick** | Cross a blocked edge into a revealed adjacent tile. |
-| **Torch** | Reveal any hidden tile, and spot whether it's trapped. You can also use it on a revealed tile to check for a hidden trap. |
+| **Torch** | Reveal any hidden tile without moving. Any trap stays hidden until someone steps onto it. |
 | **Repellent** | Drive the large Minotaur to an adjacent tile, or remove a roaming Minotaur. It must be on your tile or next to you. |
 | **Medpac** | Everyone on your tile gains 2 health, up to 5. Revives downed players. |
 | **Rotate Tile** | Turn your tile or a revealed adjacent tile 90° or 180° clockwise. |

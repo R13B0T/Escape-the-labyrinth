@@ -23,12 +23,35 @@ async function animateDice(){
     node.classList.add('landed');
   }
 }
+async function cycleTrap(notice,result){
+  if(reduceMotion())return;
+  const choices=[
+    ['Pressure Plate','trap'],['Falling Stones','trap'],['Roaming Minotaur','minotaur-token']
+  ];
+  const title=$('dialog-heading'), icon=$('dialog').querySelector('.event-art img');
+  result.classList.add('pending-result');
+  title.classList.add('trap-cycling');
+  const start=Math.max(0,choices.findIndex(([name])=>name===notice.title));
+  try{
+    for(const [beat,delay] of [85,95,110,130,150,185].entries()){
+      const [name,slot]=choices[(start+beat+1)%choices.length];
+      title.textContent=name;
+      if(icon)icon.src=art(slot);
+      await pause(delay);
+    }
+  }finally{
+    title.classList.remove('trap-cycling');
+    title.textContent=notice.title;
+    if(icon)icon.src=art(notice.image);
+    result.classList.remove('pending-result');
+  }
+}
 function eventDialog(){
   const notice=state.events[0];
-  const routine=/^(Rotation count roll|Rotation \d+ of \d+|Movement roll)$/.test(notice.kind);
+  const trap=notice.kind==='Trap triggered'||notice.kind==='Trap card';
   if(notice.before)drawBoard(notice.before,notice.column,notice.focusTile);
   else if(notice.scene)drawBoard(notice.scene,notice.column,notice.focusTile);
-  if(notice.card&&!notice.revealed){
+  if(!trap&&notice.card&&!notice.revealed){
     showDialog(`<section class="event card-draw"><div class="eyebrow">${escapeHtml(notice.kind)}</div><h2>Draw a card</h2>
       ${notice.roll?dieFace(notice.roll,notice.rollLabel??'Rolled'):''}<div class="card-back" aria-hidden="true"><span>◇</span></div>
       <div class="buttons"><button class="gold" id="reveal-card" autofocus>Turn over card →</button></div></section>`);
@@ -46,8 +69,8 @@ function eventDialog(){
     };
     return;
   }
-  showDialog(`<section class="event ${notice.card?'drawn-card':''}">
-    <div class="event-head"><span class="eyebrow">${escapeHtml(notice.kind)}</span>${state.events.length>1?`<span class="event-count">${state.events.length} events left</span>`:''}</div>
+  showDialog(`<section class="event ${!trap&&notice.card?'drawn-card':''}">
+    <div class="event-head"><span class="eyebrow">${trap?'Trap triggered':escapeHtml(notice.kind)}</span>${state.events.length>1?`<span class="event-count">${state.events.length} events left</span>`:''}</div>
     <div class="event-art">${notice.image?`<img src="${art(notice.image)}" alt="">`:`<span aria-hidden="true">${escapeHtml(notice.icon||'◇')}</span>`}</div>
     <h2>${escapeHtml(notice.title)}</h2>
     ${notice.roll?dieFace(notice.roll,notice.rollLabel??'Rolled'):''}
@@ -61,10 +84,12 @@ function eventDialog(){
   $('dialog').oncancel=e=>e.preventDefault();
   const next=$('event-next');
   next.disabled=true;
-  if(notice.column!==undefined||notice.focusTile!==undefined)$('dialog').classList.add('board-event');
+  if(trap||notice.column!==undefined||notice.focusTile!==undefined)$('dialog').classList.add('board-event');
+  if(trap)$('dialog').classList.add('trap-event');
   const result=$('dialog').querySelector('.event-result');
   const playback=async()=>{
-    if(!notice.card){
+    if(trap)await cycleTrap(notice,result);
+    else if(!notice.card){
       if((notice.roll||notice.dice?.length)&&!reduceMotion())result.classList.add('pending-result');
       await animateDice();
       result.classList.remove('pending-result');
@@ -74,13 +99,9 @@ function eventDialog(){
       if(!reduceMotion())await pause(160);
     }
   };
-  playback().finally(async()=>{
+  playback().finally(()=>{
     next.disabled=false;
     next.focus({preventScroll:true});
-    if(routine&&!reduceMotion()){
-      await pause(400);
-      if($('dialog').open&&state.events[0]===notice&&next.isConnected)next.click();
-    }
   });
   next.onclick=()=>{
     state.events.shift();
@@ -91,7 +112,7 @@ function eventDialog(){
 }
 function showDialog(content){
   const dlg=$('dialog');
-  dlg.oncancel=null;dlg.classList.remove('board-event','guide-sheet');$('dialog-content').innerHTML=content;
+  dlg.oncancel=null;dlg.classList.remove('board-event','guide-sheet','trap-event');$('dialog-content').innerHTML=content;
   const heading=dlg.querySelector('h2');
   if(heading){heading.id='dialog-heading';dlg.setAttribute('aria-labelledby',heading.id);}
   if(!dlg.open)dlg.showModal();
