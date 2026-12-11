@@ -683,3 +683,62 @@ dialog .outline,dialog .guide-tabs button:not(.is-selected){color:#5a3629;backgr
 #dialog.table-rolling{padding-block:8px}
 #dialog.table-rolling .event{display:none}
 #dialog .rolling-note{margin:0;text-align:center;font-size:13px}
+
+/* Wide play surfaces share one centered grid and keep event sheets in its control rail. */
+@media (min-width:861px), (min-width:650px) and (orientation:landscape){
+  :root{
+    --wide-header:68px;
+    --game-gutter:clamp(10px,2.8vw,32px);
+    --game-gap:clamp(14px,2.8vw,34px);
+    --rail-width:clamp(265px,31vw,400px);
+    --map-track:clamp(170px,calc(100dvh - var(--wide-header) - 83px),830px);
+    --game-width:min(calc(100vw - 2 * var(--game-gutter)),calc(var(--map-track) + var(--game-gap) + var(--rail-width)));
+    --board:min(calc(var(--game-width) - var(--rail-width) - var(--game-gap) - 26px),calc(var(--map-track) * .87));
+  }
+
+  .bar{height:var(--wide-header);flex:none}
+  .table{
+    display:grid;grid-template-columns:minmax(0,1fr) var(--rail-width);
+    width:var(--game-width);max-width:none;gap:var(--game-gap);
+    padding:12px 0 8px;margin:0 auto;
+  }
+  .stage-tools{max-width:none}
+  .stage .scene,.stage.flat .scene{padding-block:clamp(6px,calc(var(--board) * .045),28px)}
+  .legend{max-width:100%;justify-content:center}
+  .hud{max-height:calc(100dvh - var(--wide-header) - 22px);overflow:auto;overscroll-behavior:contain}
+  body:has(#dialog[open].board-event) .hud{visibility:hidden}
+
+  #dialog.board-event{
+    position:fixed;inset:calc(var(--wide-header) + 12px) max(0px,calc((100% - var(--game-width)) / 2)) auto auto;
+    width:var(--rail-width);max-width:none;max-height:calc(100dvh - var(--wide-header) - 22px);
+    transform:none;margin:0;padding:12px 14px;
+  }
+}
+@media (min-width:650px) and (max-height:560px) and (orientation:landscape){
+  :root{--wide-header:50px}
+  .bar{padding-block:4px}
+  .table{padding-top:6px}
+  .stage-tools{padding-block:0}
+  .legend,.party,.role-help,.doom-legend{display:none}
+  .hud{gap:5px}
+  .card{padding-block:5px}
+  #dialog.board-event{top:calc(var(--wide-header) + 6px)}
+  #dialog.board-event .event-art{display:none}
+  #dialog.board-event h2{font-size:23px;margin:4px 0}
+  #dialog.board-event .buttons{margin-top:6px}
+}
+
+/* Portrait tablets have room for a larger map and side-by-side controls beneath it. */
+@media (min-width:700px) and (max-width:860px) and (orientation:portrait){
+  .table{width:min(calc(100% - 32px),760px);padding-block:8px 16px;gap:10px}
+  .scene .board3d{--board:min(calc(100vw - 94px),87cqh,680px)}
+  .hud{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+  .doom-card{grid-column:1 / -1}
+  .hud:has(.trap-reel) .action-card,.hud:has(.finished-action) .action-card{grid-column:1 / -1}
+  .turn-card,.action-card{padding:10px 12px}
+  .active .portrait{width:44px;height:44px}
+  .active{grid-template-columns:44px minmax(0,1fr) auto}
+  .active h3{font-size:20px}
+  .active p,.selected-help,.action{font-size:12px}
+  .selected-help strong{font-size:16px}
+}
