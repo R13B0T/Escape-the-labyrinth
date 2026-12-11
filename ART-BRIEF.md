@@ -47,7 +47,7 @@ Swap the subject line for each slot and keep the rest. For the portraits, ask fo
 | `entry` | Illustrated quick-start arrival at the labyrinth |
 | `rubble` | Recessed broken-slate texture for collapsed tiles |
 | `relic-back` | Card and character draw backs |
-| `obsidian-die` | Transparent die face with pips rendered by the game |
+| `item-pick`, `item-torch`, `item-repellent`, `item-medpac`, `item-rotate`, `item-idol` | Square illustrated artifact plates for card fronts and the Field Guide. Keep each silhouette readable at 34 px. |
 
 Unexplored tiles share the labyrinth wall texture.
 

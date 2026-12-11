@@ -1,52 +1,3 @@
-async function animateDice(tray){
-  const dice=[...tray.querySelectorAll('[data-roll]')];
-  for(const node of dice){
-    const [x,y]=cubeAngles[Number(node.dataset.roll)];
-    const block=node.querySelector('.die-block'),cube=node.querySelector('.die-cube');
-    node.classList.remove('awaiting-roll');
-    node.classList.add('rolling');
-    const hop=block.animate([
-      {transform:'translate3d(-46px,-40px,0)'},
-      {transform:'translate3d(-19px,3px,0)',offset:.32},
-      {transform:'translate3d(-7px,-19px,0)',offset:.53},
-      {transform:'translate3d(2px,2px,0)',offset:.74},
-      {transform:'translate3d(1px,-5px,0)',offset:.86},
-      {transform:'translate3d(0,0,0)'}
-    ],{duration:680,easing:'ease-out'});
-    const spin=cube.animate([
-      {transform:'rotateX(32deg) rotateY(-60deg)'},
-      {transform:`rotateX(${720+x}deg) rotateY(${720+y}deg)`}
-    ],{duration:680,easing:'cubic-bezier(.12,.5,.43,1)'});
-    await Promise.all([hop.finished,spin.finished]).catch(()=>{});
-    node.classList.remove('rolling');
-    node.classList.add('landed');
-    foley('die');
-  }
-}
-async function rollOnBoard(){
-  const dialog=$('dialog'),results=[...dialog.querySelectorAll('[data-roll]')];
-  if(!results.length)return;
-  const tray=document.createElement('div');
-  tray.className='board-roll';
-  tray.setAttribute('aria-hidden','true');
-  for(const die of results){
-    const model=die.cloneNode(true);
-    if(!reduceMotion())model.classList.add('awaiting-roll');
-    model.insertAdjacentHTML('afterbegin',tableDie(Number(die.dataset.roll)));
-    tray.append(model);
-  }
-  const wasBoardEvent=dialog.classList.contains('board-event');
-  $('stage').append(tray);
-  dialog.classList.add('board-event','table-rolling');
-  try{
-    if(!reduceMotion())await animateDice(tray);
-    await pause(420);
-  }finally{
-    tray.remove();
-    dialog.classList.remove('table-rolling');
-    dialog.classList.toggle('board-event',wasBoardEvent);
-  }
-}
 const trapOutcomes=[
   ['Pressure Plate','trap'],['Falling Stones','trap'],['Roaming Minotaur','minotaur-token']
 ];
@@ -93,16 +44,18 @@ function showTrapOutcome(notice){
   })();
 }
 function showItemCard(notice){
+  const item=itemCards[notice.title];
+  const category=notice.kind==='Item used'?'Used · ':notice.title===curse?'Triggers on draw · ':'Single use · ';
   showDialog(`<section class="event item-scene">
     <div class="eyebrow">Relic archive</div>
     <h2>Item inspection</h2>
     ${notice.roll?dieFace(notice.roll,notice.rollLabel??'Rolled'):''}
     <div class="relic-stage"><div class="relic-object${notice.revealed?' is-revealed':''}">
-      <div class="relic-face relic-seal" aria-hidden="true">${glyph('mark')}</div>
-      <div class="relic-face relic-details" ${notice.revealed?'':'inert aria-hidden="true"'}>
-        <div class="eyebrow">${escapeHtml(notice.kind)}</div>
-        <div class="relic-symbol" aria-hidden="true">${glyph(itemGlyphs[notice.title]??'mark')}</div>
-        <h3>${escapeHtml(notice.title)}</h3><p>${escapeHtml(notice.body)}</p>
+      <div class="relic-face relic-seal" aria-hidden="true"></div>
+      <div class="relic-face relic-details ${item?.slot??''}" ${notice.revealed?'':'inert aria-hidden="true"'}>
+        <div class="relic-category">${category}${item?.type??'Relic'}</div>
+        ${item?`<img class="relic-illustration" src="${art(item.slot)}" alt="">`:`<div class="relic-symbol" aria-hidden="true">${glyph('mark')}</div>`}
+        <div class="relic-inscription"><h3>${escapeHtml(notice.title)}</h3><p>${escapeHtml(notice.body)}</p></div>
       </div>
     </div></div>
     ${notice.rule?`<p class="event-rule">${escapeHtml(notice.rule)}</p>`:''}
@@ -153,17 +106,10 @@ function eventDialog(){
   const next=$('event-next'),dialog=$('dialog');
   next.disabled=true;
   const boardEvent=notice.column!==undefined||notice.focusTile!==undefined;
-  const hasDice=Boolean(notice.roll||notice.dice?.length);
+  const hasDice=Boolean(dialog.querySelector('[data-roll]'));
   if(boardEvent)dialog.classList.add('board-event');
-  const result=dialog.querySelector('.event-result'),title=dialog.querySelector('h2');
   const playback=async()=>{
-    if(hasDice){
-      result.classList.add('pending-result');
-      if(notice.kind==='Trap dodge roll')title.textContent='Rolling to dodge…';
-      await rollOnBoard();
-      title.textContent=notice.title;
-      result.classList.remove('pending-result');
-    }
+    if(hasDice)await rollOnBoard();
     if(notice.kind.startsWith('Charge')&&!reduceMotion()){
       const path=notice.monsterPath?.tiles??[];
       $('board').classList.add('charge-telegraph');

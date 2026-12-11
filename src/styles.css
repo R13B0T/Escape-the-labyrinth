@@ -590,16 +590,25 @@ dialog .quiet{color:#6c3224}
 .landed .die-block{filter:drop-shadow(0 3px 3px #4b261660)}
 .item-scene{max-width:430px;margin:auto;text-align:center}
 .item-scene h2{margin:2px 0 8px}
-.relic-stage{perspective:950px;margin:10px auto;width:min(100%,270px)}
+/* The illustrated front and stamped back share the same physical card. */
+.relic-stage{perspective:950px;margin:10px auto;width:min(100%,312px)}
 .relic-object{display:grid;transform-style:preserve-3d;transition:transform .52s cubic-bezier(.3,.05,.22,1)}
 .relic-object.is-revealed{transform:rotateY(180deg)}
-.relic-face{grid-area:1/1;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:clamp(170px,31dvh,242px);padding:12px;border:1px solid #b78d66;border-radius:5px;background:#422820;box-shadow:inset 0 0 0 5px #422820,inset 0 0 0 6px #bb8c64;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.relic-seal{background:radial-gradient(circle,#955c43,#482b23 74%);color:#ebc69a}
-.relic-seal .glyph{font-size:76px}
-.relic-details{transform:rotateY(180deg);color:#f5e1c5;gap:4px}
-.relic-details h3{font:400 26px var(--serif);margin:0}
-.relic-details p,.relic-details .eyebrow{color:#f5e1c5;margin:0}
-.relic-symbol{color:#edbb86;font-size:28px}
+.relic-face{grid-area:1/1;border:1px solid #ac835c;border-radius:6px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.relic-seal{background:#32211f url({{art:relic-back}}) center/contain no-repeat;box-shadow:inset 0 0 0 4px #32211f,inset 0 0 0 5px #9e764e}
+.relic-details{--folio-edge:#a46b4d;transform:rotateY(180deg);background:#382521}
+.relic-details:is(.item-torch,.item-rotate){--folio-edge:#b78945}
+.relic-details.item-repellent{--folio-edge:#729b88}
+.relic-details.item-medpac{--folio-edge:#b47360}
+.relic-details.item-idol{--folio-edge:#bb5e4d;background:#321e23}
+.relic-category{padding:8px 9px 6px;border-bottom:1px solid var(--folio-edge);color:#f3d6b1;letter-spacing:.12em;text-transform:uppercase;font-size:10px;font-weight:780}
+.relic-illustration,.relic-symbol{display:block;width:100%;height:clamp(102px,23dvh,190px);object-fit:contain;object-position:center;background:#321b1e}
+.relic-symbol{display:grid;place-items:center;color:#e9c197;font-size:46px}
+.relic-inscription{padding:8px 12px 12px;border-top:1px solid var(--folio-edge);background:radial-gradient(ellipse at 50% 0%,#fff1d8,#e3cca6)}
+.relic-inscription h3{font:400 clamp(22px,6vw,28px) var(--serif);margin:0;color:#412a22}
+.relic-inscription p{color:#51362c;font-size:13px;line-height:1.35;margin:4px 0 0}
+.guide-relic{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.guide-icon:has(.guide-relic){padding:0;overflow:hidden}
 .item-scene .buttons{justify-content:center}
 @media(max-width:860px){
   .bar{padding:5px max(10px,env(safe-area-inset-left));gap:1px 6px}
@@ -637,20 +646,39 @@ dialog .outline,dialog .guide-tabs button:not(.is-selected){color:#5a3629;backgr
 .tile.hidden:nth-child(3n+1) .tile-surface{background-position:40% 57%}
 .tile.hidden:nth-child(3n+2) .tile-surface{background-position:58% 41%}
 .tile.gate .face{background-color:#30252b}
-.board-roll{position:absolute;top:24%;left:50%;transform:translateX(-50%);z-index:20;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;width:min(78%,320px);pointer-events:none}
-.board-roll .rolled{filter:drop-shadow(0 8px 7px #07040b);background:#21181eb0;border-radius:5px;padding:4px}
-.board-roll .die-label,.board-roll .die-label strong{color:#fff0d7}
-#dialog.table-rolling [data-roll]{visibility:hidden}
+/* The dice layer covers the actual board. Each die carries its own ground shadow. */
+.board-roll{position:absolute;z-index:20;pointer-events:none}
+.board-roll .rolled{
+  position:absolute;display:block;width:var(--die-size);height:var(--die-size);min-width:0;padding:0;
+  margin:calc(var(--die-size)/-2) 0 0 calc(var(--die-size)/-2);perspective:360px;
+}
+.board-roll .die-label{
+  position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;
+  padding:2px 6px;border:1px solid #d4b08a66;border-radius:3px;background:#251a1e;color:#fff0d7;font-size:11px;
+}
+.board-roll .die-label strong{color:#fff0d7}
+.board-roll .rolling .die-label{visibility:hidden}
+.board-roll .die-shadow{
+  position:absolute;top:62%;left:-19%;width:138%;height:51%;
+  background:radial-gradient(ellipse,#08070bf2 8%,#08070b99 43%,transparent 73%);transform:none;transition:none;
+}
+.board-roll .die-block{
+  display:block;width:100%;height:100%;padding:0;border:0;background:none;box-shadow:none;filter:none;
+  transform-style:preserve-3d;
+}
+.die-view,.die-cube{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d}
+.die-view{transform:rotateX(24deg) rotateY(-18deg)}
+.die-cube{transform:rotateX(var(--rx)) rotateY(var(--ry))}
+.die-side{
+  position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;
+  padding:13%;background:linear-gradient(145deg,#c5805c,#843e2c);border:1px solid #663525;border-radius:13%;
+  box-shadow:inset 0 2px #e29b73,inset 0 -2px #6e3327;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(var(--fy)) rotateX(var(--fx)) translateZ(calc(var(--die-size)/2 - 1px));
+}
+.board-roll .die-side i{width:42%;height:auto;aspect-ratio:1}
+#dialog .rolled{display:inline-flex;min-width:0;padding:0 3px}
 .rotation-dice.center{display:flex;align-items:flex-start}
 .rotation-dice.center .rolled{min-width:76px}
-#dialog.table-rolling .event-result{visibility:visible;font-size:0;min-height:1.35rem}
-#dialog.table-rolling .event-result::after{content:'Rolling on the board…';font-size:13px}
-#dialog .rolled{display:inline-flex;min-width:0;padding:0 3px}
-#dialog.table-rolling .item-scene :is(.relic-stage,.event-rule,.buttons){display:none}
-#dialog.table-rolling .item-scene::after{content:'Rolling on the board…';display:block;margin-top:-1em;color:#6c3d31;font-size:13px}
-.board-roll .rolled{--die-size:46px;grid-template-rows:54px auto;perspective:300px}
-.board-roll .rolled.rolling .die-label{visibility:hidden}
-.board-roll .die-block{display:grid;place-items:center;width:var(--die-size);height:var(--die-size);padding:0;border:0;background:none;box-shadow:none;filter:none;transform-style:preserve-3d}
-.die-cube{position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry))}
-.die-side{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);place-items:center;padding:6px;background:linear-gradient(145deg,#bc7253,#823a2d);border:1px solid #643125;border-radius:7px;box-shadow:inset 0 2px #e29b73,inset 0 -2px #6e3327;backface-visibility:hidden;transform:rotateY(var(--fy)) rotateX(var(--fx)) translateZ(calc(var(--die-size)/2 - 1px))}
-.board-roll .awaiting-roll{visibility:hidden}
+#dialog.table-rolling{padding-block:8px}
+#dialog.table-rolling .event{display:none}
+#dialog .rolling-note{margin:0;text-align:center;font-size:13px}

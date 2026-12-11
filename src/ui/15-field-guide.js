@@ -17,6 +17,14 @@ const actionGuide={
  hunter:['repel','Hunter’s repellent','1 AP','Roll 3–6 to drive off a Minotaur on your tile or next to you. The large one moves away and a roaming one leaves the board. The power is reusable.']
 };
 const itemGlyphs={Pick:'force',Torch:'torch',Repellent:'repel',Medpac:'heal','Rotate Tile':'turn',[curse]:'token'};
+const itemCards={
+ Pick:{slot:'item-pick',type:'Excavation tool'},
+ Torch:{slot:'item-torch',type:'Light source'},
+ Repellent:{slot:'item-repellent',type:'Ward'},
+ Medpac:{slot:'item-medpac',type:'Medicine'},
+ 'Rotate Tile':{slot:'item-rotate',type:'Maze tool'},
+ [curse]:{slot:'item-idol',type:'Cursed relic'}
+};
 const itemGuide={
  Pick:'Cross a blocked edge into an adjacent revealed tile.',
  Torch:'Reveal any hidden tile without moving. A trap on it stays hidden until an explorer steps on it.',
@@ -54,7 +62,7 @@ function fieldGuide(tab='actions',priority=[]){
  }else if(tab==='roles'){
    content=`<div class="guide-grid">${roles.map(([role,power],id)=>`<article>${portrait(id,'var(--gold)')}<div><h3>${role}</h3><p>${power}</p><p class="hint">${roleDirections[id]}</p></div></article>`).join('')}</div>`;
  }else if(tab==='items'){
-   content=`<div class="guide-grid">${Object.entries(itemGuide).map(([item,description])=>`<article><span class="guide-icon" aria-hidden="true">${glyph(itemGlyphs[item])}</span><div><h3>${item} <small>${item===curse?'On draw':'1 AP · single use'}</small></h3><p>${description}</p></div></article>`).join('')}</div>`;
+   content=`<div class="guide-grid">${Object.entries(itemGuide).map(([item,description])=>`<article><span class="guide-icon" aria-hidden="true"><img class="guide-relic" src="${art(itemCards[item].slot)}" alt=""></span><div><h3>${item} <small>${item===curse?'On draw':'1 AP · single use'}</small></h3><p>${description}</p></div></article>`).join('')}</div>`;
  }else{rulesDialog();return;}
  showDialog(`<div class="sheet-heading"><h2>Field guide</h2><button class="icon-btn" id="close-field-guide" aria-label="Close field guide" autofocus>${glyph('close')}</button></div><div class="guide-tabs">${tabButtons}</div>${content}`);
  $('dialog').classList.add('guide-sheet');
