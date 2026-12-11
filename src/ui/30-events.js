@@ -1,45 +1,50 @@
-async function animateDice(container=$('dialog')){
-  const dice=[...container.querySelectorAll('[data-roll]')];
-  if(!dice.length||reduceMotion())return;
-  const cosmeticDie=()=>1+crypto.getRandomValues(new Uint8Array(1))[0]%6;
-  for(const [i,node] of dice.entries()){
-    if(i)await pause(70);
+async function animateDice(tray){
+  const dice=[...tray.querySelectorAll('[data-roll]')];
+  for(const node of dice){
+    const [x,y]=cubeAngles[Number(node.dataset.roll)];
+    const block=node.querySelector('.die-block'),cube=node.querySelector('.die-cube');
+    node.classList.remove('awaiting-roll');
     node.classList.add('rolling');
-    const block=node.querySelector('.die-block');
-    const motion=block.animate([
-      {transform:'translate3d(-36px,-46px,0) rotate(-32deg) rotateX(56deg) scale(.78)'},
-      {transform:'translate3d(-12px,3px,0) rotate(110deg) rotateX(20deg)',offset:.35},
-      {transform:'translate3d(8px,-17px,0) rotate(276deg) rotateX(-24deg)',offset:.57},
-      {transform:'translate3d(3px,1px,0) rotate(364deg) rotateX(8deg)',offset:.83},
-      {transform:'translate3d(0,0,0) rotate(360deg)'}
-    ],{duration:610,easing:'ease-out'});
-    for(const delay of [45,52,62,75,94,122]){
-      paintDie(node,cosmeticDie());
-      await pause(delay);
-    }
-    paintDie(node,Number(node.dataset.roll));
-    await motion.finished.catch(()=>{});
+    const hop=block.animate([
+      {transform:'translate3d(-46px,-40px,0)'},
+      {transform:'translate3d(-19px,3px,0)',offset:.32},
+      {transform:'translate3d(-7px,-19px,0)',offset:.53},
+      {transform:'translate3d(2px,2px,0)',offset:.74},
+      {transform:'translate3d(1px,-5px,0)',offset:.86},
+      {transform:'translate3d(0,0,0)'}
+    ],{duration:680,easing:'ease-out'});
+    const spin=cube.animate([
+      {transform:'rotateX(32deg) rotateY(-60deg)'},
+      {transform:`rotateX(${720+x}deg) rotateY(${720+y}deg)`}
+    ],{duration:680,easing:'cubic-bezier(.12,.5,.43,1)'});
+    await Promise.all([hop.finished,spin.finished]).catch(()=>{});
     node.classList.remove('rolling');
     node.classList.add('landed');
     foley('die');
   }
 }
 async function rollOnBoard(){
-  const dialog=$('dialog');
-  const results=[...dialog.querySelectorAll('[data-roll]')];
+  const dialog=$('dialog'),results=[...dialog.querySelectorAll('[data-roll]')];
   if(!results.length)return;
   const tray=document.createElement('div');
   tray.className='board-roll';
   tray.setAttribute('aria-hidden','true');
-  tray.append(...results.map(die=>die.cloneNode(true)));
+  for(const die of results){
+    const model=die.cloneNode(true);
+    if(!reduceMotion())model.classList.add('awaiting-roll');
+    model.insertAdjacentHTML('afterbegin',tableDie(Number(die.dataset.roll)));
+    tray.append(model);
+  }
+  const wasBoardEvent=dialog.classList.contains('board-event');
   $('stage').append(tray);
-  dialog.classList.add('table-rolling');
+  dialog.classList.add('board-event','table-rolling');
   try{
-    await animateDice(tray);
-    if(!reduceMotion())await pause(370);
+    if(!reduceMotion())await animateDice(tray);
+    await pause(420);
   }finally{
     tray.remove();
     dialog.classList.remove('table-rolling');
+    dialog.classList.toggle('board-event',wasBoardEvent);
   }
 }
 const trapOutcomes=[
@@ -107,7 +112,7 @@ function showItemCard(notice){
   dlg.oncancel=e=>e.preventDefault();
   if(notice.revealed){button.onclick=nextEvent;return;}
   button.disabled=true;
-  animateDice().finally(()=>{button.disabled=false;button.focus({preventScroll:true});});
+  rollOnBoard().finally(()=>{button.disabled=false;button.focus({preventScroll:true});});
   button.onclick=async()=>{
     button.disabled=true;
     notice.revealed=true;
@@ -145,15 +150,20 @@ function eventDialog(){
     <div class="buttons"><button class="gold" id="event-next" autofocus>${state.events.length>1?'Next event':(state.won||state.lost)?'See the result':state.hold?'Next explorer':'Back to board'} →</button></div>
   </section>`);
   $('dialog').oncancel=e=>e.preventDefault();
-  const next=$('event-next');
+  const next=$('event-next'),dialog=$('dialog');
   next.disabled=true;
-  if(notice.column!==undefined||notice.focusTile!==undefined)$('dialog').classList.add('board-event');
-  const result=$('dialog').querySelector('.event-result');
+  const boardEvent=notice.column!==undefined||notice.focusTile!==undefined;
+  const hasDice=Boolean(notice.roll||notice.dice?.length);
+  if(boardEvent)dialog.classList.add('board-event');
+  const result=dialog.querySelector('.event-result'),title=dialog.querySelector('h2');
   const playback=async()=>{
-    if((notice.roll||notice.dice?.length)&&!reduceMotion())result.classList.add('pending-result');
-    if(notice.kind.startsWith('Rotation')&&$('dialog').classList.contains('board-event')&&!reduceMotion())await rollOnBoard();
-    else await animateDice();
-    result.classList.remove('pending-result');
+    if(hasDice){
+      result.classList.add('pending-result');
+      if(notice.kind==='Trap dodge roll')title.textContent='Rolling to dodge…';
+      await rollOnBoard();
+      title.textContent=notice.title;
+      result.classList.remove('pending-result');
+    }
     if(notice.kind.startsWith('Charge')&&!reduceMotion()){
       const path=notice.monsterPath?.tiles??[];
       $('board').classList.add('charge-telegraph');
