@@ -742,3 +742,7 @@ dialog .outline,dialog .guide-tabs button:not(.is-selected){color:#5a3629;backgr
   .active p,.selected-help,.action{font-size:12px}
   .selected-help strong{font-size:16px}
 }
+
+/* Keep the tremor target visible through the roll, collapse and dodge result. */
+.tile.tremor-target .face{outline:3px solid #ff5c59;outline-offset:-3px;box-shadow:0 0 13px 2px #f74346ca}
+.tile.tremor-target .face::after{box-shadow:inset 0 0 0 3px #ff5c59,inset 0 0 9px #f74346b0}

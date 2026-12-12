@@ -2,7 +2,7 @@ const actionGuide={
  move:['move','Move','1 AP','Follow a connected passage into the adjacent revealed tile.'],
  reveal:['reveal','Reveal','1 AP','Uncover the next tile through an exit. Your explorer stays put.'],
  force:['force','Force a crossing','3 AP','Get through a blocked edge once. Bank AP across turns toward the same crossing.'],
- brace:['brace','Brace a passage','1 AP each','Two explorers contribute to a blocked edge. Start with a teammate on your tile. The second contribution reveals the tile and creates a permanent opening.'],
+ brace:['brace','Brace a passage','1 AP each','Any explorer can start. While a teammate shares your tile, select the blocked adjacent tile and pay 1 AP. A different explorer on either end of that edge can select the other tile and pay 1 AP to finish. Finishing reveals the destination and opens both directions through future rotations. Crossing costs 1 AP. A collapse at either end breaks the passage.'],
  place:['token','Place a token','1 AP','Spend one of your tokens on your current pedestal. It takes two different owners to secure a pedestal.'],
  secure:['secure','Place tokens together','1–3 AP','Stand with a teammate on a pedestal. Pay 1 AP for each token placed and 1 extra AP to clear any Minotaur. You can bank AP for this action.'],
  recall:['recall','Recall a token','1 AP','Recover your own single token from an unsecured pedestal, from anywhere on the board.'],
@@ -26,7 +26,7 @@ const itemCards={
  [curse]:{slot:'item-idol',type:'Cursed relic'}
 };
 const itemGuide={
- Pick:'Cross a blocked edge into an adjacent revealed tile.',
+ Pick:'Open a permanent passage into an adjacent revealed tile and cross it for 1 AP. It stays open through rotations and breaks if either endpoint collapses.',
  Torch:'Reveal any hidden tile without moving. A trap on it stays hidden until an explorer steps on it.',
  Repellent:'Drive off a Minotaur on your tile or next to you. The large one moves away and a roaming one leaves the board.',
  Medpac:'Restore 2 health to everyone on your tile, including downed explorers, up to 5 health.',
@@ -58,7 +58,7 @@ function fieldGuide(tab='actions',priority=[]){
  if(tab==='actions'){
    const preferred=new Set(priority);
    const entries=Object.entries(actionGuide).sort(([a],[b])=>Number(preferred.has(b))-Number(preferred.has(a)));
-   content=`<p class="hint">Brace a passage to open one blocked edge. Shore up to protect a group of tiles from shifts and collapse.</p><div class="guide-grid">${entries.map(([, [icon,label,cost,description]])=>`<article><span class="guide-icon" aria-hidden="true">${glyph(icon)}</span><div><h3>${label} <small>${cost}</small></h3><p>${description}</p></div></article>`).join('')}</div>`;
+   content=`<p class="hint">Bracing opens a blocked passage permanently. Shore Up is the Engineer’s ability to protect nearby tiles from rotations and collapse.</p><div class="guide-grid">${entries.map(([, [icon,label,cost,description]])=>`<article><span class="guide-icon" aria-hidden="true">${glyph(icon)}</span><div><h3>${label} <small>${cost}</small></h3><p>${description}</p></div></article>`).join('')}</div>`;
  }else if(tab==='roles'){
    content=`<div class="guide-grid">${roles.map(([role,power],id)=>`<article>${portrait(id,'var(--gold)')}<div><h3>${role}</h3><p>${power}</p><p class="hint">${roleDirections[id]}</p></div></article>`).join('')}</div>`;
  }else if(tab==='items'){

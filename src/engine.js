@@ -55,7 +55,7 @@ const modes={
   Expert:{description:'Up to three Minotaurs. They charge along a clear, revealed corridor at any distance. Otherwise they track standing explorers within 2 steps, counting across and up or down and roll for speed. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:2,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true,stars:2}
 };
 const items={
-  Pick:'Cross any revealed adjacent edge.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
+  Pick:'Open a permanent passage into an adjacent revealed tile and cross it for 1 AP. The passage stays open through rotations.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
   Medpac:'Heal everyone on your tile by 2. Revives downed players.', 'Rotate Tile':'Rotate your tile or an adjacent tile.'
 };
 const curse='Clinging Idol';
@@ -175,6 +175,12 @@ function blocked(a,b){
 function floorOpening(a,b){
   const d=adjacent[a].indexOf(b);
   return d>=0&&open(b)&&Boolean(state.links[edge(a,b)]||(state.tiles[a].mask&(1<<d)));
+}
+function openPassage(a,b){
+  const link=edge(a,b);
+  delete state.contributions[link];
+  state.links[link]=true;
+  state.tiles[b].seen=true;
 }
 function monstersAt(i){return state.monsters.filter(m=>m.pos===i);}
 
@@ -596,7 +602,7 @@ function options(b){
       const link=edge(a,b), prior=state.contributions[link];
       if(prior!==id&&(prior!==undefined||state.players.some((q,j)=>j!==id&&q.pos===a)))add(prior===undefined?'Start bracing passage':'Finish bracing passage',1,()=>{
         if(prior===undefined){state.contributions[link]=id;note(`${p.name} started bracing the passage to ${at(b)}.`);}
-        else{delete state.contributions[link];state.links[link]=true;tile.seen=true;state.stats.braced++;announce('Teamwork','Passage Braced',`Passage ${at(a)}–${at(b)} is permanently open, even after the maze rotates.`,{icon:'◆'});}
+        else{openPassage(a,b);state.stats.braced++;announce('Teamwork','Passage Braced',`Passage ${at(a)}–${at(b)} is permanently open, even after the maze rotates.`,{icon:'◆'});}
       },null,{type:'brace'});
     }
     if(p.role===6&&p.hp&&!tile.seen&&!state.sensed)add('Second sight · reveal through the wall',0,()=>{tile.seen=true;state.sensed=true;note(`${p.name} sensed ${at(b)}.`);},null,{type:'sense'});
@@ -636,7 +642,7 @@ function options(b){
   if(p.role===8&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,1,()=>{const roll=die();announce('Repellent roll',roll>=3?'Repellent Worked':'Repellent Failed',roll>=3?`${monsterName(m)} must move away.`:`${monsterName(m)} stayed put.`,{roll,rule:'Minotaur Hunter succeeds on 3–6.',icon:'♨',focusTile:m.pos});if(roll>=3)repel(m);},null,{type:'hunter',monster:m.id});
   for(const item of new Set(p.items)){
     const consume=()=>{p.items.splice(p.items.indexOf(item),1);announce('Item used',item,`${p.name} used ${item}. ${items[item]}`,{icon:itemIcon[item],card:true});};
-    if(item==='Pick'&&near&&tile.seen&&blocked(a,b))add('Use Pick',1,()=>{consume();enter(id,b);},null,{type:'pick'});
+    if(item==='Pick'&&near&&tile.seen&&blocked(a,b))add('Use Pick · open passage',1,()=>{openPassage(a,b);consume();enter(id,b);},null,{type:'pick'});
     if(item==='Torch'&&!tile.seen)add('Use Torch',1,()=>{
       tile.seen=true;consume();
     },null,{type:'torch'});

@@ -108,13 +108,17 @@ function drawHuntWarnings(){
     }
   }
 }
-function drawBoard(scene,column=scene?.column??state.column,target){
+function drawBoard(scene,column=scene?.column??state.column,target,focusClass='rotation-target'){
   $('board').innerHTML=boardHtml(scene??E.boardScene(),column);
   if(scene)$('pursuit-warning').hidden=true;
   else drawHuntWarnings();
   document.querySelectorAll('.columns span').forEach((span,i)=>span.classList.toggle('rotation-column',i===column));
   document.querySelectorAll('.rows span').forEach((span,i)=>span.classList.toggle('rotation-row',target!==undefined&&Math.floor(target/5)===i));
-  $('board').querySelector(`[data-tile="${target}"]`)?.classList.add('rotation-target');
+  const focused=$('board').querySelector(`[data-tile="${target}"]`);
+  if(focused){
+    focused.classList.add(focusClass);
+    if(focusClass==='tremor-target')focused.setAttribute('aria-label',`${focused.getAttribute('aria-label')}, tremor target`);
+  }
   $('rotation-marker').innerHTML=`<span class="marker-dot"></span> Rotating column <strong>${String.fromCharCode(65+column)}</strong>`;
 }
 const face=i=>$('board').querySelector(`[data-tile="${i}"] .face`);
@@ -143,15 +147,15 @@ function movePieces(before,after,stepDuration){
   }
   return Promise.all(jobs);
 }
-async function animateBoard(before,after,{column=before.column??state.column,focusTile,spin,monsterPath}={}){
-  drawBoard(before,column,focusTile);
-  if(reduceMotion()||!after){drawBoard(after??before,column,focusTile);return;}
+async function animateBoard(before,after,{column=before.column??state.column,focusTile,spin,monsterPath,focusClass}={}){
+  drawBoard(before,column,focusTile,focusClass);
+  if(reduceMotion()||!after){drawBoard(after??before,column,focusTile,focusClass);return;}
   const lift=`translateZ(calc(var(--depth) + ${$('board').offsetWidth*.06}px))`;
   const revealed=after.seen.map((v,i)=>v&&!before.seen[i]&&!after.collapsed?.[i]?i:-1).filter(i=>i>=0);
   if(revealed.length){
     // Flip the slab like a real tile: lift, turn over, land.
     await Promise.all(revealed.map(i=>face(i).animate([{transform:'translateZ(var(--depth)) rotateY(0)'},{transform:`${lift} rotateY(90deg)`}],{duration:280,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{})));
-    drawBoard({...after,players:before.players,monsters:before.monsters},column,focusTile);
+    drawBoard({...after,players:before.players,monsters:before.monsters},column,focusTile,focusClass);
     await Promise.all(revealed.map(i=>face(i).animate([{transform:`${lift} rotateY(-90deg)`},{transform:'translateZ(var(--depth)) rotateY(0)'}],{duration:340,easing:'ease-out'}).finished.catch(()=>{})));
   }
   const fallen=after.collapsed?.map((v,i)=>v&&!before.collapsed?.[i]?i:-1).filter(i=>i>=0)??[];
@@ -181,7 +185,7 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
       previous=next;
     }
   }else{
-    drawBoard(after,column,focusTile);
+    drawBoard(after,column,focusTile,focusClass);
     await movePieces(before,after);
   }
 }
@@ -213,6 +217,14 @@ function tileAdvice(i){
   const t=state.tiles[i];
   if(state.pendingTurn)return 'The curse demands it: turn this tile left or right before doing anything else.';
   if(t.collapsed)return 'Rubble. Nobody can enter or cross this tile again.';
+  const from=player().pos;
+  if(adjacent[from].includes(i)&&(t.seen?E.blocked(from,i):!E.floorOpening(from,i))){
+    const contributor=state.contributions[E.edge(from,i)];
+    if(contributor===state.active)return 'You’ve paid your share. A different explorer can finish this passage for 1 AP.';
+    if(contributor!==undefined)return 'Finish bracing for 1 AP to open this passage permanently.';
+    if(state.players.some((p,id)=>id!==state.active&&p.pos===from))return 'Start bracing for 1 AP while your teammate shares your tile. A different explorer can finish for 1 AP.';
+    return 'Bring a teammate onto your tile to start bracing this blocked passage.';
+  }
   if(state.openTurn&&i!==state.gate)return `Gate open at ${at(state.gate)}. Bring every player there before the labyrinth falls.`;
   if(t.seen&&t.kind==='pedestal'){
     if(t.tokens.length===2)return 'Secured by two different players. It holds through rotations and tremors.';

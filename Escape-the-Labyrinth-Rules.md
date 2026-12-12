@@ -68,7 +68,7 @@ You can **bank AP** across turns toward a forced crossing or a joint pedestal pl
 
 Open **Guide** during play for all actions, characters, and items.
 
-- **Brace a passage** opens one blocked edge permanently. Two different explorers contribute 1 AP each. The first contribution requires a teammate on your tile. The second reveals the next tile and makes the connection survive later rotations.
+- **Brace a passage** opens one blocked edge permanently. Two different explorers contribute 1 AP each. Any explorer can start. While a teammate shares your tile, select the blocked adjacent tile and pay 1 AP. A different explorer on either end of that edge can select the other tile and pay 1 AP to finish. Finishing reveals the destination and leaves a two-way opening that survives rotations. Each crossing costs 1 AP. A collapse at either end breaks the passage.
 - **Shore up** is the Engineer’s free protection. It covers the Engineer’s current tile and all surrounding tiles, including diagonals. The teal border marks the area protected from shifts and collapse until the Engineer’s next turn.
 - **Search** appears on the active explorer’s own corridor tile while they are standing. The party gets one search per corridor. The Treasure Hunter finds items on 3–6.
 
@@ -145,7 +145,7 @@ Draw an item on a successful search. The item deck doesn't refill. Using an item
 
 | Item | Effect |
 |---|---|
-| **Pick** | Cross a blocked edge into a revealed adjacent tile. |
+| **Pick** | For 1 AP, open a permanent passage through a blocked edge into a revealed adjacent tile and cross it. The passage follows the same rotation and collapse rules as a braced passage. |
 | **Torch** | Reveal any hidden tile without moving. Any trap stays hidden until someone steps onto it. |
 | **Repellent** | Drive the large Minotaur to an adjacent tile, or remove a roaming Minotaur. It must be on your tile or next to you. |
 | **Medpac** | Everyone on your tile gains 2 health, up to 5. Revives downed players. |

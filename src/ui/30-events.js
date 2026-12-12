@@ -99,8 +99,9 @@ function showItemCard(notice){
 }
 function eventDialog(){
   const notice=state.events[0];
-  if(notice.before)drawBoard(notice.before,notice.column,notice.focusTile);
-  else if(notice.scene)drawBoard(notice.scene,notice.column,notice.focusTile);
+  const tremor=notice.kind==='Collapse'||notice.kind==='Collapse dodge roll';
+  const focusClass=tremor?'tremor-target':undefined;
+  if(notice.before||notice.scene)drawBoard(notice.before??notice.scene,notice.column,notice.focusTile,focusClass);
   if(notice.kind==='Trap triggered'||notice.kind==='Trap card'){showTrapOutcome(notice);return;}
   if(notice.card){showItemCard(notice);return;}
   showDialog(`<section class="event">
@@ -132,7 +133,7 @@ function eventDialog(){
     }
     if(notice.kind==='Escape objective'||notice.kind==='Game complete')foley('gate');
     if(notice.before&&notice.scene){
-      await animateBoard(notice.before,notice.scene,notice);
+      await animateBoard(notice.before,notice.scene,{...notice,focusClass});
       if(!reduceMotion())await pause(160);
     }
   };
