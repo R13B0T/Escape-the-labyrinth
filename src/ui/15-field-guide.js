@@ -10,7 +10,7 @@ const actionGuide={
  rescue:['heal','Rescue','2 AP','Restore a downed teammate sharing your tile to 2 health. Another hit to a downed explorer ends the game.'],
  guide:['guide','Guide a teammate','1 AP','Control Freak selects a teammate on the same or an adjacent tile, then a connected destination beside them. Pay when they move.'],
  heal:['heal','Heal','1 AP','Medic restores 2 health on the same or an adjacent tile, or 1 down a straight connected corridor. Can revive a downed explorer.'],
- hack:['turn','Hack','1 AP','Hacker rotates their tile or a revealed adjacent tile by 90° or 180° clockwise.'],
+ hack:['turn','Hack','1 AP','Once per turn, Hacker rotates their tile or a revealed adjacent tile by 90° or 180° clockwise.'],
  shore:['shore','Shore up','Free','Engineer protects their tile and all surrounding tiles, including diagonals, from the maze’s rotations and collapse until their next turn. The teal border marks the area.'],
  sense:['sense','Second sight','Free','Cursed reveals one adjacent hidden tile through a wall each turn.'],
  curse:['turn','Choose a curse rotation','Free','After Cursed enters a tile, choose which way to turn it 90° before continuing.'],

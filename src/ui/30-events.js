@@ -1,3 +1,18 @@
+const autoAdvanceKey='labyrinth-auto-advance';
+let autoAdvance=false;
+try{autoAdvance=localStorage.getItem(autoAdvanceKey)==='on';}catch{}
+
+function enableEventButton(button,notice){
+  button.disabled=false;
+  button.focus({preventScroll:true});
+  if(!autoAdvance)return;
+  const stage=button.id;
+  const delay=stage==='reveal-card'?750:Math.min(5200,2200+(notice.body.length+(notice.rule?.length??0))*12);
+  setTimeout(()=>{
+    if(autoAdvance&&state.events[0]===notice&&button.isConnected&&button.id===stage&&!button.disabled)button.click();
+  },delay);
+}
+
 const trapOutcomes=[
   ['Pressure Plate','trap'],['Falling Stones','trap'],['Roaming Minotaur','minotaur-token']
 ];
@@ -26,8 +41,7 @@ function showTrapOutcome(notice){
   const land=()=>{
     highlight(landed);
     panel.querySelector('.trap-resolution').textContent=`${notice.title} · ${notice.body}`;
-    next.disabled=false;
-    next.focus({preventScroll:true});
+    enableEventButton(next,notice);
   };
   next.onclick=()=>{
     locked.forEach(button=>{button.disabled=false;});
@@ -63,9 +77,9 @@ function showItemCard(notice){
   </section>`);
   const dlg=$('dialog'),button=dlg.querySelector('.buttons button');
   dlg.oncancel=e=>e.preventDefault();
-  if(notice.revealed){button.onclick=nextEvent;return;}
+  if(notice.revealed){button.onclick=nextEvent;enableEventButton(button,notice);return;}
   button.disabled=true;
-  rollOnBoard().finally(()=>{button.disabled=false;button.focus({preventScroll:true});});
+  rollOnBoard().finally(()=>enableEventButton(button,notice));
   button.onclick=async()=>{
     button.disabled=true;
     notice.revealed=true;
@@ -80,8 +94,7 @@ function showItemCard(notice){
     button.id='event-next';
     button.textContent='Continue →';
     button.onclick=nextEvent;
-    button.disabled=false;
-    button.focus({preventScroll:true});
+    enableEventButton(button,notice);
   };
 }
 function eventDialog(){
@@ -123,10 +136,7 @@ function eventDialog(){
       if(!reduceMotion())await pause(160);
     }
   };
-  playback().finally(()=>{
-    next.disabled=false;
-    next.focus({preventScroll:true});
-  });
+  playback().finally(()=>enableEventButton(next,notice));
   next.onclick=nextEvent;
 }
 function showDialog(content){

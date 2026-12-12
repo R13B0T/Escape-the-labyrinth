@@ -33,6 +33,11 @@ function expeditionMenu(){
     ['party','Party','Health, supplies and abilities',roleDialog],
     ['book','Field guide','Actions, characters and items',()=>fieldGuide()],
     ['log','Session log','Review turns and export results',journalDialog],
+    ['move',autoAdvance?'Auto-advance events on':'Auto-advance events off','Continue after animations and a reading pause',()=>{
+      autoAdvance=!autoAdvance;
+      try{localStorage.setItem(autoAdvanceKey,autoAdvance?'on':'off');}catch{}
+      expeditionMenu();
+    }],
     ['sound',soundOn?'Sound on':'Sound off','Dice, footsteps and moving stone',()=>{
       soundOn=!soundOn;
       try{localStorage.setItem(soundKey,soundOn?'on':'off');}catch{}

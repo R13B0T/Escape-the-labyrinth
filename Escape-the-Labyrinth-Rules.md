@@ -160,7 +160,7 @@ Deck: Pick 4, Torch 4, Repellent 4, Medpac 4, Rotate Tile 5, Clinging Idol 3.
 |---|---|
 | **Control Freak** | 1 AP: guide a teammate **on your tile or next to you** one legal step. |
 | **Medic** | 1 AP: heal yourself, or a player on your tile or next to you, by 2. A player further down a straight connected corridor gets 1. Revives downed players. |
-| **Hacker** | 1 AP: turn your tile or a revealed adjacent tile 90° or 180° clockwise. |
+| **Hacker** | Once per turn for 1 AP, turn your tile or a revealed adjacent tile 90° or 180° clockwise. |
 | **Adventurer** | Dodge Minotaurs, traps and rubble on one extra face. |
 | **Engineer** | Once per turn, free: **shore up** your tile and the 8 around it. Those tiles can't rotate or collapse until the start of your next turn. |
 | **Treasure Hunter** | Searches find items on 3–6. |

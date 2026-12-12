@@ -29,7 +29,7 @@ E.defaultTuning=defaultTuning;
 const roles=[
   ['Control Freak','Guide a teammate on your tile or next to you one legal step for 1 AP.'],
   ['Medic','Heal a nearby player by 2, or along a straight connected path by 1. Costs 1 AP. Can revive a downed player.'],
-  ['Hacker','Rotate your tile or a revealed adjacent tile for 1 AP.'],
+  ['Hacker','Once per turn, rotate your tile or a revealed adjacent tile for 1 AP.'],
   ['Adventurer','Dodge traps, collapses and Minotaur hits on one extra die face.'],
   ['Engineer','Once per turn, shore up for free: your tile and the 8 around it cannot rotate or collapse until your next turn.'],
   ['Treasure Hunter','Find items on a search roll of 3–6.'],
@@ -40,7 +40,7 @@ const roles=[
 const roleDirections=[
   'Tap a teammate on your tile or next to you. Choose Guide, then tap an open tile next to them.',
   'Tap a wounded teammate’s tile. Heal works on your tile, next door, or down a straight connected corridor.',
-  'Tap your tile or a revealed adjacent tile. Choose Hack and the angle to line up a passage.',
+  'Tap your tile or a revealed adjacent tile. Choose Hack and the angle to line up a passage. You can Hack once per turn.',
   'Explore normally. Your dodge bonus is applied automatically and shown on each dodge roll.',
   'Tap your own tile and choose Shore up, usually with your last AP. The braces hold until your next turn starts.',
   'Tap your own corridor tile and choose Search. Your better odds appear on the roll card.',
@@ -263,7 +263,7 @@ function beginTurn(){
     announce('Cursed item','The Idol Takes Its Toll',`${p.name} starts with ${state.ap} AP${state.ap<normalAP?' after losing 1 AP to the Clinging Idol':'. The 1 AP minimum protects this turn'}.`,{icon:itemIcon[curse]});
     p.curseAP=0;
   }
-  p.debt=0;state.rescued=[];if(state.engineer&&state.engineer.player===state.active)state.engineer=false;state.sensed=false;state.control=null;
+  p.debt=0;state.rescued=[];if(state.engineer&&state.engineer.player===state.active)state.engineer=false;state.sensed=false;state.hacked=false;state.control=null;
   note(`${p.name} began their turn with ${state.ap} AP.`);
 }
 function search(p){
@@ -626,7 +626,7 @@ function options(b){
     if(!tile.seen||!(a===b||near))return;
     for(const k of [1,2])add(`${name} · rotate ${k*90}°`,1,()=>{consume?.();const before=boardScene();tile.mask=spin(tile.mask,k);tile.turns=((tile.turns??0)+k)%4;announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
   };
-  if(p.role===2)rotate('Hack',null,'hack');
+  if(p.role===2&&!state.hacked)rotate('Hack',()=>{state.hacked=true;},'hack');
   if(p.role===1&&(a===b||near||straight(a,b))){
     for(const {q,j} of [...crew,...(a===b?[{q:p,j:id}]:[])])if(q.hp<5)add(`Heal ${q.name}`,1,()=>{
       const was=q.hp;q.hp=Math.min(5,q.hp+(a===b||near?2:1));
