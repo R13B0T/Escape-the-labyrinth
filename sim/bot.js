@@ -99,11 +99,13 @@ function makeBot(E){
   // Pick one action for the active player, or null to end the turn.
   function choose(){
     const s=S(),id=s.active,p=s.players[id];
+    if(!E.inMaze(p))return null;
     if(s.pendingTurn){
       const t=s.pendingTurn.tile,g=goal(id);
       const score=dir=>{const keep=s.tiles[t].mask;s.tiles[t].mask=E.spin(keep,dir>0?1:3);const c=costs(p.pos,p).best[g.tile];s.tiles[t].mask=keep;return c;};
       return find(t,'curse',a=>a.dir===(score(1)<=score(-1)?1:-1));
     }
+    if(s.openTurn&&p.pos===s.gate)return find(p.pos,'escape');
     // Engineer: spend the last AP shoring up the area they stand in.
     const g=goal(id);
     const here=p.pos;

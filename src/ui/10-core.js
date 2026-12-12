@@ -46,7 +46,7 @@ function inShore(i){
 }
 function boardHtml(scene=E.boardScene(),column=state.column){
   const current=scene.players[scene.active];
-  const inPlay=!state.hold&&!state.won&&!state.lost&&!state.events.length&&!state.pendingTurn;
+  const inPlay=current!=null&&!state.hold&&!state.won&&!state.lost&&!state.events.length&&!state.pendingTurn;
   const routes=new Map(inPlay?adjacent[current].filter(tile=>tile>=0).map(tile=>[tile,E.options(tile).find(a=>['move','reveal'].includes(a.type)&&!a.disabled)?.type]):[]);
 
   return state.tiles.map((t,i)=>{
@@ -70,7 +70,7 @@ function boardHtml(scene=E.boardScene(),column=state.column){
     const occupants=[...ids.map(id=>state.players[id].name),...here.map(E.monsterName)];
     const kindLabel={floor:'corridor',hidden:'unexplored',collapsed:'collapsed rubble'}[type]??type;
     const label=`${at(i)}, ${kindLabel}${type==='pedestal'?`, ${tokens.length} of 2 tokens placed, ${tokens.length===2?'secured':'unsecured'}`:''}${occupants.length?', '+occupants.join(', '):''}`;
-    const cls=['tile',type,i===selected&&'selected',i===current&&'current',adjacent[current].includes(i)&&'neighbor',tokens.length===2&&'secured',
+    const cls=['tile',type,i===selected&&'selected',i===current&&'current',adjacent[current]?.includes(i)&&'neighbor',tokens.length===2&&'secured',
       scene.open&&'open',routes.get(i)&&'route-'+routes.get(i),i%5===column&&'in-column',inShore(i)&&type!=='collapsed'&&'shored'].filter(Boolean).join(' ');
     return `<button data-tile="${i}" class="${cls}" aria-pressed="${i===selected}" aria-label="${escapeHtml(label)}"><span class="side s"></span><span class="side n"></span><span class="side e"></span><span class="side w"></span><span class="face"><span class="tile-surface" style="--orientation:${turns*90}deg">${path}${icon}</span>${braces}<span class="tokens">${marks}</span>${searched}</span><span class="pawn-wrap ${occupants.length>2?'crowded':''}">${pieces}${monsters}</span></button>`;
   }).join('');
@@ -135,11 +135,11 @@ function movePieces(before,after,stepDuration){
   const jobs=[];
   for(const piece of board.querySelectorAll('[data-piece]')){
     const a=from.get(piece.dataset.piece),b=to.get(piece.dataset.piece);
-    if(a===undefined||a===b)continue;
+    if(a==null||a===b)continue;
     const x=(a%5-b%5)*cell,y=(Math.floor(a/5)-Math.floor(b/5))*cell;
     piece.classList.add('traveling');
     foley('step');
-    const duration=stepDuration??(piece.dataset.piece.startsWith('m')?900:650);
+    const duration=eventDuration(stepDuration??(piece.dataset.piece.startsWith('m')?900:650));
     jobs.push(piece.animate([
       {transform:`translate3d(${x}px,${y}px,0)`},
       {transform:`translate3d(${x/2}px,${y/2}px,${cell*.35}px)`,offset:.5},
@@ -154,16 +154,16 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
   const revealed=after.seen.map((v,i)=>v&&!before.seen[i]&&!after.collapsed?.[i]?i:-1).filter(i=>i>=0);
   if(revealed.length){
     // Flip the slab like a real tile: lift, turn over, land.
-    await Promise.all(revealed.map(i=>face(i).animate([{transform:'translateZ(var(--depth)) rotateY(0)'},{transform:`${lift} rotateY(90deg)`}],{duration:280,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{})));
+    await Promise.all(revealed.map(i=>face(i).animate([{transform:'translateZ(var(--depth)) rotateY(0)'},{transform:`${lift} rotateY(90deg)`}],{duration:eventDuration(280),easing:'ease-in',fill:'forwards'}).finished.catch(()=>{})));
     drawBoard({...after,players:before.players,monsters:before.monsters},column,focusTile,focusClass);
-    await Promise.all(revealed.map(i=>face(i).animate([{transform:`${lift} rotateY(-90deg)`},{transform:'translateZ(var(--depth)) rotateY(0)'}],{duration:340,easing:'ease-out'}).finished.catch(()=>{})));
+    await Promise.all(revealed.map(i=>face(i).animate([{transform:`${lift} rotateY(-90deg)`},{transform:'translateZ(var(--depth)) rotateY(0)'}],{duration:eventDuration(340),easing:'ease-out'}).finished.catch(()=>{})));
   }
   const fallen=after.collapsed?.map((v,i)=>v&&!before.collapsed?.[i]?i:-1).filter(i=>i>=0)??[];
   if(fallen.length){
     foley('stone');
     await Promise.all(fallen.map(i=>{
       const tile=$('board').querySelector(`[data-tile="${i}"]`);
-      return tile.animate([{transform:'translateZ(0)',opacity:1},{transform:'translateZ(4px) rotateZ(2deg)',offset:.2},{transform:'translateZ(-3px) rotateZ(-2deg)',offset:.35},{transform:'translateZ(-90px) rotateX(8deg)',opacity:0}],{duration:900,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
+      return tile.animate([{transform:'translateZ(0)',opacity:1},{transform:'translateZ(4px) rotateZ(2deg)',offset:.2},{transform:'translateZ(-3px) rotateZ(-2deg)',offset:.35},{transform:'translateZ(-90px) rotateX(8deg)',opacity:0}],{duration:eventDuration(900),easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
     }));
   }
   if(spin){
@@ -174,7 +174,7 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
     if(surface)await surface.animate([{transform:angle(0)},
       {transform:`scale(1.13) ${angle(.15)}`,offset:.2},{transform:`scale(1.13) ${angle(.85)}`,offset:.8},
       {transform:angle(1)}],
-      {duration:Math.min(1700,650+Math.abs(spin.degrees)*1.4),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
+      {duration:eventDuration(Math.min(1700,650+Math.abs(spin.degrees)*1.4)),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
   }
   if(monsterPath?.tiles.length>1){
     let previous=before;
@@ -201,7 +201,9 @@ function tokenDots(id){
   const n=E.available(id);
   return `<span class="reserve-tokens" style="--player:${color(id)}" aria-label="${n} of 2 personal tokens available">${[0,1].map(j=>`<i class="${j<n?'':'spent'}"></i>`).join('')}</span>`;
 }
-function hearts(q){return `<span class="hearts" aria-label="${q.hp} of 5 health">${'♥'.repeat(q.hp)}<span class="empty">${'♥'.repeat(5-q.hp)}</span></span>`;}
+function hearts(q){
+  if(!E.inMaze(q))return `<strong>${q.escaped?'Escaped':'Lost'}</strong>`;
+  return `<span class="hearts" aria-label="${q.hp} of 5 health">${'♥'.repeat(q.hp)}<span class="empty">${'♥'.repeat(5-q.hp)}</span></span>`;}
 function roleDialog(){
   showDialog(`<h2>The party</h2><div class="role-guide">${state.players.map((p,i)=>`<section>${portrait(p.role,color(i))}<div><strong>${escapeHtml(p.name)} · ${roles[p.role][0]}</strong> ${hearts(p)}<p>${roles[p.role][1]}</p><p>${roleDirections[p.role]}</p><p>${tokenDots(i)} <strong>${E.available(i)} personal tokens left</strong></p><p class="item-count"><strong>${itemCount(p)}</strong>${p.items.length?' · '+inventory(p):''}</p></div></section>`).join('')}</div>
     <div class="buttons"><button class="gold" id="close-guide" autofocus>Back to board</button></div>`);
@@ -222,10 +224,11 @@ function tileAdvice(i){
     const contributor=state.contributions[E.edge(from,i)];
     if(contributor===state.active)return 'You’ve paid your share. A different explorer can finish this passage for 1 AP.';
     if(contributor!==undefined)return 'Finish bracing for 1 AP to open this passage permanently.';
-    if(state.players.some((p,id)=>id!==state.active&&p.pos===from))return 'Start bracing for 1 AP while your teammate shares your tile. A different explorer can finish for 1 AP.';
+    if(state.players.some((p,id)=>id!==state.active&&E.inMaze(p)&&p.pos===from))return 'Start bracing for 1 AP while your teammate shares your tile. A different explorer can finish for 1 AP.';
     return 'Bring a teammate onto your tile to start bracing this blocked passage.';
   }
-  if(state.openTurn&&i!==state.gate)return `Gate open at ${at(state.gate)}. Bring every player there before the labyrinth falls.`;
+  if(state.openTurn&&i===state.gate)return 'Stand on the open gate and spend 1 AP to leave.';
+  if(state.openTurn&&i!==state.gate)return `Gate open at ${at(state.gate)}. Save 1 AP to leave once you reach it.`;
   if(t.seen&&t.kind==='pedestal'){
     if(t.tokens.length===2)return 'Secured by two different players. It holds through rotations and tremors.';
     if(player().pos!==i)return `${t.tokens.length}/2 tokens placed. Each player can add one of their own tokens here.`;
@@ -241,10 +244,10 @@ function tileAdvice(i){
 function resultHtml(){
   const n=state.players.length;
   if(state.won){
-    const s=state.stars;
-    return `<div class="result"><img class="result-art victory-art" src="${art('victory')}" alt=""><div class="eyebrow">Escaped</div><h2>${s===3?'Flawless escape!':'Everyone escaped!'}</h2>
+    const s=state.stars,count=state.escapedCount;
+    return `<div class="result"><img class="result-art victory-art" src="${art('victory')}" alt=""><div class="eyebrow">Escaped</div><h2>${s===3?'Everyone escaped!':count===1?'One explorer escaped':'Survivors escaped!'}</h2>
       <div class="stars" aria-label="${s} of 3 stars">${'★'.repeat(s)}<span class="off">${'★'.repeat(3-s)}</span></div>
-      <dl><dt>Round</dt><dd>${round()} of ${E.mode().rounds}</dd><dt>★</dt><dd>Escaped</dd><dt>★★</dt><dd>Everyone standing at the end</dd><dt>★★★</dt><dd>At least ${E.mode().stars} rounds to spare</dd></dl>
+      <dl><dt>Round</dt><dd>${round()} of ${E.mode().rounds}</dd><dt>Escaped</dt><dd>${count} of ${n} explorers</dd><dt>Left behind or lost</dt><dd>${n-count} of ${n}</dd></dl>
       <button class="brass" id="again-result">Play again</button></div>`;
   }
   const L=state.lost;
@@ -263,7 +266,7 @@ function render(){
   const p=player(),active=state.active,t=state.tiles[selected],m=E.mode(),r=round();
   drawBoard();
   const huntClock=$('hunt-clock');
-  const remaining=state.players.length-state.active;
+  const remaining=1+state.players.slice(state.active+1).filter(E.inMaze).length;
   huntClock.hidden=!m.roundHunt||state.won||Boolean(state.lost);
   huntClock.textContent=remaining===1?'Hunt after this turn':`Hunt in ${remaining} turns`;
   huntClock.classList.toggle('due',remaining===1);
@@ -272,15 +275,15 @@ function render(){
   $('round').textContent=`Round ${r} of ${m.rounds}`;
   $('round').classList.toggle('warn',r>=m.rounds-1&&!state.won&&!state.lost);
   const totalAP=p.hp?4+Number(p.role===7):1;
-  $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Next explorer':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
-  $('active').innerHTML=`${portrait(p.role,color(active))}<div><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]}${p.hp?'':' · <strong style="color:var(--red)">Downed</strong>'} · ${at(p.pos)}</p><p>${hearts(p)} ${tokenDots(active)} <span class="token-count">${E.available(active)} tokens</span> <span class="item-count" title="${escapeHtml(inventory(p)||'Empty inventory')}">${itemCount(p)}</span></p><p class="role-help">${p.hp?roleDirections[p.role]:`1 AP per turn. A teammate on your tile can rescue you. One more hit and the team loses.`}</p></div><button class="quiet" id="roles-help">Ability</button>`;
+  $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Next explorer':!E.inMaze(p)?'Turn ended':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
+  $('active').innerHTML=`${portrait(p.role,color(active))}<div><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]}${!E.inMaze(p)?'':p.hp?'':' · <strong style="color:var(--red)">Downed</strong>'} · ${at(p.pos)}</p><p>${hearts(p)} ${tokenDots(active)} <span class="token-count">${E.available(active)} tokens</span> <span class="item-count" title="${escapeHtml(inventory(p)||'Empty inventory')}">${itemCount(p)}</span></p><p class="role-help">${p.hp?roleDirections[p.role]:`1 AP per turn. A teammate on your tile can rescue you. One more hit and this explorer is lost.`}</p></div><button class="quiet" id="roles-help">Ability</button>`;
   $('roles-help').onclick=abilityDialog;
   $('party').innerHTML=state.players.map((q,i)=>`<div class="member ${i===active?'is-active':''}" title="${escapeHtml(roles[q.role][1])}">${portrait(q.role,color(i))}<div><strong>${escapeHtml(q.name)}${i===active&&!state.won&&!state.lost?' · Active':''}</strong><small>${roles[q.role][0]} · ${at(q.pos)} ${tokenDots(i)} · ${itemCount(q)}</small>${q.curseAP?'<small class="curse-status">Clinging Idol · −1 AP next turn</small>':''}${q.items.length?`<small>${inventory(q)}</small>`:''}</div>${hearts(q)}</div>`).join('');
   actions=E.options(selected);
   const desc={floor:'Corridor',hidden:'Unexplored tile',collapsed:'Rubble',trap:'Sprung trap',pedestal:'Pedestal',gate:'Gate'}[E.tileType(selected)];
   const actionButtons=actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}><span class="action-symbol" aria-hidden="true">${glyph(actionIcons[a.type]??'mark')}</span><span class="action-name">${escapeHtml(a.type==='secure'?a.label.replace('Secure with','Place tokens with'):a.label)}</span><small>${a.price||'Free'}</small></button>`).join('');
   const info=state.control!==null?`Tap a connected tile next to ${escapeHtml(state.players[state.control].name)}.`:searchStatus(t)||tileAdvice(selected);
-  $('actions').innerHTML=state.won||state.lost?`<div class="finished-action"><strong>${state.won?'Party escaped':'Expedition ended'}</strong><button class="outline" id="see-result">See result</button></div>`
+  $('actions').innerHTML=state.won||state.lost?`<div class="finished-action"><strong>${state.won?`${state.escapedCount}/${state.players.length} escaped`:'Expedition ended'}</strong><button class="outline" id="see-result">See result</button></div>`
     :`<div class="action-heading"><p class="selected-help"><strong>${at(selected)} · ${desc}</strong><span>${info}</span></p><button class="icon-btn" id="action-help" aria-label="Explain actions">${glyph('book')}</button></div>
       <div class="action-list">${actionButtons||'<p class="hint">Choose another tile.</p>'}</div>
       ${actions.length>2?`<button class="quiet more-actions" id="more-actions">All ${actions.length} actions →</button>`:''}`;
@@ -302,7 +305,7 @@ function render(){
   const found=state.tiles.filter(t=>t.seen&&t.kind==='pedestal'&&!t.collapsed).length;
   const doom=Array.from({length:m.rounds},(_,i)=>{const k=i+1;return `<span class="${k<r?'past':k===r?'now':''} ${k>=m.collapseFrom?'quake':''} ${k===m.rounds?'end':''}" title="Round ${k}${k>=m.collapseFrom?' · tremor at the end':''}${k===m.rounds?' · the labyrinth falls':''}">${k===m.rounds?'☠':k}</span>`;}).join('');
   $('progress').innerHTML=`<div class="progress-line">${Array.from({length:n},(_,i)=>`<span class="pip ${i<secured?'done':''}"></span>`).join('')}<strong>${secured}/${n} pedestals secured</strong></div>
-    <p>${state.openTurn?`<strong style="color:var(--green)">Gate open</strong> at ${at(state.gate)}. Everyone to the gate!`:`Gate sealed at ${at(state.gate)}`} · ${found} pedestals found · ${left-n} spare left</p>
+    <p>${state.openTurn?`<strong style="color:var(--green)">Gate open</strong> at ${at(state.gate)}. ${E.escapeCount()}/${n} escaped`:`Gate sealed at ${at(state.gate)}`} · ${found} pedestals found · ${left-n} spare left</p>
     <div class="doom" style="--n:${m.rounds}">${doom}</div>
     <p class="doom-legend">Red underline: a tremor collapses a tile at the end of that round${m.collapsesOpen?` (${m.collapsesOpen} once the gate opens)`:''}. ☠ The labyrinth falls.</p>`;
   $('log').innerHTML=state.log.slice(-6).reverse().map(r=>`<p><strong>Turn ${r.turn}</strong> · ${escapeHtml(r.message)}</p>`).join('');
@@ -319,7 +322,8 @@ function update(){
 }
 function afterEvents(){
   drawBoard();
-  if(state.hold&&!state.lost)handoff();
+  if(state.hold&&!state.lost&&!state.won)handoff();
+  else if(!state.won&&!state.lost&&!E.inMaze(player()))endTurn();
   else{$('dialog').close();render();if(state.won||state.lost)showResult();}
 }
 function endTurn(){

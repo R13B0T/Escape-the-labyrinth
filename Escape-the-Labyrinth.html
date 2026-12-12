@@ -810,9 +810,9 @@ const roleDirections=[
 ];
 // rounds: the labyrinth falls at the end of this round. collapseFrom: first round whose end collapses a tile.
 const modes={
-  Intro:{description:'One Minotaur that hunts within 1 tile, and hidden traps. The maze starts collapsing after round 6 and falls after round 13.',cap:1,rounds:13,collapseFrom:6,collapses:1,huntRange:1,trapsHidden:true,stars:6},
-  Standard:{description:'Up to two Minotaurs. They track explorers within 3 tiles and roll for speed within 2. Traps are hidden. The maze starts collapsing after round 3 and falls after round 10.',cap:2,rounds:10,collapseFrom:3,collapses:1,huntRange:3,roundHunt:true,pursuit:[1,1,1,2,2,3],trapsHidden:true,stars:4},
-  Expert:{description:'Up to three Minotaurs. They charge along a clear, revealed corridor at any distance. Otherwise they track standing explorers within 2 steps, counting across and up or down and roll for speed. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:2,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true,stars:2}
+  Intro:{description:'One Minotaur that hunts within 1 tile, and hidden traps. The maze starts collapsing after round 6 and falls after round 13.',cap:1,rounds:13,collapseFrom:6,collapses:1,huntRange:1,trapsHidden:true},
+  Standard:{description:'Up to two Minotaurs. They track explorers within 3 tiles and roll for speed within 2. Traps are hidden. The maze starts collapsing after round 3 and falls after round 10.',cap:2,rounds:10,collapseFrom:3,collapses:1,huntRange:3,roundHunt:true,pursuit:[1,1,1,2,2,3],trapsHidden:true},
+  Expert:{description:'Up to three Minotaurs. They charge along a clear, revealed corridor at any distance. Otherwise they track standing explorers within 2 steps, counting across and up or down and roll for speed. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:2,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true}
 };
 const items={
   Pick:'Open a permanent passage into an adjacent revealed tile and cross it for 1 AP. The passage stays open through rotations.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
@@ -896,6 +896,12 @@ function start(modeName,party,teach=false){
   return state;
 }
 function migrate(){
+  if(state.won&&state.escapedCount==null){
+    state.players.forEach(p=>{p.escaped=true;});
+    state.escapedCount=state.players.length;
+    state.stars=3;
+    state.clean=true;
+  }
   if(!state)return;
   state.events??=[];
   state.tiles.forEach(t=>{t.trap??=t.kind==='trap';if(t.kind==='trap'){t.kind='floor';t.trapKnown=true;}t.trapKnown??=false;t.searched??=false;t.collapsed??=false;});
@@ -903,6 +909,7 @@ function migrate(){
   state.stats={collapsed:0,trapsSprung:0,searches:0,items:0,hits:0,...state.stats};
 }
 
+const inMaze=p=>!p.lost&&!p.escaped;
 function player(){return state.players[state.active];}
 function round(){return Math.ceil(state.turn/state.players.length);}
 function note(message){state.log.push({turn:state.turn,message});}
@@ -913,7 +920,7 @@ function boardScene(){
     masks:state.tiles.map(t=>t.mask),turns:state.tiles.map(t=>t.turns??0),seen:state.tiles.map(t=>t.seen),
     collapsed:state.tiles.map(t=>t.collapsed),trapKnown:state.tiles.map(t=>t.trapKnown),searched:state.tiles.map(t=>t.searched),
     tokens:state.tiles.map(t=>[...t.tokens]),links:{...state.links},
-    players:state.players.map(p=>p.pos),monsters:state.monsters.map(m=>({...m}))
+    players:state.players.map(p=>inMaze(p)?p.pos:null),monsters:state.monsters.map(m=>({...m}))
   };
 }
 function announce(kind,title,body,details={}){
@@ -947,13 +954,15 @@ function monstersAt(i){return state.monsters.filter(m=>m.pos===i);}
 // ---------- Damage and loss ----------
 function lose(reason,title='The Labyrinth Wins'){
   if(state.won||state.lost)return;
-  state.lost={reason,turn:state.turn,round:round(),secured:secureCount(),atGate:state.players.filter(p=>p.pos===state.gate).length};
+  state.lost={reason,turn:state.turn,round:round(),secured:secureCount(),atGate:state.players.filter(p=>inMaze(p)&&p.pos===state.gate).length};
   announce('Game over',title,reason,{image:'minotaur-token'});
 }
 function hit(id,amount,kind,source='Minotaur'){
   // kind: 'minotaur' | 'trap' | 'collapse'
-  if(state.lost)return;
-  const p=state.players[id],roll=die();
+  if(state.lost||state.won)return;
+  const p=state.players[id];
+  if(!inMaze(p))return;
+  const roll=die();
   const base=kind==='trap'?amount+1:kind==='collapse'?3:1;
   const avoid=base+(p.role===3?1:0);
   const dodged=roll<=avoid,before=p.hp;
@@ -963,9 +972,15 @@ function hit(id,amount,kind,source='Minotaur'){
     ?`${p.name} lost ${before-p.hp} health (${p.hp}/5 remaining).`
     :fatal?`${p.name} was already downed and is lost in the labyrinth.`:`${p.name} is already downed.`;
   announce(kind==='trap'?'Trap dodge roll':kind==='collapse'?'Collapse dodge roll':'Minotaur attack',dodged?'Dodged':`${source} hit!`,outcome,{
-    roll,rule:`Dodge on ${dodgeText(avoid)}${p.role===3?' with Adventurer’s bonus':''}. Otherwise take ${amount} damage.${!before&&tune().downedHitLoses?' A downed player who is hit is lost, and the team loses.':''}`,icon:dodged?'↗':'✦',focusTile:p.pos
+    roll,rule:`Dodge on ${dodgeText(avoid)}${p.role===3?' with Adventurer’s bonus':''}. Otherwise take ${amount} damage.${!before&&tune().downedHitLoses?' A downed explorer who is hit is lost.':''}`,icon:dodged?'↗':'✦',focusTile:p.pos
   });
-  if(fatal){lose(`${p.name} was hit while downed and the labyrinth claimed them. Nobody escapes unless everyone escapes.`);return;}
+  if(fatal){
+    p.lost=true;
+    if(state.engineer?.player===id)state.engineer=false;
+    announce('Health','Explorer lost',`${p.name} was lost at ${at(p.pos)}. The remaining explorers can still escape.`,{icon:'☠',focusTile:p.pos});
+    finishCheck();
+    return;
+  }
   if(before&&!p.hp){
     state.stats.downed++;
     announce('Health','Player downed',`${p.name} gets 1 AP on each turn. A teammate on the same tile can spend ${tune().rescueCost} AP to rescue them. One more hit and they are lost.`,{icon:'♥'});
@@ -985,7 +1000,7 @@ function trap(id){
   }
   // Roll a column and row, rerolling until the tile is clear of players and still standing.
   let spawn,tries=0;
-  do{spawn=(die5().at(-1)-1)+5*(die5().at(-1)-1);tries++;}while(tries<50&&(!open(spawn)||state.players.some(q=>q.pos===spawn)));
+  do{spawn=(die5().at(-1)-1)+5*(die5().at(-1)-1);tries++;}while(tries<50&&(!open(spawn)||state.players.some(q=>inMaze(q)&&q.pos===spawn)));
   const m={id:state.nextMonster++,pos:spawn};
   state.monsters.push(m);
   announce('Trap triggered','Roaming Minotaur',`${p.name} triggered a trap at ${at(p.pos)}. A roaming Minotaur appeared at ${at(spawn)}.`,{image:'minotaur-token',focusTile:p.pos});
@@ -1010,7 +1025,7 @@ function enter(id,i){
     trap(id);
   }
   for(const m of waiting)hit(id,1,'minotaur',monsterName(m));
-  if(p.role===6&&!state.lost&&t.mask!==15&&t.mask!==0)state.pendingTurn={tile:i,player:id};
+  if(p.role===6&&inMaze(p)&&!state.lost&&t.mask!==15&&t.mask!==0)state.pendingTurn={tile:i,player:id};
 }
 function cursedTurn(dir){
   const {tile,player:id}=state.pendingTurn;
@@ -1022,6 +1037,7 @@ function cursedTurn(dir){
 function beginTurn(){
   const p=player();
   if(!p.started&&state.tiles[p.pos].trap)enter(state.active,p.pos);
+  if(!inMaze(p)){state.ap=0;return;}
   p.started=true;
   const normalAP=p.hp?4+Number(p.role===7)-p.debt:1;
   state.ap=Math.max(1,normalAP-(p.curseAP||0));
@@ -1059,7 +1075,7 @@ function pedestalsLeft(){return state.tiles.filter(t=>t.kind==='pedestal'&&(t.to
 // Push Minotaurs off a tile to the safest open neighbour: no players, no Minotaur, ideally not a pedestal.
 function disperse(i,targets=monstersAt(i)){
   const neighbors=adjacent[i].filter(j=>j>=0&&open(j));
-  const score=j=>(state.players.some(p=>p.pos===j)?100:0)+(monstersAt(j).length?10:0)+(state.tiles[j].kind==='pedestal'?1:0);
+  const score=j=>(state.players.some(p=>inMaze(p)&&p.pos===j)?100:0)+(monstersAt(j).length?10:0)+(state.tiles[j].kind==='pedestal'?1:0);
   const safe=[...neighbors].sort((x,y)=>score(x)-score(y))[0];
   if(safe===undefined)return false;
   targets.forEach(m=>{m.pos=safe;monsterArrives(m,safe);});
@@ -1083,7 +1099,7 @@ function place(i,ids){
     announce('Pedestal','Pedestal Secured',`${owners} each locked one token at ${at(i)}. This counts as one secured pedestal. ${secureCount()} of ${state.players.length} secured.`,{image:'pedestal'});
     if(secureCount()===state.players.length&&!state.openTurn){
       state.openTurn=state.turn;
-      announce('Escape objective','The Gate Is Open',`Everyone must reach ${at(state.gate)}.${tune().enrage?' The large Minotaur is enraged and now moves twice after every turn.':''} The gate stays open.`,{image:'gate'});
+      announce('Escape objective','The Gate Is Open',`Reach ${at(state.gate)} and spend 1 AP per explorer to leave.${tune().enrage?' The large Minotaur is enraged and now moves twice after every turn.':''} The gate stays open.`,{image:'gate'});
     }
   }
 }
@@ -1111,19 +1127,25 @@ function recall(id,i){
   state.tiles[i].tokens=[];
   note(`${state.players[id].name} recalled their loose token from ${at(i)}.`);
 }
+function escapeCount(){return state.players.filter(p=>p.escaped).length;}
 function stars(){
-  const m=mode(),left=m.rounds-round();
-  let n=1;
-  if(state.players.every(p=>p.hp>0))n++;
-  if(left>=m.stars)n++;
-  return n;
+  const count=escapeCount(),total=state.players.length;
+  if(!count)return 0;
+  if(count===total)return 3;
+  return count>1&&count===total-1?2:1;
 }
-function finishCheck(){
-  if(!state.openTurn||state.won||state.lost||!state.players.every(p=>p.pos===state.gate))return;
+function finishCheck(deadline=false){
+  if(state.won||state.lost||(!deadline&&state.players.some(inMaze)))return;
+  const count=escapeCount(),total=state.players.length;
+  if(!count){
+    lose(deadline?`The labyrinth fell at the end of round ${round()}. Nobody made it out.`:'The labyrinth claimed every explorer.',deadline?'The Labyrinth Falls':undefined);
+    return;
+  }
   state.won=true;
+  state.escapedCount=count;
   state.stars=stars();
   state.clean=state.stars===3;
-  announce('Game complete',state.stars===3?'Flawless Escape!':'Everyone Escaped!',`The team reached the gate in round ${round()} of ${mode().rounds} for ${state.stars} of 3 stars.`,{image:'gate'});
+  announce('Game complete',state.clean?'Everyone Escaped!':'Survivors Escaped!',`${count} of ${total} explorers escaped in round ${round()} of ${mode().rounds} for ${state.stars} of 3 stars.`,{image:'gate'});
 }
 
 // ---------- End of turn ----------
@@ -1170,7 +1192,7 @@ function chargeTargets(monster){
       if(!open(to)||!state.tiles[to].seen||blocked(from,to))break;
       path.push(to);
       from=to;
-      const occupants=state.players.filter(explorer=>explorer.pos===to);
+      const occupants=state.players.filter(explorer=>inMaze(explorer)&&explorer.pos===to);
       if(!occupants.length)continue;
       const standing=occupants.filter(explorer=>explorer.hp>0);
       if(standing.length&&path.length<=nearest){
@@ -1193,7 +1215,7 @@ function pursuitTargets(monster){
   const tied=[];
   for(const explorer of state.players){
     const distance=dist(monster.pos,explorer.pos);
-    if(explorer.hp<=0||distance===0||distance>nearest)continue;
+    if(!inMaze(explorer)||explorer.hp<=0||distance===0||distance>nearest)continue;
     if(distance<nearest){
       nearest=distance;
       tied.length=0;
@@ -1214,7 +1236,7 @@ function pursuitPath(from,target,pace){
     const next=huntStep(from,target);
     if(next<0)break;
     path.push(next);
-    if(state.players.some(explorer=>explorer.pos===next))break;
+    if(state.players.some(explorer=>inMaze(explorer)&&explorer.pos===next))break;
     from=next;
   }
   return path;
@@ -1249,7 +1271,7 @@ function moveMonster(m,step){
     icon=move.edge>=0?move.arrow:'•';
     modeLabel='Movement roll';
     const explorer=player();
-    const introHunt=move.edge<0&&!mode().pursuit&&tune().hunt&&explorer.hp>0&&dist(from,explorer.pos)===1;
+    const introHunt=move.edge<0&&!mode().pursuit&&tune().hunt&&inMaze(explorer)&&explorer.hp>0&&dist(from,explorer.pos)===1;
     const to=introHunt?huntStep(from,explorer.pos):move.edge>=0?adjacent[from][move.edge]:-1;
     path=to>=0&&open(to)?[to]:[];
     body=path.length?`${name} ${introHunt?'tracked '+explorer.name:'moved '+move.direction.toLowerCase()} from ${at(from)} to ${at(to)}.`
@@ -1265,13 +1287,13 @@ function moveMonster(m,step){
 function collapseRound(){
   const m=mode();
   const n=state.openTurn&&m.collapsesOpen?m.collapsesOpen:m.collapses;
-  for(let k=0;k<n&&!state.lost;k++){
+  for(let k=0;k<n&&!state.lost&&!state.won;k++){
     const before=boardScene();
     const colRolls=die5(),rowRolls=die5();
     const tile=(colRolls.at(-1)-1)+5*(rowRolls.at(-1)-1),t=state.tiles[tile];
     const dice=[...colRolls.map((value,j)=>({value,label:j===colRolls.length-1?'Column':'Column · reroll'})),...rowRolls.map((value,j)=>({value,label:j===rowRolls.length-1?'Row':'Row · reroll'}))];
     const rule='Tremor: roll the column and row (reroll 6). The gate, its neighbours, secured pedestals and occupied tiles hold. Anyone on a tile that holds rolls to dodge falling rubble.';
-    const occupied=state.players.map((p,id)=>p.pos===tile?id:-1).filter(id=>id>=0);
+    const occupied=state.players.map((p,id)=>inMaze(p)&&p.pos===tile?id:-1).filter(id=>id>=0);
     let body;
     if(t.collapsed)body=`${at(tile)} is already rubble. The tremor passes.`;
     else if(tile===state.gate||adjacent[state.gate].includes(tile))body=`${at(tile)} shakes, but the stonework around the gate holds.`;
@@ -1292,29 +1314,33 @@ function collapseRound(){
     announce('Collapse',`Tremor at ${at(tile)}`,body,{icon:'☗',before,focusTile:tile,dice,rule});
     if(occupied.length&&!t.collapsed&&!(tile===state.gate||adjacent[state.gate].includes(tile)||t.tokens.length===2))occupied.forEach(id=>hit(id,1,'collapse','Falling rubble'));
   }
-  if(!state.lost&&pedestalsLeft()<state.players.length)lose(`Too many pedestals have collapsed. The gate can never open.`,'The Way Is Sealed');
+  if(!state.lost&&!state.won&&pedestalsLeft()<state.players.length)lose(`Too many pedestals have collapsed. The gate can never open.`,'The Way Is Sealed');
 }
-function minotaurPhaseDue(){return !mode().roundHunt||state.active===state.players.length-1;}
+function minotaurPhaseDue(){return !mode().roundHunt||!state.players.slice(state.active+1).some(inMaze);}
 function endTurn(){
   if(state.hold||state.won||state.lost||state.events.length||state.introStep!=null||state.pendingTurn)return false;
+  const endOfRound=!state.players.slice(state.active+1).some(inMaze);
   rotateColumn();
   for(const m of minotaurPhaseDue()?[...state.monsters]:[]){
     const moves=m.id===0&&state.openTurn&&tune().enrage?2:1;
-    for(let s=1;s<=moves&&!state.lost&&state.monsters.includes(m);s++)moveMonster(m,moves>1?s:0);
-    if(state.lost)break;
+    for(let s=1;s<=moves&&!state.lost&&!state.won&&state.monsters.includes(m);s++)moveMonster(m,moves>1?s:0);
+    if(state.lost||state.won)break;
   }
-  const endOfRound=state.active===state.players.length-1;
   const r=round();
-  if(endOfRound&&!state.lost){
+  if(endOfRound&&!state.lost&&!state.won){
     const m=mode();
     if(tune().collapse&&r>=m.collapseFrom)collapseRound();
-    if(!state.lost&&tune().roundLimit&&r>=m.rounds)lose(`Round ${m.rounds} ended and the labyrinth fell in on itself. ${secureCount()} of ${state.players.length} pedestals were secured and ${state.players.filter(p=>p.pos===state.gate).length} of ${state.players.length} players reached the gate.`,'The Labyrinth Falls');
-    else if(!state.lost&&tune().roundLimit&&r===m.rounds-1)announce('Warning','Final Round',`The labyrinth falls at the end of the next round. Get everyone to the gate.`,{icon:'⌛'});
+    if(!state.lost&&!state.won&&tune().roundLimit&&r>=m.rounds)finishCheck(true);
+    else if(!state.lost&&!state.won&&tune().roundLimit&&r===m.rounds-1)announce('Warning','Final Round',`The labyrinth falls at the end of the next round. Reach the gate and spend 1 AP to leave.`,{icon:'⌛'});
   }
   state.column=(state.column+1)%5;
   state.control=null;state.pendingTurn=null;
-  if(state.lost)return true;
-  state.active=(state.active+1)%state.players.length;state.turn++;state.hold=true;
+  if(state.lost||state.won)return true;
+  do{
+    state.active=(state.active+1)%state.players.length;
+    state.turn++;
+  }while(!inMaze(player()));
+  state.hold=true;
   return true;
 }
 
@@ -1322,7 +1348,7 @@ function endTurn(){
 // options(selected) lists what the active player can do on a tile. Each action carries a type for the bots.
 function options(b){
   const actions=[];
-  if(state.won||state.lost||state.hold)return actions;
+  if(state.won||state.lost||state.hold||!inMaze(player()))return actions;
   const id=state.active,p=player(),a=p.pos,tile=state.tiles[b];
   const add=(label,cost,run,project,meta={})=>{
     const banked=project?Math.min(cost,p.projects[project]||0):0;
@@ -1346,7 +1372,7 @@ function options(b){
   }
   if(tile.collapsed)return actions;
   const near=adjacent[a].includes(b);
-  const crew=state.players.map((q,j)=>({q,j})).filter(({q,j})=>q.pos===b&&id!==j);
+  const crew=state.players.map((q,j)=>({q,j})).filter(({q,j})=>inMaze(q)&&q.pos===b&&id!==j);
   if(state.control!==null){
     const q=state.players[state.control];
     if(adjacent[q.pos].includes(b)&&tile.seen&&!blocked(q.pos,b))add(`Guide ${q.name} here`,1,()=>{const j=state.control;state.control=null;enter(j,b);},null,{type:'guide-to'});
@@ -1360,7 +1386,7 @@ function options(b){
     if((tile.seen&&blocked(a,b))||(!tile.seen&&!floorOpening(a,b))){
       add('Force a crossing',breachCost,()=>{state.stats.breaches++;enter(id,b);},`cross-${a}-${b}`,{type:'force'});
       const link=edge(a,b), prior=state.contributions[link];
-      if(prior!==id&&(prior!==undefined||state.players.some((q,j)=>j!==id&&q.pos===a)))add(prior===undefined?'Start bracing passage':'Finish bracing passage',1,()=>{
+      if(prior!==id&&(prior!==undefined||state.players.some((q,j)=>j!==id&&inMaze(q)&&q.pos===a)))add(prior===undefined?'Start bracing passage':'Finish bracing passage',1,()=>{
         if(prior===undefined){state.contributions[link]=id;note(`${p.name} started bracing the passage to ${at(b)}.`);}
         else{openPassage(a,b);state.stats.braced++;announce('Teamwork','Passage Braced',`Passage ${at(a)}–${at(b)} is permanently open, even after the maze rotates.`,{icon:'◆'});}
       },null,{type:'brace'});
@@ -1368,6 +1394,12 @@ function options(b){
     if(p.role===6&&p.hp&&!tile.seen&&!state.sensed)add('Second sight · reveal through the wall',0,()=>{tile.seen=true;state.sensed=true;note(`${p.name} sensed ${at(b)}.`);},null,{type:'sense'});
   }
   if(a===b){
+    if(a===state.gate&&state.openTurn)add('Leave the labyrinth',1,()=>{
+      p.escaped=true;
+      if(state.engineer?.player===id)state.engineer=false;
+      announce('Escape','Explorer escaped',`${p.name} left through the gate. ${escapeCount()} of ${state.players.length} explorers are out.`,{image:'gate',focusTile:a});
+      finishCheck();
+    },null,{type:'escape'});
     if(tile.kind==='pedestal'&&tile.tokens.length<2){
       const surcharge=monstersAt(b).length?1:0;
       if(!surcharge&&!tile.tokens.includes(id)&&available(id)>0&&feasible(b,[id]))add(tile.tokens.length?'Place your token · secure pedestal':'Place your token',1,()=>place(b,[id]),null,{type:'place'});
@@ -1407,7 +1439,7 @@ function options(b){
       tile.seen=true;consume();
     },null,{type:'torch'});
     if(item==='Rotate Tile')rotate('Use Rotate Tile',consume,'rotate-item');
-    if(item==='Medpac'&&a===b)add('Use Medpac',1,()=>{consume();state.players.filter(q=>q.pos===a).forEach(q=>{if(!q.hp)state.stats.revived++;q.hp=Math.min(5,q.hp+2);});},null,{type:'medpac'});
+    if(item==='Medpac'&&a===b)add('Use Medpac',1,()=>{consume();state.players.filter(q=>inMaze(q)&&q.pos===a).forEach(q=>{if(!q.hp)state.stats.revived++;q.hp=Math.min(5,q.hp+2);});},null,{type:'medpac'});
     if(item==='Repellent'&&(near||a===b))for(const m of monstersAt(b))add(`Use Repellent · ${m.id?'roaming':'large'}`,1,()=>{consume();repel(m);},null,{type:'repellent',monster:m.id});
   }
   return actions;
@@ -1429,7 +1461,7 @@ function tileType(i,scene){
 }
 
 Object.assign(E,{start,player,round,note,boardScene,announce,monsterName,blocked,floorOpening,monstersAt,open,enter,beginTurn,endTurn,options,
-  secureCount,available,feasible,matchRemaining,finishCheck,pedestalsLeft,tileType,straight,pursuitTargets,minotaurRule,minotaurPhaseDue,stars,mode:()=>mode()});
+  secureCount,available,feasible,matchRemaining,inMaze,escapeCount,finishCheck,pedestalsLeft,tileType,straight,pursuitTargets,minotaurRule,minotaurPhaseDue,stars,mode:()=>mode()});
 
 if(typeof module!=='undefined'&&module.exports)module.exports=E;else root.LabyrinthEngine=E;
 })(typeof globalThis!=='undefined'?globalThis:this);
@@ -1527,7 +1559,7 @@ function inShore(i){
 }
 function boardHtml(scene=E.boardScene(),column=state.column){
   const current=scene.players[scene.active];
-  const inPlay=!state.hold&&!state.won&&!state.lost&&!state.events.length&&!state.pendingTurn;
+  const inPlay=current!=null&&!state.hold&&!state.won&&!state.lost&&!state.events.length&&!state.pendingTurn;
   const routes=new Map(inPlay?adjacent[current].filter(tile=>tile>=0).map(tile=>[tile,E.options(tile).find(a=>['move','reveal'].includes(a.type)&&!a.disabled)?.type]):[]);
 
   return state.tiles.map((t,i)=>{
@@ -1551,7 +1583,7 @@ function boardHtml(scene=E.boardScene(),column=state.column){
     const occupants=[...ids.map(id=>state.players[id].name),...here.map(E.monsterName)];
     const kindLabel={floor:'corridor',hidden:'unexplored',collapsed:'collapsed rubble'}[type]??type;
     const label=`${at(i)}, ${kindLabel}${type==='pedestal'?`, ${tokens.length} of 2 tokens placed, ${tokens.length===2?'secured':'unsecured'}`:''}${occupants.length?', '+occupants.join(', '):''}`;
-    const cls=['tile',type,i===selected&&'selected',i===current&&'current',adjacent[current].includes(i)&&'neighbor',tokens.length===2&&'secured',
+    const cls=['tile',type,i===selected&&'selected',i===current&&'current',adjacent[current]?.includes(i)&&'neighbor',tokens.length===2&&'secured',
       scene.open&&'open',routes.get(i)&&'route-'+routes.get(i),i%5===column&&'in-column',inShore(i)&&type!=='collapsed'&&'shored'].filter(Boolean).join(' ');
     return `<button data-tile="${i}" class="${cls}" aria-pressed="${i===selected}" aria-label="${escapeHtml(label)}"><span class="side s"></span><span class="side n"></span><span class="side e"></span><span class="side w"></span><span class="face"><span class="tile-surface" style="--orientation:${turns*90}deg">${path}${icon}</span>${braces}<span class="tokens">${marks}</span>${searched}</span><span class="pawn-wrap ${occupants.length>2?'crowded':''}">${pieces}${monsters}</span></button>`;
   }).join('');
@@ -1616,11 +1648,11 @@ function movePieces(before,after,stepDuration){
   const jobs=[];
   for(const piece of board.querySelectorAll('[data-piece]')){
     const a=from.get(piece.dataset.piece),b=to.get(piece.dataset.piece);
-    if(a===undefined||a===b)continue;
+    if(a==null||a===b)continue;
     const x=(a%5-b%5)*cell,y=(Math.floor(a/5)-Math.floor(b/5))*cell;
     piece.classList.add('traveling');
     foley('step');
-    const duration=stepDuration??(piece.dataset.piece.startsWith('m')?900:650);
+    const duration=eventDuration(stepDuration??(piece.dataset.piece.startsWith('m')?900:650));
     jobs.push(piece.animate([
       {transform:`translate3d(${x}px,${y}px,0)`},
       {transform:`translate3d(${x/2}px,${y/2}px,${cell*.35}px)`,offset:.5},
@@ -1635,16 +1667,16 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
   const revealed=after.seen.map((v,i)=>v&&!before.seen[i]&&!after.collapsed?.[i]?i:-1).filter(i=>i>=0);
   if(revealed.length){
     // Flip the slab like a real tile: lift, turn over, land.
-    await Promise.all(revealed.map(i=>face(i).animate([{transform:'translateZ(var(--depth)) rotateY(0)'},{transform:`${lift} rotateY(90deg)`}],{duration:280,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{})));
+    await Promise.all(revealed.map(i=>face(i).animate([{transform:'translateZ(var(--depth)) rotateY(0)'},{transform:`${lift} rotateY(90deg)`}],{duration:eventDuration(280),easing:'ease-in',fill:'forwards'}).finished.catch(()=>{})));
     drawBoard({...after,players:before.players,monsters:before.monsters},column,focusTile,focusClass);
-    await Promise.all(revealed.map(i=>face(i).animate([{transform:`${lift} rotateY(-90deg)`},{transform:'translateZ(var(--depth)) rotateY(0)'}],{duration:340,easing:'ease-out'}).finished.catch(()=>{})));
+    await Promise.all(revealed.map(i=>face(i).animate([{transform:`${lift} rotateY(-90deg)`},{transform:'translateZ(var(--depth)) rotateY(0)'}],{duration:eventDuration(340),easing:'ease-out'}).finished.catch(()=>{})));
   }
   const fallen=after.collapsed?.map((v,i)=>v&&!before.collapsed?.[i]?i:-1).filter(i=>i>=0)??[];
   if(fallen.length){
     foley('stone');
     await Promise.all(fallen.map(i=>{
       const tile=$('board').querySelector(`[data-tile="${i}"]`);
-      return tile.animate([{transform:'translateZ(0)',opacity:1},{transform:'translateZ(4px) rotateZ(2deg)',offset:.2},{transform:'translateZ(-3px) rotateZ(-2deg)',offset:.35},{transform:'translateZ(-90px) rotateX(8deg)',opacity:0}],{duration:900,easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
+      return tile.animate([{transform:'translateZ(0)',opacity:1},{transform:'translateZ(4px) rotateZ(2deg)',offset:.2},{transform:'translateZ(-3px) rotateZ(-2deg)',offset:.35},{transform:'translateZ(-90px) rotateX(8deg)',opacity:0}],{duration:eventDuration(900),easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
     }));
   }
   if(spin){
@@ -1655,7 +1687,7 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
     if(surface)await surface.animate([{transform:angle(0)},
       {transform:`scale(1.13) ${angle(.15)}`,offset:.2},{transform:`scale(1.13) ${angle(.85)}`,offset:.8},
       {transform:angle(1)}],
-      {duration:Math.min(1700,650+Math.abs(spin.degrees)*1.4),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
+      {duration:eventDuration(Math.min(1700,650+Math.abs(spin.degrees)*1.4)),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
   }
   if(monsterPath?.tiles.length>1){
     let previous=before;
@@ -1682,7 +1714,9 @@ function tokenDots(id){
   const n=E.available(id);
   return `<span class="reserve-tokens" style="--player:${color(id)}" aria-label="${n} of 2 personal tokens available">${[0,1].map(j=>`<i class="${j<n?'':'spent'}"></i>`).join('')}</span>`;
 }
-function hearts(q){return `<span class="hearts" aria-label="${q.hp} of 5 health">${'♥'.repeat(q.hp)}<span class="empty">${'♥'.repeat(5-q.hp)}</span></span>`;}
+function hearts(q){
+  if(!E.inMaze(q))return `<strong>${q.escaped?'Escaped':'Lost'}</strong>`;
+  return `<span class="hearts" aria-label="${q.hp} of 5 health">${'♥'.repeat(q.hp)}<span class="empty">${'♥'.repeat(5-q.hp)}</span></span>`;}
 function roleDialog(){
   showDialog(`<h2>The party</h2><div class="role-guide">${state.players.map((p,i)=>`<section>${portrait(p.role,color(i))}<div><strong>${escapeHtml(p.name)} · ${roles[p.role][0]}</strong> ${hearts(p)}<p>${roles[p.role][1]}</p><p>${roleDirections[p.role]}</p><p>${tokenDots(i)} <strong>${E.available(i)} personal tokens left</strong></p><p class="item-count"><strong>${itemCount(p)}</strong>${p.items.length?' · '+inventory(p):''}</p></div></section>`).join('')}</div>
     <div class="buttons"><button class="gold" id="close-guide" autofocus>Back to board</button></div>`);
@@ -1703,10 +1737,11 @@ function tileAdvice(i){
     const contributor=state.contributions[E.edge(from,i)];
     if(contributor===state.active)return 'You’ve paid your share. A different explorer can finish this passage for 1 AP.';
     if(contributor!==undefined)return 'Finish bracing for 1 AP to open this passage permanently.';
-    if(state.players.some((p,id)=>id!==state.active&&p.pos===from))return 'Start bracing for 1 AP while your teammate shares your tile. A different explorer can finish for 1 AP.';
+    if(state.players.some((p,id)=>id!==state.active&&E.inMaze(p)&&p.pos===from))return 'Start bracing for 1 AP while your teammate shares your tile. A different explorer can finish for 1 AP.';
     return 'Bring a teammate onto your tile to start bracing this blocked passage.';
   }
-  if(state.openTurn&&i!==state.gate)return `Gate open at ${at(state.gate)}. Bring every player there before the labyrinth falls.`;
+  if(state.openTurn&&i===state.gate)return 'Stand on the open gate and spend 1 AP to leave.';
+  if(state.openTurn&&i!==state.gate)return `Gate open at ${at(state.gate)}. Save 1 AP to leave once you reach it.`;
   if(t.seen&&t.kind==='pedestal'){
     if(t.tokens.length===2)return 'Secured by two different players. It holds through rotations and tremors.';
     if(player().pos!==i)return `${t.tokens.length}/2 tokens placed. Each player can add one of their own tokens here.`;
@@ -1722,10 +1757,10 @@ function tileAdvice(i){
 function resultHtml(){
   const n=state.players.length;
   if(state.won){
-    const s=state.stars;
-    return `<div class="result"><img class="result-art victory-art" src="${art('victory')}" alt=""><div class="eyebrow">Escaped</div><h2>${s===3?'Flawless escape!':'Everyone escaped!'}</h2>
+    const s=state.stars,count=state.escapedCount;
+    return `<div class="result"><img class="result-art victory-art" src="${art('victory')}" alt=""><div class="eyebrow">Escaped</div><h2>${s===3?'Everyone escaped!':count===1?'One explorer escaped':'Survivors escaped!'}</h2>
       <div class="stars" aria-label="${s} of 3 stars">${'★'.repeat(s)}<span class="off">${'★'.repeat(3-s)}</span></div>
-      <dl><dt>Round</dt><dd>${round()} of ${E.mode().rounds}</dd><dt>★</dt><dd>Escaped</dd><dt>★★</dt><dd>Everyone standing at the end</dd><dt>★★★</dt><dd>At least ${E.mode().stars} rounds to spare</dd></dl>
+      <dl><dt>Round</dt><dd>${round()} of ${E.mode().rounds}</dd><dt>Escaped</dt><dd>${count} of ${n} explorers</dd><dt>Left behind or lost</dt><dd>${n-count} of ${n}</dd></dl>
       <button class="brass" id="again-result">Play again</button></div>`;
   }
   const L=state.lost;
@@ -1744,7 +1779,7 @@ function render(){
   const p=player(),active=state.active,t=state.tiles[selected],m=E.mode(),r=round();
   drawBoard();
   const huntClock=$('hunt-clock');
-  const remaining=state.players.length-state.active;
+  const remaining=1+state.players.slice(state.active+1).filter(E.inMaze).length;
   huntClock.hidden=!m.roundHunt||state.won||Boolean(state.lost);
   huntClock.textContent=remaining===1?'Hunt after this turn':`Hunt in ${remaining} turns`;
   huntClock.classList.toggle('due',remaining===1);
@@ -1753,15 +1788,15 @@ function render(){
   $('round').textContent=`Round ${r} of ${m.rounds}`;
   $('round').classList.toggle('warn',r>=m.rounds-1&&!state.won&&!state.lost);
   const totalAP=p.hp?4+Number(p.role===7):1;
-  $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Next explorer':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
-  $('active').innerHTML=`${portrait(p.role,color(active))}<div><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]}${p.hp?'':' · <strong style="color:var(--red)">Downed</strong>'} · ${at(p.pos)}</p><p>${hearts(p)} ${tokenDots(active)} <span class="token-count">${E.available(active)} tokens</span> <span class="item-count" title="${escapeHtml(inventory(p)||'Empty inventory')}">${itemCount(p)}</span></p><p class="role-help">${p.hp?roleDirections[p.role]:`1 AP per turn. A teammate on your tile can rescue you. One more hit and the team loses.`}</p></div><button class="quiet" id="roles-help">Ability</button>`;
+  $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Next explorer':!E.inMaze(p)?'Turn ended':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
+  $('active').innerHTML=`${portrait(p.role,color(active))}<div><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]}${!E.inMaze(p)?'':p.hp?'':' · <strong style="color:var(--red)">Downed</strong>'} · ${at(p.pos)}</p><p>${hearts(p)} ${tokenDots(active)} <span class="token-count">${E.available(active)} tokens</span> <span class="item-count" title="${escapeHtml(inventory(p)||'Empty inventory')}">${itemCount(p)}</span></p><p class="role-help">${p.hp?roleDirections[p.role]:`1 AP per turn. A teammate on your tile can rescue you. One more hit and this explorer is lost.`}</p></div><button class="quiet" id="roles-help">Ability</button>`;
   $('roles-help').onclick=abilityDialog;
   $('party').innerHTML=state.players.map((q,i)=>`<div class="member ${i===active?'is-active':''}" title="${escapeHtml(roles[q.role][1])}">${portrait(q.role,color(i))}<div><strong>${escapeHtml(q.name)}${i===active&&!state.won&&!state.lost?' · Active':''}</strong><small>${roles[q.role][0]} · ${at(q.pos)} ${tokenDots(i)} · ${itemCount(q)}</small>${q.curseAP?'<small class="curse-status">Clinging Idol · −1 AP next turn</small>':''}${q.items.length?`<small>${inventory(q)}</small>`:''}</div>${hearts(q)}</div>`).join('');
   actions=E.options(selected);
   const desc={floor:'Corridor',hidden:'Unexplored tile',collapsed:'Rubble',trap:'Sprung trap',pedestal:'Pedestal',gate:'Gate'}[E.tileType(selected)];
   const actionButtons=actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}><span class="action-symbol" aria-hidden="true">${glyph(actionIcons[a.type]??'mark')}</span><span class="action-name">${escapeHtml(a.type==='secure'?a.label.replace('Secure with','Place tokens with'):a.label)}</span><small>${a.price||'Free'}</small></button>`).join('');
   const info=state.control!==null?`Tap a connected tile next to ${escapeHtml(state.players[state.control].name)}.`:searchStatus(t)||tileAdvice(selected);
-  $('actions').innerHTML=state.won||state.lost?`<div class="finished-action"><strong>${state.won?'Party escaped':'Expedition ended'}</strong><button class="outline" id="see-result">See result</button></div>`
+  $('actions').innerHTML=state.won||state.lost?`<div class="finished-action"><strong>${state.won?`${state.escapedCount}/${state.players.length} escaped`:'Expedition ended'}</strong><button class="outline" id="see-result">See result</button></div>`
     :`<div class="action-heading"><p class="selected-help"><strong>${at(selected)} · ${desc}</strong><span>${info}</span></p><button class="icon-btn" id="action-help" aria-label="Explain actions">${glyph('book')}</button></div>
       <div class="action-list">${actionButtons||'<p class="hint">Choose another tile.</p>'}</div>
       ${actions.length>2?`<button class="quiet more-actions" id="more-actions">All ${actions.length} actions →</button>`:''}`;
@@ -1783,7 +1818,7 @@ function render(){
   const found=state.tiles.filter(t=>t.seen&&t.kind==='pedestal'&&!t.collapsed).length;
   const doom=Array.from({length:m.rounds},(_,i)=>{const k=i+1;return `<span class="${k<r?'past':k===r?'now':''} ${k>=m.collapseFrom?'quake':''} ${k===m.rounds?'end':''}" title="Round ${k}${k>=m.collapseFrom?' · tremor at the end':''}${k===m.rounds?' · the labyrinth falls':''}">${k===m.rounds?'☠':k}</span>`;}).join('');
   $('progress').innerHTML=`<div class="progress-line">${Array.from({length:n},(_,i)=>`<span class="pip ${i<secured?'done':''}"></span>`).join('')}<strong>${secured}/${n} pedestals secured</strong></div>
-    <p>${state.openTurn?`<strong style="color:var(--green)">Gate open</strong> at ${at(state.gate)}. Everyone to the gate!`:`Gate sealed at ${at(state.gate)}`} · ${found} pedestals found · ${left-n} spare left</p>
+    <p>${state.openTurn?`<strong style="color:var(--green)">Gate open</strong> at ${at(state.gate)}. ${E.escapeCount()}/${n} escaped`:`Gate sealed at ${at(state.gate)}`} · ${found} pedestals found · ${left-n} spare left</p>
     <div class="doom" style="--n:${m.rounds}">${doom}</div>
     <p class="doom-legend">Red underline: a tremor collapses a tile at the end of that round${m.collapsesOpen?` (${m.collapsesOpen} once the gate opens)`:''}. ☠ The labyrinth falls.</p>`;
   $('log').innerHTML=state.log.slice(-6).reverse().map(r=>`<p><strong>Turn ${r.turn}</strong> · ${escapeHtml(r.message)}</p>`).join('');
@@ -1800,7 +1835,8 @@ function update(){
 }
 function afterEvents(){
   drawBoard();
-  if(state.hold&&!state.lost)handoff();
+  if(state.hold&&!state.lost&&!state.won)handoff();
+  else if(!state.won&&!state.lost&&!E.inMaze(player()))endTurn();
   else{$('dialog').close();render();if(state.won||state.lost)showResult();}
 }
 function endTurn(){
@@ -1810,6 +1846,7 @@ function endTurn(){
 
 // ---- 15-field-guide.js
 const actionGuide={
+ escape:['gate','Leave the labyrinth','1 AP','Stand on the open gate and spend 1 AP to get this explorer out. Each explorer leaves individually.'],
  move:['move','Move','1 AP','Follow a connected passage into the adjacent revealed tile.'],
  reveal:['reveal','Reveal','1 AP','Uncover the next tile through an exit. Your explorer stays put.'],
  force:['force','Force a crossing','3 AP','Get through a blocked edge once. Bank AP across turns toward the same crossing.'],
@@ -1818,7 +1855,7 @@ const actionGuide={
  secure:['secure','Place tokens together','1–3 AP','Stand with a teammate on a pedestal. Pay 1 AP for each token placed and 1 extra AP to clear any Minotaur. You can bank AP for this action.'],
  recall:['recall','Recall a token','1 AP','Recover your own single token from an unsecured pedestal, from anywhere on the board.'],
  search:['search','Search','1 AP','Search your corridor once per game, even if the search fails. Draw on 2, 4, or 6. The Treasure Hunter draws on 3–6.'],
- rescue:['heal','Rescue','2 AP','Restore a downed teammate sharing your tile to 2 health. Another hit to a downed explorer ends the game.'],
+ rescue:['heal','Rescue','2 AP','Restore a downed teammate sharing your tile to 2 health. Another hit to a downed explorer can lose that explorer.'],
  guide:['guide','Guide a teammate','1 AP','Control Freak selects a teammate on the same or an adjacent tile, then a connected destination beside them. Pay when they move.'],
  heal:['heal','Heal','1 AP','Medic restores 2 health on the same or an adjacent tile, or 1 down a straight connected corridor. Can revive a downed explorer.'],
  hack:['turn','Hack','1 AP','Once per turn, Hacker rotates their tile or a revealed adjacent tile by 90° or 180° clockwise.'],
@@ -1974,16 +2011,16 @@ async function rollOnBoard(){
     for(let first=0;first<results.length;first+=4){
       const group=results.slice(first,first+4);
       await Promise.all(group.map(async (die,index)=>{
-        if(index&&!still)await pause(index*145);
+        if(index&&!still)await pause(eventDuration(index*145));
         const node=die.cloneNode(true),end=dieLanding(index,group.length,board);
         Object.assign(node.style,{left:`${end.x}px`,top:`${end.y}px`});
         node.insertAdjacentHTML('afterbegin',tableDie(Number(die.dataset.roll)));
         tray.append(node);
         if(still)return;
         node.classList.add('rolling');
-        await animateThrow(node,board,{x:board.width*.11,y:board.height*(.82-index*.11)},1120+index*40);
+        await animateThrow(node,board,{x:board.width*.11,y:board.height*(.82-index*.11)},eventDuration(1120+index*40));
       }));
-      await pause(460);
+      await pause(eventDuration(460));
       tray.replaceChildren();
     }
   }finally{
@@ -1999,12 +2036,14 @@ const autoAdvanceKey='labyrinth-auto-advance';
 let autoAdvance=false;
 try{autoAdvance=localStorage.getItem(autoAdvanceKey)==='on';}catch{}
 
+const eventDuration=ms=>autoAdvance?Math.round(ms*.46):ms;
+
 function enableEventButton(button,notice){
   button.disabled=false;
   button.focus({preventScroll:true});
   if(!autoAdvance)return;
   const stage=button.id;
-  const delay=stage==='reveal-card'?750:Math.min(5200,2200+(notice.body.length+(notice.rule?.length??0))*12);
+  const delay=stage==='reveal-card'?180:Math.min(700,260+notice.body.length*2);
   setTimeout(()=>{
     if(autoAdvance&&state.events[0]===notice&&button.isConnected&&button.id===stage&&!button.disabled)button.click();
   },delay);
@@ -2049,7 +2088,7 @@ function showTrapOutcome(notice){
   (async()=>{
     for(const [beat,delay] of [88,96,108,128,150,170].entries()){
       highlight((Math.max(0,landed)+beat+1)%choices.length);
-      await pause(delay);
+      await pause(eventDuration(delay));
     }
     land();
   })();
@@ -2083,7 +2122,11 @@ function showItemCard(notice){
     save();
     const relic=dlg.querySelector('.relic-object'),details=relic.querySelector('.relic-details');
     relic.classList.add('is-revealed');
-    if(!reduceMotion())await Promise.all(relic.getAnimations().map(animation=>animation.finished.catch(()=>{})));
+    if(!reduceMotion()){
+      const animations=relic.getAnimations();
+      if(autoAdvance)animations.forEach(animation=>{animation.playbackRate=2;});
+      await Promise.all(animations.map(animation=>animation.finished.catch(()=>{})));
+    }
     details.inert=false;
     details.removeAttribute('aria-hidden');
     details.setAttribute('role','status');
@@ -2126,12 +2169,12 @@ function eventDialog(){
       $('board').classList.add('charge-telegraph');
       for(const tile of path)$('board').querySelector(`[data-tile="${tile}"]`)?.classList.add('telegraph-tile');
       foley('danger');
-      try{await pause(270);}finally{$('board').classList.remove('charge-telegraph');}
+      try{await pause(eventDuration(270));}finally{$('board').classList.remove('charge-telegraph');}
     }
     if(notice.kind==='Escape objective'||notice.kind==='Game complete')foley('gate');
     if(notice.before&&notice.scene){
       await animateBoard(notice.before,notice.scene,{...notice,focusClass});
-      if(!reduceMotion())await pause(160);
+      if(!reduceMotion())await pause(eventDuration(160));
     }
   };
   playback().finally(()=>enableEventButton(next,notice));
@@ -2216,8 +2259,8 @@ function opening(step=0,firstRun=false){
     {title:'Find your starting tile',art:'gate',body:`Your numbered portraits stand on the board. The active player is outlined in gold at <strong>${at(p.pos)}</strong>. The green arch at <strong>${at(state.gate)}</strong> is the exit. You control all explorers, one turn at a time.`},
     {title:'Explore beyond the walls',art:'stone',body:`Tap a tile next to your portrait. <strong>Move here</strong> along an open corridor, <strong>Reveal tile</strong> to uncover a space behind the wall, or <strong>Force a crossing</strong> for 3 AP through a wall. ${E.trapsHidden()?'<strong>Traps are hidden</strong>: a revealed corridor might be trapped, and you only find out when you step on it. A Torch reveals a tile’s layout, while stepping onto it exposes any trap.':'Red tiles are traps.'} Each corridor can be <strong>searched once</strong> for items.`},
     {title:'Your tokens and the team’s pedestals',art:'pedestal',diagram:exampleTokens,body:`You start with <strong>2 personal tokens</strong>. A <strong>secured pedestal</strong> holds one token from each of <strong>two different players</strong>. Your two tokens can help secure two different pedestals.`},
-    {title:'Secure pedestals, open the gate',art:'pedestal',body:`Place your token on a revealed pedestal, or meet a teammate there and choose <strong>Secure with [name]</strong>. A lone token can be knocked loose by a Minotaur. In this ${goal}-player game, secure <strong>${goal} pedestals</strong> to open the gate, then get everyone onto it.`},
-    {title:'The labyrinth is falling',art:'minotaur-token',body:`After every turn, tiles in the gold column rotate. ${m.roundHunt?'Minotaurs hunt after the last explorer in each round.':'Minotaurs move after every turn.'} ${m.charge?'In Expert, Minotaurs charge along clear, revealed corridors at any distance. Otherwise, they track standing explorers <strong>within two steps</strong>, counting across and up or down. Tied explorers are drawn at random.':m.pursuit?'A Minotaur <strong>tracks the nearest standing explorer</strong> within three tiles. Tied explorers are drawn at random.':'On a 5 or 6 it <strong>hunts</strong> the explorer who just finished, if they are one tile away.'} From round <strong>${m.collapseFrom}</strong>, a tremor at the end of each round turns a tile to rubble. At the end of round <strong>${m.rounds}</strong> the labyrinth falls. A downed player who is hit again is lost, and so is the game.`},
+    {title:'Secure pedestals, open the gate',art:'pedestal',body:`Place your token on a revealed pedestal, or meet a teammate there and choose <strong>Secure with [name]</strong>. A lone token can be knocked loose by a Minotaur. In this ${goal}-player game, secure <strong>${goal} pedestals</strong> to open the gate, then move onto the gate and spend <strong>1 AP per explorer</strong> to leave.`},
+    {title:'The labyrinth is falling',art:'minotaur-token',body:`After every turn, tiles in the gold column rotate. ${m.roundHunt?'Minotaurs hunt after the last explorer in each round.':'Minotaurs move after every turn.'} ${m.charge?'In Expert, Minotaurs charge along clear, revealed corridors at any distance. Otherwise, they track standing explorers <strong>within two steps</strong>, counting across and up or down. Tied explorers are drawn at random.':m.pursuit?'A Minotaur <strong>tracks the nearest standing explorer</strong> within three tiles. Tied explorers are drawn at random.':'On a 5 or 6 it <strong>hunts</strong> the explorer who just finished, if they are one tile away.'} From round <strong>${m.collapseFrom}</strong>, a tremor at the end of each round turns a tile to rubble. At the end of round <strong>${m.rounds}</strong> the labyrinth falls. A downed player who is hit again is lost, while the remaining explorers can still escape.`},
   ];
   const page=pages[step],last=step===pages.length-1;
   function finish(){
@@ -2239,7 +2282,7 @@ function expeditionMenu(){
     ['party','Party','Health, supplies and abilities',roleDialog],
     ['book','Field guide','Actions, characters and items',()=>fieldGuide()],
     ['log','Session log','Review turns and export results',journalDialog],
-    ['move',autoAdvance?'Auto-advance events on':'Auto-advance events off','Continue after animations and a reading pause',()=>{
+    ['move',autoAdvance?'Auto-advance events on':'Auto-advance events off','Use quicker animations and advance events automatically',()=>{
       autoAdvance=!autoAdvance;
       try{localStorage.setItem(autoAdvanceKey,autoAdvance?'on':'off');}catch{}
       expeditionMenu();
@@ -2264,14 +2307,14 @@ function rulesDialog(){
   showDialog(`<div class="eyebrow">${state.mode}</div><h2>How to play</h2>
     <p><button class="outline" id="replay-opening">Quick start</button> <button class="outline" id="back-field-guide">Action appendix</button></p>
     <ul>
-      <li><strong>Goal.</strong> Secure one pedestal per player, then get everyone onto the gate before the end of round ${m.rounds}.</li>
+      <li><strong>Goal.</strong> Secure one pedestal per starting player. Each explorer on the open gate spends 1 AP to leave before the end of round ${m.rounds}.</li>
       <li><strong>Turns.</strong> 4 AP while standing (Over Achiever 5), 1 AP while downed. Move 1, reveal 1, force a crossing ${E.breachCost}, search 1 (once per corridor), rescue ${T.rescueCost}. Bank AP toward crossings and joint placements.</li>
       <li><strong>Pedestals.</strong> One token from each of two different players secures a pedestal. Clearing a Minotaur off a pedestal costs 1 more AP.</li>
       <li><strong>After each turn.</strong> Roll for 1–3 rotations in the gold column (halve a d6, rounding up). ${m.roundHunt?'After the last explorer’s turn, resolve the Minotaur phase before tremors.':'Then move each Minotaur.'} ${E.minotaurRule()} ${m.pursuit?'Draw randomly among equally close explorers.':' '} When the gate opens, the large Minotaur moves twice during its phase.</li>
-      <li><strong>Hits.</strong> Dodge a Minotaur on 1 (Adventurer 1–2). A hit costs 1 health. At 0 you are downed. A downed player who is hit again is lost and the team loses.</li>
+      <li><strong>Hits.</strong> Dodge a Minotaur on 1 (Adventurer 1–2). A hit costs 1 health. At 0 you are downed. A downed player who is hit again is lost. The rest of the party can keep going.</li>
       <li><strong>Traps.</strong> ${E.trapsHidden()?'Hidden until someone steps on them, then they stay marked and fire on every visit.':'Shown in red once revealed. They fire on every visit.'}</li>
       <li><strong>Tremors.</strong> From round ${m.collapseFrom}, roll a column and row at the end of each round${m.collapsesOpen?` (${m.collapsesOpen} times once the gate opens)`:''}. That tile collapses unless it is the gate or next to it, a secured pedestal, or occupied. Anyone on a tile that holds dodges rubble on 1–3. If too few pedestals survive, the team loses.</li>
-      <li><strong>Stars.</strong> ★ escape, ★★ everyone standing, ★★★ at least ${m.stars} rounds to spare.</li>
+      <li><strong>Stars.</strong> ★★★ everyone escapes. ★★ all but one escape, with at least two out. ★ any other escape.</li>
     </ul><div class="buttons"><button class="gold" id="close-rules">Back to game</button></div>`);
   $('replay-opening').onclick=()=>opening();
   $('back-field-guide').onclick=()=>fieldGuide();
@@ -2321,7 +2364,7 @@ $('view-right').onclick=()=>{view.turn+=90;applyView();};
 $('view-flat').onclick=()=>{view.flat=!view.flat;applyView();};
 $('export').onclick=()=>{
   const data={mode:state.mode,rules:'v4',players:state.players.map(({name,role,hp,items})=>({name,role:roles[role][0],hp,items})),turn:state.turn,round:round(),gateOpenedOn:state.openTurn,
-    escaped:state.won,stars:state.stars??0,lost:state.lost,stats:state.stats,log:state.log};
+    escaped:state.won,escapedCount:state.escapedCount??E.escapeCount(),stars:state.stars??0,lost:state.lost,stats:state.stats,log:state.log};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
   const link=document.createElement('a');link.href=url;link.download='labyrinth-playtest.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
 };

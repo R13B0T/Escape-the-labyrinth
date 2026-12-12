@@ -2,7 +2,7 @@
 
 **Playtest rules v4 for 2–4 players sharing one iPad. Written so every rule also works on a physical table.**
 
-Explore a shifting, collapsing maze. Secure one pedestal per player and get everyone onto the gate before the labyrinth falls. You win or lose as a team.
+Explore a shifting, collapsing maze. Secure one pedestal per player and get as many explorers out as you can before the labyrinth falls. One escape is enough to win.
 
 ## What changed in v4
 
@@ -137,7 +137,7 @@ The Adventurer dodges on one extra face for traps and rubble too. The trap deck 
 
 Health runs from 0 to 5. At 0 you're **downed**: you get 1 AP, can move, can work on crossings and pedestals, and can reach the gate. You can't search or use items or active powers. A teammate on your tile can rescue you for 2 AP. A Medic or a Medpac can also revive you.
 
-**If a downed player is hit again, by a Minotaur, a trap or falling rubble, they're lost and the team loses.**
+**If a downed player is hit again, by a Minotaur, a trap or falling rubble, they're lost. Other explorers can still escape.**
 
 ## Items
 
@@ -170,18 +170,19 @@ Deck: Pick 4, Torch 4, Repellent 4, Medpac 4, Rotate Tile 5, Clinging Idol 3.
 
 ## Escape, stars and difficulty
 
-The gate opens when the team secures the required pedestals, and it stays open. **Everyone must stand on the gate to escape.** Downed players can escape too.
+The gate opens when the team secures the required pedestals, and it stays open. Each explorer must stand on the open gate and choose **Leave the labyrinth** for **1 AP**. Downed explorers can leave. Escaped and lost explorers stop taking turns. The expedition ends when everyone is out or lost, or the final round ends. One escaped explorer earns a win.
 
 | Difficulty | Minotaur limit | Hunt range | Tremors from | Tremors per round | Labyrinth falls after | Traps |
 |---|---:|---:|---:|---|---:|---|
 | **Intro** | 1 | 1 | round 6 | 1 | round 13 | hidden |
 | **Standard** | 2 | 3 | round 3 | 1 | round 10 | hidden |
-| **Expert** | 3 | 3 | round 2 | 1, or 2 once the gate opens | round 8 | hidden |
+| **Expert** | 3 | 2 for tracking | round 2 | 1, or 2 once the gate opens | round 8 | hidden |
 
-**Stars on a win:**
-- ★ You escaped.
-- ★★ Everyone is standing when you escape.
-- ★★★ You also have rounds to spare: 6 on Intro, 4 on Standard, 2 on Expert.
+**Stars on a win**
+
+- ★★★ Everyone escapes.
+- ★★ All but one escape, with at least two explorers out.
+- ★ Any other escape, including one explorer escaping from a two-player party.
 
 ## Balance checks
 

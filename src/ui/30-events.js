@@ -2,12 +2,14 @@ const autoAdvanceKey='labyrinth-auto-advance';
 let autoAdvance=false;
 try{autoAdvance=localStorage.getItem(autoAdvanceKey)==='on';}catch{}
 
+const eventDuration=ms=>autoAdvance?Math.round(ms*.46):ms;
+
 function enableEventButton(button,notice){
   button.disabled=false;
   button.focus({preventScroll:true});
   if(!autoAdvance)return;
   const stage=button.id;
-  const delay=stage==='reveal-card'?750:Math.min(5200,2200+(notice.body.length+(notice.rule?.length??0))*12);
+  const delay=stage==='reveal-card'?180:Math.min(700,260+notice.body.length*2);
   setTimeout(()=>{
     if(autoAdvance&&state.events[0]===notice&&button.isConnected&&button.id===stage&&!button.disabled)button.click();
   },delay);
@@ -52,7 +54,7 @@ function showTrapOutcome(notice){
   (async()=>{
     for(const [beat,delay] of [88,96,108,128,150,170].entries()){
       highlight((Math.max(0,landed)+beat+1)%choices.length);
-      await pause(delay);
+      await pause(eventDuration(delay));
     }
     land();
   })();
@@ -86,7 +88,11 @@ function showItemCard(notice){
     save();
     const relic=dlg.querySelector('.relic-object'),details=relic.querySelector('.relic-details');
     relic.classList.add('is-revealed');
-    if(!reduceMotion())await Promise.all(relic.getAnimations().map(animation=>animation.finished.catch(()=>{})));
+    if(!reduceMotion()){
+      const animations=relic.getAnimations();
+      if(autoAdvance)animations.forEach(animation=>{animation.playbackRate=2;});
+      await Promise.all(animations.map(animation=>animation.finished.catch(()=>{})));
+    }
     details.inert=false;
     details.removeAttribute('aria-hidden');
     details.setAttribute('role','status');
@@ -129,12 +135,12 @@ function eventDialog(){
       $('board').classList.add('charge-telegraph');
       for(const tile of path)$('board').querySelector(`[data-tile="${tile}"]`)?.classList.add('telegraph-tile');
       foley('danger');
-      try{await pause(270);}finally{$('board').classList.remove('charge-telegraph');}
+      try{await pause(eventDuration(270));}finally{$('board').classList.remove('charge-telegraph');}
     }
     if(notice.kind==='Escape objective'||notice.kind==='Game complete')foley('gate');
     if(notice.before&&notice.scene){
       await animateBoard(notice.before,notice.scene,{...notice,focusClass});
-      if(!reduceMotion())await pause(160);
+      if(!reduceMotion())await pause(eventDuration(160));
     }
   };
   playback().finally(()=>enableEventButton(next,notice));

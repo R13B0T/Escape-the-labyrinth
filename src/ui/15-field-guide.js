@@ -1,4 +1,5 @@
 const actionGuide={
+ escape:['gate','Leave the labyrinth','1 AP','Stand on the open gate and spend 1 AP to get this explorer out. Each explorer leaves individually.'],
  move:['move','Move','1 AP','Follow a connected passage into the adjacent revealed tile.'],
  reveal:['reveal','Reveal','1 AP','Uncover the next tile through an exit. Your explorer stays put.'],
  force:['force','Force a crossing','3 AP','Get through a blocked edge once. Bank AP across turns toward the same crossing.'],
@@ -7,7 +8,7 @@ const actionGuide={
  secure:['secure','Place tokens together','1–3 AP','Stand with a teammate on a pedestal. Pay 1 AP for each token placed and 1 extra AP to clear any Minotaur. You can bank AP for this action.'],
  recall:['recall','Recall a token','1 AP','Recover your own single token from an unsecured pedestal, from anywhere on the board.'],
  search:['search','Search','1 AP','Search your corridor once per game, even if the search fails. Draw on 2, 4, or 6. The Treasure Hunter draws on 3–6.'],
- rescue:['heal','Rescue','2 AP','Restore a downed teammate sharing your tile to 2 health. Another hit to a downed explorer ends the game.'],
+ rescue:['heal','Rescue','2 AP','Restore a downed teammate sharing your tile to 2 health. Another hit to a downed explorer can lose that explorer.'],
  guide:['guide','Guide a teammate','1 AP','Control Freak selects a teammate on the same or an adjacent tile, then a connected destination beside them. Pay when they move.'],
  heal:['heal','Heal','1 AP','Medic restores 2 health on the same or an adjacent tile, or 1 down a straight connected corridor. Can revive a downed explorer.'],
  hack:['turn','Hack','1 AP','Once per turn, Hacker rotates their tile or a revealed adjacent tile by 90° or 180° clockwise.'],

@@ -90,16 +90,16 @@ async function rollOnBoard(){
     for(let first=0;first<results.length;first+=4){
       const group=results.slice(first,first+4);
       await Promise.all(group.map(async (die,index)=>{
-        if(index&&!still)await pause(index*145);
+        if(index&&!still)await pause(eventDuration(index*145));
         const node=die.cloneNode(true),end=dieLanding(index,group.length,board);
         Object.assign(node.style,{left:`${end.x}px`,top:`${end.y}px`});
         node.insertAdjacentHTML('afterbegin',tableDie(Number(die.dataset.roll)));
         tray.append(node);
         if(still)return;
         node.classList.add('rolling');
-        await animateThrow(node,board,{x:board.width*.11,y:board.height*(.82-index*.11)},1120+index*40);
+        await animateThrow(node,board,{x:board.width*.11,y:board.height*(.82-index*.11)},eventDuration(1120+index*40));
       }));
-      await pause(460);
+      await pause(eventDuration(460));
       tray.replaceChildren();
     }
   }finally{
