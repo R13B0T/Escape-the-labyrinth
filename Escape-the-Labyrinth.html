@@ -808,7 +808,7 @@ const roleDirections=[
 const modes={
   Intro:{description:'One Minotaur that hunts within 1 tile, and hidden traps. The maze starts collapsing after round 6 and falls after round 13.',cap:1,rounds:13,collapseFrom:6,collapses:1,huntRange:1,trapsHidden:true,stars:6},
   Standard:{description:'Up to two Minotaurs. They track explorers within 3 tiles and roll for speed within 2. Traps are hidden. The maze starts collapsing after round 3 and falls after round 10.',cap:2,rounds:10,collapseFrom:3,collapses:1,huntRange:3,roundHunt:true,pursuit:[1,1,1,2,2,3],trapsHidden:true,stars:4},
-  Expert:{description:'Up to three Minotaurs. They charge along a clear, revealed corridor at any distance. Otherwise they track standing explorers up to 2 tiles away in the same row or column and roll for speed. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:2,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true,stars:2}
+  Expert:{description:'Up to three Minotaurs. They charge along a clear, revealed corridor at any distance. Otherwise they track standing explorers within 2 steps, counting across and up or down and roll for speed. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:2,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true,stars:2}
 };
 const items={
   Pick:'Cross any revealed adjacent edge.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
@@ -1184,9 +1184,6 @@ function pursuitTargets(monster){
   for(const explorer of state.players){
     const distance=dist(monster.pos,explorer.pos);
     if(explorer.hp<=0||distance===0||distance>nearest)continue;
-    const sameRow=Math.floor(monster.pos/5)===Math.floor(explorer.pos/5);
-    const sameColumn=monster.pos%5===explorer.pos%5;
-    if(state.mode==='Expert'&&!sameRow&&!sameColumn)continue;
     if(distance<nearest){
       nearest=distance;
       tied.length=0;
@@ -1213,7 +1210,7 @@ function pursuitPath(from,target,pace){
   return path;
 }
 function minotaurRule(){
-  if(state.mode==='Expert')return `Charge without rolling along a clear, revealed corridor at any distance. For general tracking, target a standing explorer up to 2 tiles away in the same row or column. Pace die: 1–2 → 1, 3–4 → 2, 5–6 → 3 tiles. No target: ${moveKey}.`;
+  if(state.mode==='Expert')return `Charge without rolling along a clear, revealed corridor at any distance. For general tracking, target a standing explorer within 2 steps, counting across and up or down. Pace die: 1–2 → 1, 3–4 → 2, 5–6 → 3 tiles. No target: ${moveKey}.`;
   if(state.mode==='Standard')return `Track one step without rolling at exactly 3 tiles. Within 2 tiles roll for pace: 1–3 → 1, 4–5 → 2, 6 → 3 tiles. No target: ${moveKey}.`;
   return '1 West · 2 North · 3 East · 4 South · 5–6 Hunt the explorer whose turn ended if they are standing one tile away, otherwise stay.';
 }
@@ -2197,7 +2194,7 @@ function opening(step=0,firstRun=false){
     {title:'Explore beyond the walls',art:'stone',body:`Tap a tile next to your portrait. <strong>Move here</strong> along an open corridor, <strong>Reveal tile</strong> to uncover a space behind the wall, or <strong>Force a crossing</strong> for 3 AP through a wall. ${E.trapsHidden()?'<strong>Traps are hidden</strong>: a revealed corridor might be trapped, and you only find out when you step on it. A Torch reveals a tile’s layout, while stepping onto it exposes any trap.':'Red tiles are traps.'} Each corridor can be <strong>searched once</strong> for items.`},
     {title:'Your tokens and the team’s pedestals',art:'pedestal',diagram:exampleTokens,body:`You start with <strong>2 personal tokens</strong>. A <strong>secured pedestal</strong> holds one token from each of <strong>two different players</strong>. Your two tokens can help secure two different pedestals.`},
     {title:'Secure pedestals, open the gate',art:'pedestal',body:`Place your token on a revealed pedestal, or meet a teammate there and choose <strong>Secure with [name]</strong>. A lone token can be knocked loose by a Minotaur. In this ${goal}-player game, secure <strong>${goal} pedestals</strong> to open the gate, then get everyone onto it.`},
-    {title:'The labyrinth is falling',art:'minotaur-token',body:`After every turn, tiles in the gold column rotate. ${m.roundHunt?'Minotaurs hunt after the last explorer in each round.':'Minotaurs move after every turn.'} ${m.charge?'In Expert, Minotaurs charge along clear, revealed corridors at any distance. Otherwise, they track standing explorers <strong>up to two tiles away in the same row or column</strong>. Tied explorers are drawn at random.':m.pursuit?'A Minotaur <strong>tracks the nearest standing explorer</strong> within three tiles. Tied explorers are drawn at random.':'On a 5 or 6 it <strong>hunts</strong> the explorer who just finished, if they are one tile away.'} From round <strong>${m.collapseFrom}</strong>, a tremor at the end of each round turns a tile to rubble. At the end of round <strong>${m.rounds}</strong> the labyrinth falls. A downed player who is hit again is lost, and so is the game.`},
+    {title:'The labyrinth is falling',art:'minotaur-token',body:`After every turn, tiles in the gold column rotate. ${m.roundHunt?'Minotaurs hunt after the last explorer in each round.':'Minotaurs move after every turn.'} ${m.charge?'In Expert, Minotaurs charge along clear, revealed corridors at any distance. Otherwise, they track standing explorers <strong>within two steps</strong>, counting across and up or down. Tied explorers are drawn at random.':m.pursuit?'A Minotaur <strong>tracks the nearest standing explorer</strong> within three tiles. Tied explorers are drawn at random.':'On a 5 or 6 it <strong>hunts</strong> the explorer who just finished, if they are one tile away.'} From round <strong>${m.collapseFrom}</strong>, a tremor at the end of each round turns a tile to rubble. At the end of round <strong>${m.rounds}</strong> the labyrinth falls. A downed player who is hit again is lost, and so is the game.`},
   ];
   const page=pages[step],last=step===pages.length-1;
   function finish(){

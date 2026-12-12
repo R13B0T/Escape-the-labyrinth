@@ -93,9 +93,9 @@ In **Standard and Expert**, resolve one Minotaur phase after the last explorer�
 |---|---|
 | **Intro** | Roll standard movement. On 5–6, move one tile toward the standing explorer who just finished their turn if they are one tile away. |
 | **Standard** | At exactly 3 tiles, track one tile toward the target without rolling. Within 2 tiles, roll for speed. **1–3** moves 1 tile, **4–5** moves 2, and **6** moves 3. |
-| **Expert** | Charge without rolling along a clear, revealed corridor at any distance. For general tracking, target a standing explorer up to **2 tiles away in the same row or column** and roll for speed. **1–2** moves 1 tile, **3–4** moves 2, and **5–6** moves 3. |
+| **Expert** | Charge without rolling along a clear, revealed corridor at any distance. For general tracking, target a standing explorer up to **2 steps away**, counting horizontal and vertical steps, then roll for speed. **1–2** moves 1 tile, **3–4** moves 2, and **5–6** moves 3. |
 
-On Standard and Expert, target the nearest standing explorer within the applicable range. On Expert, a charge takes priority over normal pursuit. A charge follows a straight, revealed corridor with matching exits or braced passages, at any distance. It stops at the first occupied tile in that direction. The board marks potential charge lanes, and the last rotation of the round can change them. Standard counts horizontal and vertical steps. Randomly draw one target from the equally close explorers if there is a tie. If nobody is in range, roll standard movement.
+On Standard and Expert, target the nearest standing explorer within the applicable range. On Expert, a charge takes priority over normal pursuit. A charge follows a straight, revealed corridor with matching exits or braced passages, at any distance. It stops at the first occupied tile in that direction. The board marks potential charge lanes, and the last rotation of the round can change them. For general tracking, one step across and one step up or down counts as two steps. Randomly draw one target from the equally close explorers if there is a tie. If nobody is in range, roll standard movement.
 
 | Standard movement roll | Result |
 |---:|---|
