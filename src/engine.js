@@ -52,7 +52,7 @@ const roleDirections=[
 const modes={
   Intro:{description:'One Minotaur that hunts within 1 tile, and hidden traps. The maze starts collapsing after round 6 and falls after round 13.',cap:1,rounds:13,collapseFrom:6,collapses:1,huntRange:1,trapsHidden:true,stars:6},
   Standard:{description:'Up to two Minotaurs. They track explorers within 3 tiles and roll for speed within 2. Traps are hidden. The maze starts collapsing after round 3 and falls after round 10.',cap:2,rounds:10,collapseFrom:3,collapses:1,huntRange:3,roundHunt:true,pursuit:[1,1,1,2,2,3],trapsHidden:true,stars:4},
-  Expert:{description:'Up to three Minotaurs. A clear line of sight triggers an automatic charge. Otherwise they roll for pursuit speed within 3 tiles. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:3,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true,stars:2}
+  Expert:{description:'Up to three Minotaurs. They charge along a clear, revealed corridor at any distance. Otherwise they track standing explorers up to 2 tiles away in the same row or column and roll for speed. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:2,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true,stars:2}
 };
 const items={
   Pick:'Cross any revealed adjacent edge.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
@@ -428,6 +428,9 @@ function pursuitTargets(monster){
   for(const explorer of state.players){
     const distance=dist(monster.pos,explorer.pos);
     if(explorer.hp<=0||distance===0||distance>nearest)continue;
+    const sameRow=Math.floor(monster.pos/5)===Math.floor(explorer.pos/5);
+    const sameColumn=monster.pos%5===explorer.pos%5;
+    if(state.mode==='Expert'&&!sameRow&&!sameColumn)continue;
     if(distance<nearest){
       nearest=distance;
       tied.length=0;
@@ -454,7 +457,7 @@ function pursuitPath(from,target,pace){
   return path;
 }
 function minotaurRule(){
-  if(state.mode==='Expert')return `Charge without rolling along a straight, revealed corridor to a standing explorer, at any distance. Otherwise, pursue within 3 tiles. Pace die: 1–2 → 1, 3–4 → 2, 5–6 → 3 tiles. No target: ${moveKey}.`;
+  if(state.mode==='Expert')return `Charge without rolling along a clear, revealed corridor at any distance. For general tracking, target a standing explorer up to 2 tiles away in the same row or column. Pace die: 1–2 → 1, 3–4 → 2, 5–6 → 3 tiles. No target: ${moveKey}.`;
   if(state.mode==='Standard')return `Track one step without rolling at exactly 3 tiles. Within 2 tiles roll for pace: 1–3 → 1, 4–5 → 2, 6 → 3 tiles. No target: ${moveKey}.`;
   return '1 West · 2 North · 3 East · 4 South · 5–6 Hunt the explorer whose turn ended if they are standing one tile away, otherwise stay.';
 }
