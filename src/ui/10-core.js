@@ -7,7 +7,15 @@ const art=name=>globalThis.labyrinthArtwork?.[name]??'';
 const escapeHtml=str=>String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const posStyle=id=>`background-position:${id%3*50}% ${Math.floor(id/3)*50}%`;
 const portrait=(id,color)=>`<span class="portrait" style="--player:${color};${posStyle(id)}" aria-hidden="true"></span>`;
-const key='labyrinth-pass-play-4';
+const key='labyrinth-web-1';
+let toastTimer;
+function announceTurn(message){
+  const toast=$('notice');
+  toast.textContent=message;
+  toast.hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>toast.hidden=true,2000);
+}
 const viewKey='labyrinth-view-1';
 let state;
 let selected;
@@ -21,8 +29,10 @@ const player=()=>E.player();
 const round=()=>E.round();
 const color=id=>colors[id];
 
-function start(mode,party,teach=false){
+function start(mode,party,teach=false,solo=true){
+  inspectNext=false;
   state=E.start(mode,party,teach);
+  state.solo=solo;
   selected=player().pos;
   update();
 }
@@ -33,6 +43,15 @@ function applyView(){
   try{localStorage.setItem(viewKey,JSON.stringify(view));}catch{}
 }
 function handoff(){
+  if(state.solo){
+    $('dialog').close();
+    state.hold=false;
+    E.beginTurn();
+    selected=player().pos;
+    update();
+    announceTurn(player().name+' · '+roles[player().role][0]+' · '+state.ap+' AP');
+    return;
+  }
   showDialog(`<div class="eyebrow">Round ${round()} of ${E.mode().rounds} · Next explorer</div><h2>${escapeHtml(player().name)}’s turn</h2><div class="active">${portrait(player().role,color(state.active))}<p>${roles[player().role][0]}<br>${roles[player().role][1]}</p></div><div class="buttons"><button class="gold" id="ready" autofocus>Begin turn →</button></div>`);
   $('dialog').oncancel=e=>e.preventDefault();
   $('ready').onclick=()=>{state.hold=false;E.beginTurn();selected=player().pos;$('dialog').close();update();};
@@ -139,7 +158,7 @@ function movePieces(before,after,stepDuration){
     const x=(a%5-b%5)*cell,y=(Math.floor(a/5)-Math.floor(b/5))*cell;
     piece.classList.add('traveling');
     foley('step');
-    const duration=eventDuration(stepDuration??(piece.dataset.piece.startsWith('m')?900:650));
+    const duration=eventDuration(stepDuration??(piece.dataset.piece.startsWith('m')?440:240));
     jobs.push(piece.animate([
       {transform:`translate3d(${x}px,${y}px,0)`},
       {transform:`translate3d(${x/2}px,${y/2}px,${cell*.35}px)`,offset:.5},
@@ -154,9 +173,9 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
   const revealed=after.seen.map((v,i)=>v&&!before.seen[i]&&!after.collapsed?.[i]?i:-1).filter(i=>i>=0);
   if(revealed.length){
     // Flip the slab like a real tile: lift, turn over, land.
-    await Promise.all(revealed.map(i=>face(i).animate([{transform:'translateZ(var(--depth)) rotateY(0)'},{transform:`${lift} rotateY(90deg)`}],{duration:eventDuration(280),easing:'ease-in',fill:'forwards'}).finished.catch(()=>{})));
+    await Promise.all(revealed.map(i=>face(i).animate([{transform:'translateZ(var(--depth)) rotateY(0)'},{transform:`${lift} rotateY(90deg)`}],{duration:eventDuration(140),easing:'ease-in',fill:'forwards'}).finished.catch(()=>{})));
     drawBoard({...after,players:before.players,monsters:before.monsters},column,focusTile,focusClass);
-    await Promise.all(revealed.map(i=>face(i).animate([{transform:`${lift} rotateY(-90deg)`},{transform:'translateZ(var(--depth)) rotateY(0)'}],{duration:eventDuration(340),easing:'ease-out'}).finished.catch(()=>{})));
+    await Promise.all(revealed.map(i=>face(i).animate([{transform:`${lift} rotateY(-90deg)`},{transform:'translateZ(var(--depth)) rotateY(0)'}],{duration:eventDuration(160),easing:'ease-out'}).finished.catch(()=>{})));
   }
   const fallen=after.collapsed?.map((v,i)=>v&&!before.collapsed?.[i]?i:-1).filter(i=>i>=0)??[];
   if(fallen.length){
@@ -174,14 +193,14 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
     if(surface)await surface.animate([{transform:angle(0)},
       {transform:`scale(1.13) ${angle(.15)}`,offset:.2},{transform:`scale(1.13) ${angle(.85)}`,offset:.8},
       {transform:angle(1)}],
-      {duration:eventDuration(Math.min(1700,650+Math.abs(spin.degrees)*1.4)),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
+      {duration:eventDuration(Math.min(720,290+Math.abs(spin.degrees)*.75)),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
   }
   if(monsterPath?.tiles.length>1){
     let previous=before;
     for(const pos of monsterPath.tiles){
       const next={...after,monsters:after.monsters.map(m=>m.id===monsterPath.id?{...m,pos}:m)};
       drawBoard(next,column,pos);
-      await movePieces(previous,next,420);
+      await movePieces(previous,next,240);
       previous=next;
     }
   }else{
@@ -238,6 +257,7 @@ function tileAdvice(i){
   }
   if(!t.seen)return E.trapsHidden()?'Unexplored. Pedestals hide under dark stone, and so do traps you will not see until you step on them.':'Explore dark stone tiles to uncover paths, traps and gold pedestals.';
   if(t.searched&&player().pos===i)return 'This corridor has already been searched.';
+  if(player().pos===i&&quick)return 'Tap ✧ to reveal or ◆ to move · 1 AP';
   if(player().pos===i)return 'Tap a neighbouring tile to move, reveal it, or force a crossing.';
   return 'Choose one of the actions for this tile.';
 }
@@ -261,24 +281,18 @@ function showResult(){
   $('again-result').onclick=setupDialog;
   $('review-board').onclick=()=>$('dialog').close();
 }
-function render(){
-  if(state.pendingTurn)selected=state.pendingTurn.tile;
-  const p=player(),active=state.active,t=state.tiles[selected],m=E.mode(),r=round();
-  drawBoard();
-  const huntClock=$('hunt-clock');
-  const remaining=1+state.players.slice(state.active+1).filter(E.inMaze).length;
-  huntClock.hidden=!m.roundHunt||state.won||Boolean(state.lost);
-  huntClock.textContent=remaining===1?'Hunt after this turn':`Hunt in ${remaining} turns`;
-  huntClock.classList.toggle('due',remaining===1);
-  $('mode').textContent=state.mode;
-  $('mission').textContent=state.openTurn?`Rally at gate ${at(state.gate)}`:`Secure pedestals · ${E.secureCount()}/${state.players.length}`;
-  $('round').textContent=`Round ${r} of ${m.rounds}`;
-  $('round').classList.toggle('warn',r>=m.rounds-1&&!state.won&&!state.lost);
-  const totalAP=p.hp?4+Number(p.role===7):1;
-  $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Next explorer':!E.inMaze(p)?'Turn ended':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
-  $('active').innerHTML=`${portrait(p.role,color(active))}<div><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]}${!E.inMaze(p)?'':p.hp?'':' · <strong style="color:var(--red)">Downed</strong>'} · ${at(p.pos)}</p><p>${hearts(p)} ${tokenDots(active)} <span class="token-count">${E.available(active)} tokens</span> <span class="item-count" title="${escapeHtml(inventory(p)||'Empty inventory')}">${itemCount(p)}</span></p><p class="role-help">${p.hp?roleDirections[p.role]:`1 AP per turn. A teammate on your tile can rescue you. One more hit and this explorer is lost.`}</p></div><button class="quiet" id="roles-help">Ability</button>`;
-  $('roles-help').onclick=abilityDialog;
-  $('party').innerHTML=state.players.map((q,i)=>`<div class="member ${i===active?'is-active':''}" title="${escapeHtml(roles[q.role][1])}">${portrait(q.role,color(i))}<div><strong>${escapeHtml(q.name)}${i===active&&!state.won&&!state.lost?' · Active':''}</strong><small>${roles[q.role][0]} · ${at(q.pos)} ${tokenDots(i)} · ${itemCount(q)}</small>${q.curseAP?'<small class="curse-status">Clinging Idol · −1 AP next turn</small>':''}${q.items.length?`<small>${inventory(q)}</small>`:''}</div>${hearts(q)}</div>`).join('');
+// Inspection changes only the selected tile and its action panel.
+function inspectTile(tile){
+  for(const i of [selected,tile]){
+    const node=$('board').querySelector('[data-tile="'+i+'"]');
+    node.classList.toggle('selected',i===tile);
+    node.setAttribute('aria-pressed',String(i===tile));
+  }
+  selected=tile;
+  renderActions();
+}
+function renderActions(){
+  const t=state.tiles[selected];
   actions=E.options(selected);
   const desc={floor:'Corridor',hidden:'Unexplored tile',collapsed:'Rubble',trap:'Sprung trap',pedestal:'Pedestal',gate:'Gate'}[E.tileType(selected)];
   const actionButtons=actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}><span class="action-symbol" aria-hidden="true">${glyph(actionIcons[a.type]??'mark')}</span><span class="action-name">${escapeHtml(a.type==='secure'?a.label.replace('Secure with','Place tokens with'):a.label)}</span><small>${a.price||'Free'}</small></button>`).join('');
@@ -298,6 +312,27 @@ function render(){
     };
   });
   $('see-result')?.addEventListener('click',showResult);
+}
+function render(){
+  if(state.pendingTurn)selected=state.pendingTurn.tile;
+  const p=player(),active=state.active,m=E.mode(),r=round();
+  drawBoard();
+  const huntClock=$('hunt-clock');
+  const remaining=1+state.players.slice(state.active+1).filter(E.inMaze).length;
+  huntClock.hidden=!m.roundHunt||state.won||Boolean(state.lost);
+  huntClock.textContent=remaining===1?'Hunt after this turn':`Hunt in ${remaining} turns`;
+  huntClock.classList.toggle('due',remaining===1);
+  $('mode').textContent=state.mode;
+  $('mission').textContent=state.openTurn?`Rally at gate ${at(state.gate)}`:`Secure pedestals · ${E.secureCount()}/${state.players.length}`;
+  $('round').textContent=`Round ${r} of ${m.rounds}`;
+  $('round').classList.toggle('warn',r>=m.rounds-1&&!state.won&&!state.lost);
+  const totalAP=p.hp?4+Number(p.role===7):1;
+  $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Next explorer':!E.inMaze(p)?'Turn ended':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
+  $('active').innerHTML=`${portrait(p.role,color(active))}<div><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]}${!E.inMaze(p)?'':p.hp?'':' · <strong style="color:var(--red)">Downed</strong>'} · ${at(p.pos)}</p><p>${hearts(p)} ${tokenDots(active)} <span class="token-count">${E.available(active)} tokens</span> <button id="pack" class="item-count" title="${escapeHtml(inventory(p)||'Empty inventory')}">${glyph("party")} ${itemCount(p)}</button></p><p class="role-help">${p.hp?roleDirections[p.role]:`1 AP per turn. A teammate on your tile can rescue you. One more hit and this explorer is lost.`}</p></div><button class="quiet" id="roles-help">Ability</button>`;
+  $('roles-help').onclick=abilityDialog;
+  $('pack').onclick=inventoryDialog;
+  $('party').innerHTML=state.players.map((q,i)=>`<div class="member ${i===active?'is-active':''}" title="${escapeHtml(roles[q.role][1])}">${portrait(q.role,color(i))}<div><strong>${escapeHtml(q.name)}${i===active&&!state.won&&!state.lost?' · Active':''}</strong><small>${roles[q.role][0]} · ${at(q.pos)} ${tokenDots(i)} · ${itemCount(q)}</small>${q.curseAP?'<small class="curse-status">Clinging Idol · −1 AP next turn</small>':''}${q.items.length?`<small>${inventory(q)}</small>`:''}</div>${hearts(q)}</div>`).join('');
+  renderActions();
   $('end').disabled=state.hold||state.won||Boolean(state.lost)||state.introStep!=null||Boolean(state.pendingTurn);
   $('end').hidden=Boolean(state.won||state.lost);
   // Escape progress and the collapse track.
@@ -321,12 +356,12 @@ function update(){
   else if(state.hold)handoff();
 }
 function afterEvents(){
-  drawBoard();
   if(state.hold&&!state.lost&&!state.won)handoff();
   else if(!state.won&&!state.lost&&!E.inMaze(player()))endTurn();
   else{$('dialog').close();render();if(state.won||state.lost)showResult();}
 }
 function endTurn(){
   if(animating)return;
+  inspectNext=false;
   if(E.endTurn()){selected=player().pos;update();}
 }

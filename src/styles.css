@@ -746,3 +746,159 @@ dialog .outline,dialog .guide-tabs button:not(.is-selected){color:#5a3629;backgr
 /* Keep the tremor target visible through the roll, collapse and dodge result. */
 .tile.tremor-target .face{outline:3px solid #ff5c59;outline-offset:-3px;box-shadow:0 0 13px 2px #f74346ca}
 .tile.tremor-target .face::after{box-shadow:inset 0 0 0 3px #ff5c59,inset 0 0 9px #f74346b0}
+
+/* Torchlit halls. Keep the board plane free of filters for Safari 3D compositing. */
+body{background:radial-gradient(ellipse at 25% 40%,#183839,#0a151a 55%,#050a0f)}
+body::before{background:linear-gradient(155deg,#091a21aa,#060b10ee 87%),url({{art:sanctum}}) center/cover;filter:none}
+.bar{background:#091419ed;border-bottom:1px solid #ae8a5366;color:#fceaca}
+.bar .brand,.bar .quiet,.bar .chip{color:#f7e8cb}
+.bar .brand em,.stage-objective>strong,.bar .seal{color:#efc784}
+.bar .chip,.bar .seal{background:#16282b;border-color:#8e805e66}
+.bar .brass,.end.brass,dialog button.gold{background:linear-gradient(#ffe2a1,#d9a557);color:#241905;border:1px solid #ffdb92;border-radius:7px;text-shadow:none}
+.view-tools .icon-btn{background:#142328;color:#ebd6af}
+.view-tools .icon-btn[aria-pressed=true]{background:#8fe1cb}
+.plinth{background:linear-gradient(135deg,#866947,#2a3130 38%,#644829);box-shadow:0 0 0 1px #e5ba79aa,0 18px 42px #000a}
+.board{background:#091012}
+.board .tile.hidden .tile-surface{background:radial-gradient(ellipse at 38% 25%,#26565c24,#04111ccc),url({{art:stone}}) center/cover}
+.board .tile.route-reveal:not(.selected) .face{box-shadow:inset 0 0 0 2px #ffcf74,inset 0 0 24px #ffa72e70}
+.board .tile.route-move:not(.selected) .face{box-shadow:inset 0 0 0 2px #74ffda,inset 0 0 16px #00ffbc70}
+.board .tile:is(.route-reveal,.route-move) .face::after{display:flex;justify-content:flex-end;align-items:flex-end;padding:3%;font:700 clamp(14px,4cqw,22px) Georgia,serif;text-shadow:0 1px 3px #000;pointer-events:none}
+.board .tile.route-reveal .face::after{content:'✧';color:#ffdf9e}
+.board .tile.route-move .face::after{content:'◆';color:#79ffe0}
+.scene{position:relative}
+.sparks{position:absolute;inset:3%;pointer-events:none;background:radial-gradient(ellipse at 20% 50%,#ef972931,transparent 63%)}
+.sparks i{position:absolute;bottom:0;left:4%;width:3px;height:3px;border-radius:50%;background:#ffdd92;box-shadow:0 0 6px 2px #ff8f32;opacity:0}
+.sparks i:nth-child(2){left:48%;animation-delay:-2s}
+.sparks i:nth-child(3){left:94%;animation-delay:-4s}
+.sparks i:nth-child(4){left:98%;animation-delay:-1s}
+.sparks i:nth-child(5){left:1%;animation-delay:-5s}
+.sparks i:nth-child(6){left:70%;animation-delay:-3s}
+@media(prefers-reduced-motion:no-preference){
+ .sparks i{animation:rise 6s ease-out infinite}
+ .tile.current .pawn:not(.downed){animation:breathe 3.4s ease-in-out infinite}
+ .board .tile .pawn.monster{animation:prowl 2.5s ease-in-out infinite}
+ .tile.secured .tile-icon,.tile.gate.open .tile-icon{animation:beacon 2.8s ease-in-out infinite}
+ .sparks{animation:torch 4s ease-in-out infinite}
+}
+@keyframes rise{20%,65%{opacity:.8}100%{transform:translate(1vw,calc(var(--board) * -.9));opacity:0}}
+@keyframes breathe{50%{transform:translateY(-3%) scale(1.04);box-shadow:0 4px 10px #ffd87e96}}
+@keyframes prowl{50%{transform:scale(1.09) rotate(-4deg);box-shadow:0 0 14px #ff492e}}
+@keyframes beacon{50%{filter:drop-shadow(0 0 6px #ffda61) brightness(1.3)}}
+@keyframes torch{40%{opacity:.6}75%{opacity:.95}}
+.turn-card,.action-card,.party.card{background:linear-gradient(115deg,#193033,#101c23);border:1px solid #88744e99;border-radius:10px;color:#fff2d7}
+.turn-card{border-inline-start:3px solid #e9b66a}
+.turn-card .eyebrow,.turn-card .ap,.turn-card .ap span,.turn-card .active h3,.turn-card .active .quiet,.selected-help strong,.action-card .quiet,.action-card .hint{color:#ffe2ab}
+.turn-card .active p,.selected-help,.turn-card .item-count,.turn-card .token-count{color:#c2d9d4}
+.turn-card .ap i:not(.spent){background:#82e5cf;box-shadow:0 0 6px #41d6b877}
+.action-card .action,.action-heading .icon-btn,#pack,.turn-card .active .quiet{background:#233b3e;border:1px solid #527075;color:#f4e8cd;border-radius:7px}
+.action-card .action small,.action-card .action-symbol{color:#8be8d2}
+.action-card .action:hover:not(:disabled){background:#305251;color:white}
+#pack{padding:3px 7px;font-size:12px;min-height:30px;white-space:nowrap}
+#pack .glyph{vertical-align:middle}
+#notice{position:fixed;z-index:100;inset:14% auto auto 50%;transform:translateX(-50%);background:#08181ef5;color:#ffde9b;border:1px solid #c99f60;padding:12px 18px;border-radius:24px;pointer-events:none;width:max-content;max-width:93vw}
+dialog{border-radius:14px;box-shadow:0 20px 65px #000b}
+dialog::backdrop{background:#030d13bb}
+#dialog:has(.title-scene){padding:0;width:min(94vw,540px);border:1px solid #b48c54;background:#081316}
+.title-scene{padding:clamp(100px,32dvh,350px) 8% 18px;text-align:center;background:linear-gradient(transparent 10%,#07141b44 31%,#07141bf5 58%,#07141b 82%),url({{art:entry}}) 50% 10%/cover}
+.title-scene .eyebrow,.title-scene h2 em,.title-scene button.quiet{color:#ffd38a}
+.title-scene h2{color:#fff1d9;font:normal clamp(28px,6vw,40px)/1 Georgia;margin:14px auto;text-shadow:0 2px 10px black}
+.title-scene h2 em{display:block;font-size:1.6em}
+.title-scene p{color:#d1ded9;line-height:1.5;margin:18px auto;font-size:14px}
+.title-scene button{display:block;width:100%;margin-top:8px;min-height:46px}
+.title-scene button.outline{background:#10252c;color:#fbe1b2;border-color:#ac915b}
+.expedition-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
+.menu-entry{border-radius:9px}
+.play-style,.teach{display:flex;gap:8px;align-items:center;margin:12px 0}
+.play-style label{display:flex;align-items:center;flex:1;padding:8px;min-height:50px;background:#fff4db;border:1px solid #b49067;border-radius:8px}
+.play-style label:has(:checked){background:#173638;color:#fff1cd}
+.play-style input,.teach input{accent-color:#c68f36}
+.setup-player{grid-template-columns:50px minmax(0,1fr) minmax(0,1.15fr);padding:10px;background:#fff4df;border:1px solid #c3ab84;border-radius:10px;gap:7px}
+.setup-player .portrait,.setup-player .character-back{width:48px;height:48px}
+.setup-player select,.setup-player input,.settings select{min-width:0;width:100%;min-height:44px;background:#172d32;color:#ffe6b3;border-radius:6px;font-size:16px}
+.supply{display:flex;align-items:center;gap:12px;margin-block:12px}
+.supply img{width:62px;border-radius:6px}
+.supply p{margin:4px 0}
+@media(max-width:860px) and (orientation:portrait){
+ html,body{overflow:auto}
+ .bar{padding-top:max(5px,env(safe-area-inset-top))}
+ .table{min-height:min-content;flex:1 0 auto}
+ .stage{flex:1 0 auto}
+ .stage .scene,.stage.flat .scene{flex:none;min-height:0;height:calc(var(--board) * 1.11)}
+ :root{--board:min(calc(100vw - 42px),max(235px,calc(100dvh - 430px)),585px)}
+ .legend{display:none}
+ .bar nav button,.stage-tools .view-tools .icon-btn,.action-heading .icon-btn,.active #roles-help,.end.brass,.action-list .action{min-width:44px;min-height:44px;font-size:13px}
+ .bar .chip,.rotation-indicator,.selected-help,.turn-card .active p,.action-card .action small,.turn-card .ap,.doom-card #progress p,.progress-line strong{font-size:12px}
+ .selected-help span{line-height:1.25}
+ .active p:has(#pack){display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+ .turn-card .token-count{display:none}
+ .turn-card .active h3{overflow-wrap:anywhere}
+ .action-card .more-actions{min-height:36px;font-size:13px}
+ .doom span{font-size:10px;height:14px}
+ .hud{padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(min-width:700px) and (max-width:860px) and (orientation:portrait){
+ .table .hud{display:grid;grid-template-columns:1fr 1.2fr}
+ .doom-card{grid-column:1/-1}
+ .table .turn-card,.table .action-card{padding:14px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .table .hud{overflow:auto;padding-bottom:env(safe-area-inset-bottom)}
+ .bar{padding-inline:max(12px,env(safe-area-inset-left))}
+ .table{padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+}
+#menu-toggle,.turn-card #roles-help{color:#ffdfa1}
+.board .tile.route-reveal:not(.selected) .face::after{box-shadow:inset 0 0 0 2px #fbd289,inset 0 0 15px #ffa12b66}
+.board .tile.route-move:not(.selected) .face::after{box-shadow:inset 0 0 0 2px #85ffdd,inset 0 0 15px #5fffcd77}
+@media(max-width:699px) and (orientation:portrait){
+ .action-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:end}
+ #actions{display:contents}
+ .action-heading,.finished-action{grid-column:1/-1}
+ #actions>.action-list{display:flex;overflow-x:auto;padding:0}
+ #actions>.action-list>.action{flex:1;min-width:115px;gap:5px}
+ .action-card .end{grid-column:2;grid-row:2;width:auto;margin:0;padding-inline:13px}
+ .action-card .more-actions{grid-column:1/-1;margin:0;min-height:32px}
+ .action-card .hint{margin:0}
+ .stage .scene,.stage.flat .scene{height:calc(var(--board) * 1.08)}
+ .bar nav .quiet{padding-inline:3px}
+ .turn-card .active p:has(#pack){margin:0}
+ .doom-card #progress p{font-size:11px}
+ .hud{padding:0}
+}
+@media(max-height:740px) and (orientation:portrait){
+ .turn-card .turn-top{position:absolute;right:8px;top:4px}
+ .turn-card{position:relative}
+ .turn-top .eyebrow{display:none}
+ .turn-card .active #roles-help{align-self:end;min-height:38px}
+ .stage-tools .stage-signals{font-size:10px}
+ .table{gap:2px}
+}
+dialog .settings label,dialog .hint{color:#664b37}
+dialog .setup-player p{line-height:1.35}
+#dialog:has(#seats) .buttons{position:sticky;bottom:-1px;background:var(--paper);padding:8px 0;box-shadow:0 -8px 10px var(--paper)}
+@media(max-width:699px) and (orientation:portrait){
+ .doom-card .progress-line{display:none}
+ .doom-card #progress{display:block}
+ .doom-card #progress p:not(.doom-legend){text-align:center;font-size:12px}
+ .action-card .action-name{overflow-wrap:anywhere}
+ .action-card .action-symbol{display:none}
+ .action-card .action small{flex:none}
+ .action-card .action{font-size:12px}
+ .action-card:has(#more-actions) .action-heading .selected-help span{display:none}
+ .action-card:has(#more-actions) .action-heading .selected-help{margin:0}
+ .action-card .more-actions{min-height:35px}
+}
+dialog .icon-btn{color:#ffe4ac;background:#162a2e;min-width:44px;min-height:44px}
+.trap-reel{grid-column:1/-1}
+@media(max-width:699px) and (orientation:portrait){
+ #dialog:has(#seats) .setup-banner{height:70px}
+ #dialog:has(#seats) .buttons{gap:6px;justify-content:stretch}
+ #dialog:has(#seats) .buttons button{padding-inline:6px;font-size:13px;flex:auto;min-height:44px}
+ #dialog:has(#seats) .setup-player{padding:6px;grid-template-columns:38px minmax(0,1fr) minmax(0,1.25fr)}
+ #dialog:has(#seats) .setup-player :is(.portrait,.character-back){width:38px;height:38px}
+}
+.rotating #notice{top:8%;font-size:14px}
+@media(max-height:540px) and (orientation:landscape){.rotating #notice{top:2%}}
+body:has(dialog[open]:not(.board-event)) .stage *{animation-play-state:paused}
+@media(min-width:700px) and (max-width:860px) and (orientation:portrait){
+ .stage .scene,.stage.flat .scene{height:calc(var(--board) * 1.06)}
+}

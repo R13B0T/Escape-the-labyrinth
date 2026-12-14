@@ -1,8 +1,14 @@
 # Escape the Labyrinth
 
-A co-operative, pass-and-play labyrinth game for 2–4 players on one iPad, built to playtest a future physical board game.
+A web game for iPhone, iPad and desktop. Lead 2–4 explorers solo or share turns on one device.
 
-- **Play:** open `Escape-the-Labyrinth.html` in Safari on the iPad. It's a single offline file, so add it to the Home Screen for full screen.
+[Play the web edition](https://r13b0t.github.io/Escape-the-labyrinth/) · [Original playtest](https://r13b0t.github.io/Escape-the-labyrinth/backup/index.html)
+
+Tap an adjacent gold star to reveal a tile or a teal diamond to move. Both cost 1 AP. To inspect first, turn off Quick taps in the menu, or open your pack and choose Inspect a tile. The menu also lets you change handoffs, animation speed and card dismissal independently. Routine rotation events advance automatically.
+
+Saves stay in the current browser on the current device. The web edition copies the original save on first use if available, then saves separately. Choose New game to set up another party.
+
+- **Play:** open `Escape-the-Labyrinth.html` in Safari on iPhone or iPad. It's a single offline file, so add it to the Home Screen for full screen.
 - **Rules:** [`Escape-the-Labyrinth-Rules.md`](Escape-the-Labyrinth-Rules.md)
 - **New artwork:** [`ART-BRIEF.md`](ART-BRIEF.md)
 
@@ -11,7 +17,7 @@ A co-operative, pass-and-play labyrinth game for 2–4 players on one iPad, buil
 | Path | What it is |
 |---|---|
 | `src/engine.js` | All game rules, with no DOM access. Used by the game and by the simulator, so balance numbers come from the same code people play. |
-| `src/ui/*.js` | The iPad interface: the 3D board, HUD, dialogs and animations. Joined in file-name order. |
+| `src/ui/*.js` | The web interface: the 3D board, HUD, dialogs and animations. Joined in file-name order. |
 | `src/styles.css` | The tabletop visual design. Art slots are written `{{art:slot}}`. |
 | `src/template.html` | The page shell. |
 | `assets/` | Artwork, one file per slot. See the art brief. |

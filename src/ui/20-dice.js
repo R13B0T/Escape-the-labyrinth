@@ -97,9 +97,9 @@ async function rollOnBoard(){
         tray.append(node);
         if(still)return;
         node.classList.add('rolling');
-        await animateThrow(node,board,{x:board.width*.11,y:board.height*(.82-index*.11)},eventDuration(1120+index*40));
+        await animateThrow(node,board,{x:board.width*.11,y:board.height*(.82-index*.11)},eventDuration(550+index*30));
       }));
-      await pause(eventDuration(460));
+      await pause(eventDuration(220));
       tray.replaceChildren();
     }
   }finally{

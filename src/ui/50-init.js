@@ -8,7 +8,7 @@ function opening(step=0,firstRun=false){
   </div>`;
   const pages=[
     {title:'Find your starting tile',art:'gate',body:`Your numbered portraits stand on the board. The active player is outlined in gold at <strong>${at(p.pos)}</strong>. The green arch at <strong>${at(state.gate)}</strong> is the exit. You control all explorers, one turn at a time.`},
-    {title:'Explore beyond the walls',art:'stone',body:`Tap a tile next to your portrait. <strong>Move here</strong> along an open corridor, <strong>Reveal tile</strong> to uncover a space behind the wall, or <strong>Force a crossing</strong> for 3 AP through a wall. ${E.trapsHidden()?'<strong>Traps are hidden</strong>: a revealed corridor might be trapped, and you only find out when you step on it. A Torch reveals a tile’s layout, while stepping onto it exposes any trap.':'Red tiles are traps.'} Each corridor can be <strong>searched once</strong> for items.`},
+    {title:'Explore beyond the walls',art:'stone',body:`Tap a lit adjacent tile to move (teal) or reveal (gold) for 1 AP. For other actions, switch off Quick taps in Menu. <strong>Move here</strong> along an open corridor, <strong>Reveal tile</strong> to uncover a space behind the wall, or <strong>Force a crossing</strong> for 3 AP through a wall. ${E.trapsHidden()?'<strong>Traps are hidden</strong>: a revealed corridor might be trapped, and you only find out when you step on it. A Torch reveals a tile’s layout, while stepping onto it exposes any trap.':'Red tiles are traps.'} Each corridor can be <strong>searched once</strong> for items.`},
     {title:'Your tokens and the team’s pedestals',art:'pedestal',diagram:exampleTokens,body:`You start with <strong>2 personal tokens</strong>. A <strong>secured pedestal</strong> holds one token from each of <strong>two different players</strong>. Your two tokens can help secure two different pedestals.`},
     {title:'Secure pedestals, open the gate',art:'pedestal',body:`Place your token on a revealed pedestal, or meet a teammate there and choose <strong>Secure with [name]</strong>. A lone token can be knocked loose by a Minotaur. In this ${goal}-player game, secure <strong>${goal} pedestals</strong> to open the gate, then move onto the gate and spend <strong>1 AP per explorer</strong> to leave.`},
     {title:'The labyrinth is falling',art:'minotaur-token',body:`After every turn, tiles in the gold column rotate. ${m.roundHunt?'Minotaurs hunt after the last explorer in each round.':'Minotaurs move after every turn.'} ${m.charge?'In Expert, Minotaurs charge along clear, revealed corridors at any distance. Otherwise, they track standing explorers <strong>within two steps</strong>, counting across and up or down. Tied explorers are drawn at random.':m.pursuit?'A Minotaur <strong>tracks the nearest standing explorer</strong> within three tiles. Tied explorers are drawn at random.':'On a 5 or 6 it <strong>hunts</strong> the explorer who just finished, if they are one tile away.'} From round <strong>${m.collapseFrom}</strong>, a tremor at the end of each round turns a tile to rubble. At the end of round <strong>${m.rounds}</strong> the labyrinth falls. A downed player who is hit again is lost, while the remaining explorers can still escape.`},
@@ -28,12 +28,39 @@ function opening(step=0,firstRun=false){
   if(step)$('prev-opening').onclick=()=>advance(step-1);
   $('next-opening').onclick=()=>last?finish():advance(step+1);
 }
+function inventoryDialog(){
+  const p=player();
+  const cards=p.items.map(name=>`<article class="supply"><img alt="" src="${art(itemCards[name]?.slot)}"><div><strong>${escapeHtml(name)}</strong><p>${escapeHtml(items[name]??'')}</p></div></article>`).join('');
+  showDialog(`<div class="sheet-heading"><h2>${escapeHtml(p.name)}’s pack</h2><button class="icon-btn" id="close-pack" aria-label="Close pack">${glyph('close')}</button></div>
+    ${cards||'<p>Search a revealed corridor to find supplies.</p>'}
+    <p>${E.available(state.active)} personal tokens available</p>
+    <button class="gold" id="inspect-pack">Inspect a tile</button>`);
+  $('close-pack').onclick=()=>$('dialog').close();
+  $('inspect-pack').onclick=()=>{$('dialog').close();inspectNext=true;announceTurn('Tap a tile to see available actions');};
+}
+let inspectNext=false;
 function expeditionMenu(){
   const routes=[
+    ['mark','New expedition','Choose solo or pass & play',setupDialog],
+    ['party',state.solo?'Playing solo':'Playing pass & play',state.solo?'Switch to shared turns':'Control all explorers without handoffs',()=>{
+      state.solo=!state.solo;
+      save();
+      expeditionMenu();
+    }],
     ['party','Party','Health, supplies and abilities',roleDialog],
     ['book','Field guide','Actions, characters and items',()=>fieldGuide()],
     ['log','Session log','Review turns and export results',journalDialog],
-    ['move',autoAdvance?'Auto-advance events on':'Auto-advance events off','Use quicker animations and advance events automatically',()=>{
+    ['move',quick?'Quick taps on':'Quick taps off','Tap a lit tile to move or reveal for 1 AP. Switch off to inspect first.',()=>{
+      quick=!quick;
+      try{localStorage.setItem('maze-quick',quick?'on':'off');}catch{}
+      expeditionMenu();
+    }],
+    ['warp',fast?'Speed · Fast':'Speed · Normal','Change animation speed',()=>{
+      fast=!fast;
+      try{localStorage.setItem('maze-fast',fast?'on':'off');}catch{}
+      expeditionMenu();
+    }],
+    ['move',autoAdvance?'Auto-advance events on':'Auto-advance events off','Dismiss event cards automatically. Rotations always continue.',()=>{
       autoAdvance=!autoAdvance;
       try{localStorage.setItem(autoAdvanceKey,autoAdvance?'on':'off');}catch{}
       expeditionMenu();
@@ -45,7 +72,7 @@ function expeditionMenu(){
       expeditionMenu();
     }]
   ];
-  showDialog(`<div class="sheet-heading"><h2>Expedition</h2><button class="icon-btn" id="close-menu" aria-label="Close menu" autofocus>${glyph('close')}</button></div>
+  showDialog(`<div class="sheet-heading"><h2>Expedition menu</h2><button class="icon-btn" id="close-menu" aria-label="Close menu" autofocus>${glyph('close')}</button></div>
     <div class="expedition-menu">${routes.map(([icon,label,detail],i)=>`<button class="menu-entry" data-expedition="${i}">${glyph(icon)}<span><strong>${label}</strong><small>${detail}</small></span>${glyph('move')}</button>`).join('')}</div>`);
   $('dialog').classList.add('guide-sheet');
   $('close-menu').onclick=()=>$('dialog').close();
@@ -75,7 +102,20 @@ $('board').onclick=e=>{
   const btn=e.target.closest('[data-tile]');
   if(!btn||animating||state.hold||state.won||state.lost||state.events.length)return;
   if(state.pendingTurn)return;
-  selected=Number(btn.dataset.tile);render();
+  const tile=Number(btn.dataset.tile);
+  const inspect=inspectNext;
+  inspectNext=false;
+  if(!inspect&&quick&&!e.shiftKey&&e.detail!==0){
+    const options=E.options(tile);
+    const index=options.findIndex(a=>!a.disabled&&['move','reveal'].includes(a.type));
+    if(index>=0){
+      selected=tile;
+      actions=options;
+      performAction(index);
+      return;
+    }
+  }
+  inspectTile(tile);
   $('board').querySelector(`[data-tile="${selected}"]`).focus({preventScroll:true});
 };
 $('actions').onclick=e=>{
@@ -94,7 +134,7 @@ async function performAction(index){
     before.monsters.some(m=>after.monsters.find(n=>n.id===m.id)?.pos!==m.pos);
   if(changed){
     animating=true;
-    document.querySelectorAll('#actions button,#end,.bar button').forEach(b=>{b.disabled=true;});
+    document.querySelectorAll('#actions button,#active button,#end,.bar button').forEach(b=>{b.disabled=true;});
     try{await animateBoard(before,after);}finally{
       animating=false;
       document.querySelectorAll('.bar button').forEach(b=>{b.disabled=false;});
@@ -121,11 +161,33 @@ $('export').onclick=()=>{
 };
 applyView();
 let saved=null;
-try{saved=JSON.parse(localStorage.getItem(key));}catch{}
+try{saved=JSON.parse(localStorage.getItem(key)??localStorage.getItem('labyrinth-pass-play-4'));}catch{}
 if(saved?.version===4&&saved.tiles?.length===25&&modes[saved.mode]){
   state=E.set(saved);
   selected=player().pos;update();
 }else{
   const firstParty=shuffle(roles.map((_,i)=>i)).slice(0,3).map((role,i)=>({name:`Player ${i+1}`,role}));
-  start('Standard',firstParty,true);
+  state=E.start("Standard",firstParty,true);
+  state.solo=true;
+  selected=player().pos;
+  render();
+  titleScreen();
+}
+
+function titleScreen(){
+  showDialog(`<section class="title-scene">
+    <div class="eyebrow">The halls of Crete</div>
+    <h2>Escape the <em>Labyrinth</em></h2>
+    <p>Secure the pedestals. Outrun the Minotaur.<br>Reach the gate before the maze falls.</p>
+    <button class="gold" id="venture" autofocus>Solo expedition →</button>
+    <button class="outline" id="custom">Choose party &amp; play mode</button>
+    <button class="quiet" id="learn">Learn to play</button>
+  </section>`);
+  $('dialog').oncancel=e=>e.preventDefault();
+  $('venture').onclick=()=>{$('dialog').close();start('Standard',firstPartyForSolo());};
+  $('custom').onclick=setupDialog;
+  $('learn').onclick=()=>opening(0,true);
+}
+function firstPartyForSolo(){
+  return state.players.map(({role},i)=>({role,name:'Explorer '+(i+1)}));
 }

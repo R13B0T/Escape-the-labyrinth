@@ -3,15 +3,16 @@ function setupDialog(){
   const count=state.players.length;
   const draft=Array.from({length:4},(_,i)=>({name:state.players[i]?.name??`Player ${i+1}`,role:null}));
   const deck=shuffle(roles.map((_,i)=>i));
-  showDialog(`<div class="setup-banner"></div><div class="eyebrow">Expedition setup</div><h2>Set up a new game</h2>
-    <div class="settings"><label>Players<select id="count">${[2,3,4].map(n=>`<option ${n===count?'selected':''}>${n}</option>`).join('')}</select></label>
+  showDialog(`<div class="setup-banner"></div><div class="eyebrow">Expedition setup</div><h2>Choose your party</h2>
+    <div class="play-style"><label><input type="radio" name="play" id="solo" ${state.solo?'checked':''}> Solo expedition</label><label><input type="radio" name="play" ${state.solo?'':'checked'}> Pass &amp; play</label></div>
+    <div class="settings"><label>Explorers<select id="count">${[2,3,4].map(n=>`<option ${n===count?'selected':''}>${n}</option>`).join('')}</select></label>
     <label>Difficulty<select id="difficulty">${Object.keys(modes).map(m=>`<option ${m===currentMode?'selected':''}>${m}</option>`).join('')}</select></label></div>
-    <p id="mode-description"></p><p class="hint">Draw one random character per player. Each role appears once in the deck.</p>
-    <div id="seats"></div><div class="buttons"><button class="outline" id="cancel-setup">Keep current game</button>
-    <button class="outline" id="draw-remaining">Draw remaining</button><button class="gold" id="start-game" disabled>Enter the maze →</button></div>`);
+    <p id="mode-description"></p><p class="hint">Choose unique roles or let fate decide. Solo controls the whole party.</p>
+    <div id="seats"></div><label class="teach"><input id="teach" type="checkbox"> Show quick guide</label><div class="buttons"><button class="outline" id="cancel-setup">Back</button>
+    <button class="outline" id="draw-remaining">Randomise party</button><button class="gold" id="start-game" disabled>Enter the maze →</button></div>`);
   const activeSeats=()=>draft.slice(0,Number($('count').value));
   function drawRole(index){
-    const used=new Set(draft.map(seat=>seat.role));
+    const used=new Set(activeSeats().map(seat=>seat.role));
     if(draft[index].role===null)draft[index].role=deck.find(role=>!used.has(role));
   }
   function seats(reveal=[]){
@@ -21,34 +22,35 @@ function setupDialog(){
       const card=picked?portrait(p.role,color(i)):'<span class="character-back" aria-hidden="true">◇</span>';
       return `<div class="setup-player ${reveal.includes(i)?'character-revealed':''}">${card}
         <input data-name="${i}" aria-label="Player ${i+1} name" maxlength="22" value="${escapeHtml(p.name)}">
-        ${picked?`<strong class="dealt-role">${roles[p.role][0]}</strong>`:`<button class="outline character-draw" data-draw="${i}">Draw character</button>`}
+        <select data-role="${i}" aria-label="Explorer ${i+1} role"><option value="">Choose role</option>${roles.map(([name],r)=>`<option value="${r}" ${r===p.role?'selected':''} ${players.some(q=>q!==p&&q.role===r)?'disabled':''}>${name}</option>`).join('')}</select>
         ${picked?`<p>${roles[p.role][1]}</p>`:''}</div>`;
     }).join('');
     const ready=players.every(p=>p.role!==null);
     $('start-game').disabled=!ready;
-    $('draw-remaining').disabled=ready;
+    $('draw-remaining').textContent=ready?'Shuffle roles':'Draw remaining';
   }
   const description=()=>{$('mode-description').textContent=modes[$('difficulty').value].description;};
-  $('difficulty').onchange=description;$('count').onchange=()=>seats();
+  $('difficulty').onchange=description;$('count').onchange=()=>{draft.slice(activeSeats().length).forEach(p=>p.role=null);seats();};
   $('seats').oninput=e=>{if(e.target.matches('[data-name]'))draft[Number(e.target.dataset.name)].name=e.target.value;};
-  $('seats').onclick=e=>{
-    const button=e.target.closest('[data-draw]');
-    if(!button)return;
-    const i=Number(button.dataset.draw);
-    drawRole(i);seats([i]);
-    ($('seats').querySelector('[data-draw]')??$('start-game')).focus({preventScroll:true});
+  $('seats').onchange=e=>{
+    if(!e.target.matches('[data-role]'))return;
+    const i=Number(e.target.dataset.role);
+    draft[i].role=e.target.value===''?null:Number(e.target.value);
+    seats([i]);
+    $('seats').querySelector('[data-role="'+i+'"]').focus({preventScroll:true});
   };
   $('draw-remaining').onclick=()=>{
+    if(activeSeats().every(p=>p.role!==null)){draft.forEach(p=>p.role=null);deck.splice(0,deck.length,...shuffle(roles.map((_,i)=>i)));}
     const reveal=activeSeats().flatMap((p,i)=>p.role===null?[i]:[]);
     reveal.forEach(drawRole);seats(reveal);
     $('start-game').focus({preventScroll:true});
   };
-  $('cancel-setup').onclick=()=>$('dialog').close();
+  $('cancel-setup').onclick=()=>state.introStep!=null?titleScreen():$('dialog').close();
   $('start-game').onclick=()=>{
     const party=activeSeats().map(({name,role},i)=>({name:name.trim()||`Player ${i+1}`,role}));
     if(party.some(p=>p.role===null))return;
     const mode=$('difficulty').value;
-    $('dialog').close();start(mode,party,true);
+    $('dialog').close();start(mode,party,$('teach').checked,$('solo').checked);
   };
   description();seats();
 }

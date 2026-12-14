@@ -2,14 +2,19 @@ const autoAdvanceKey='labyrinth-auto-advance';
 let autoAdvance=false;
 try{autoAdvance=localStorage.getItem(autoAdvanceKey)==='on';}catch{}
 
-const eventDuration=ms=>autoAdvance?Math.round(ms*.46):ms;
+let fast=false,quick=true;
+try{
+  fast=localStorage.getItem('maze-fast')==='on';
+  quick=localStorage.getItem('maze-quick')!=='off';
+}catch{}
+const eventDuration=ms=>fast?Math.round(ms*.55):ms;
 
 function enableEventButton(button,notice){
   button.disabled=false;
   button.focus({preventScroll:true});
   if(!autoAdvance)return;
   const stage=button.id;
-  const delay=stage==='reveal-card'?180:Math.min(700,260+notice.body.length*2);
+  const delay=stage==='reveal-card'?400:Math.min(4200,900+notice.body.length*24);
   setTimeout(()=>{
     if(autoAdvance&&state.events[0]===notice&&button.isConnected&&button.id===stage&&!button.disabled)button.click();
   },delay);
@@ -36,7 +41,7 @@ function showTrapOutcome(notice){
     <button class="brass" id="event-next" disabled>${state.events[1]?.kind==='Trap dodge roll'?'See dodge roll':'Continue'} →</button>
   </section>`;
   $('end').hidden=true;
-  const locked=[...document.querySelectorAll('.bar button:not(:disabled),.view-tools button:not(:disabled)')];
+  const locked=[...document.querySelectorAll('.bar button:not(:disabled),#active button:not(:disabled),.view-tools button:not(:disabled)')];
   locked.forEach(button=>{button.disabled=true;});
   const choices=[...panel.querySelectorAll('.trap-outcomes > span')],next=$('event-next');
   const highlight=index=>choices.forEach((option,i)=>option.classList.toggle('lit',i===index));
@@ -90,7 +95,7 @@ function showItemCard(notice){
     relic.classList.add('is-revealed');
     if(!reduceMotion()){
       const animations=relic.getAnimations();
-      if(autoAdvance)animations.forEach(animation=>{animation.playbackRate=2;});
+      if(fast)animations.forEach(animation=>{animation.playbackRate=2;});
       await Promise.all(animations.map(animation=>animation.finished.catch(()=>{})));
     }
     details.inert=false;
@@ -103,8 +108,31 @@ function showItemCard(notice){
     enableEventButton(button,notice);
   };
 }
+// Resolve the recorded rotation scenes in order without interrupting the board.
+async function playRotation(notice){
+  $('dialog').close();
+  const controls=document.querySelectorAll('.bar,.table');
+  controls.forEach(el=>el.inert=true);
+  document.body.classList.add('rotating');
+  try{
+    if(notice.before){
+      announceTurn(notice.kind+' · '+at(notice.focusTile)+(notice.spin?' ↻ '+notice.spin.degrees+'°':' · held'));
+      await animateBoard(notice.before,notice.scene,notice);
+    }else{
+      drawBoard(notice.scene,notice.column);
+      announceTurn(notice.title+' · '+notice.roll+' rolled');
+    }
+    await pause(eventDuration(reduceMotion()?180:260));
+  }finally{
+    controls.forEach(el=>el.inert=false);
+    document.body.classList.remove('rotating');
+    $('notice').hidden=true;
+    if(state.events[0]===notice)nextEvent();
+  }
+}
 function eventDialog(){
   const notice=state.events[0];
+  if(notice.kind.startsWith('Rotation')){playRotation(notice);return;}
   const tremor=notice.kind==='Collapse'||notice.kind==='Collapse dodge roll';
   const focusClass=tremor?'tremor-target':undefined;
   if(notice.before||notice.scene)drawBoard(notice.before??notice.scene,notice.column,notice.focusTile,focusClass);

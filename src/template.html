@@ -19,6 +19,7 @@
   <div class="bar-status"><span class="chip" id="mode"></span><span class="chip" id="round"></span></div>
   <nav aria-label="Game controls"><button id="menu-toggle" class="quiet" aria-label="Open expedition menu">Menu</button><button id="new" class="brass">New game</button></nav>
 </header>
+<div id="notice" role="status" hidden></div>
 <main class="table">
   <section class="stage" id="stage" aria-label="Game board">
     <div class="stage-tools">
@@ -26,6 +27,7 @@
       <span class="view-tools"><button class="icon-btn" id="view-left" aria-label="Turn the board left" title="Turn the board left">↺</button><button class="icon-btn" id="view-flat" aria-label="Toggle flat view" title="Flat or tilted view">◱</button><button class="icon-btn" id="view-right" aria-label="Turn the board right" title="Turn the board right">↻</button></span>
     </div>
     <div class="scene">
+      <div class="sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="board3d" id="board3d">
         <div class="plinth" aria-hidden="true"><span class="plinth-side s"></span><span class="plinth-side n"></span><span class="plinth-side e"></span><span class="plinth-side w"></span></div>
         <div class="columns" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span><span>E</span></div>
