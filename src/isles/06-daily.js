@@ -32,26 +32,47 @@ setInterval(() => {
   const clock = $('.game.on .race-time');
   if (clock) clock.textContent = formatTime(raceTime());
 }, 500);
-function dailyMenu(day = today(), target = null) {
+// Only today's selection follows the clock. Dated challenges, replays and
+// active races keep their original layouts even after midnight.
+let dailyRefresh;
+function refreshDailyMenu() {
+  const day = $('#overlay.on .daily-sheet')?.dataset.currentDay;
+  if (!day || day === today()) return false;
+  dailyMenu();
+  return true;
+}
+window.addEventListener('pageshow', refreshDailyMenu);
+document.addEventListener('visibilitychange', refreshDailyMenu);
+function dailyMenu(challengeDay = null, target = null) {
+  if (busy) return;
+  const day = challengeDay ?? today();
   const best = record.times?.[day];
   const inProgress = running() && s.daily === day && s.race;
   sheet(
     'Daily maze',
     `
-    <div class="daily-date">${icon('mark', 19)} ${day} · Standard · UTC</div>
+    <div class="daily-date">${icon('mark', 19)} ${day} · Standard · AEST</div>
     ${target != null ? `<div class="target">Time to beat <strong>${formatTime(target)}</strong></div>` : ''}
     ${teamStrip(dailyTeam(day))}
-    <p>Everyone gets the same board and team. The clock starts after the briefing and keeps running if you leave.</p>
+    <p>Same tiles, team and starting positions for everyone. Resets at midnight AEST. The timer starts after the briefing and keeps running if you leave.</p>
     ${best != null ? `<div class="target">Personal best <strong>${formatTime(best)}</strong></div>` : ''}
     ${inProgress ? row('Resume daily maze', "show('game')", formatTime(raceTime())) : ''}
-    <button class="gold" id="start-daily" onclick="newDaily('${day}',${target})">Start daily maze</button>
+    <button class="gold" id="start-daily">Start daily maze</button>
     ${shareButton(day, best)}
   `,
   );
+  $('#start-daily').onclick = () => newDaily(challengeDay, target);
   $('.sheet').classList.add('daily-sheet');
+  clearTimeout(dailyRefresh);
+  if (!challengeDay) {
+    $('.daily-sheet').dataset.currentDay = day;
+    const midnight = Date.parse(day + 'T00:00:00Z') + 86400000 - aestOffset;
+    dailyRefresh = setTimeout(refreshDailyMenu, Math.max(0, midnight - Date.now()));
+  }
 }
-function newDaily(day = today(), target = null) {
-  draft = { chapter: null, daily: day, target };
+function newDaily(day = null, target = null) {
+  if (day == null && refreshDailyMenu()) return;
+  draft = { chapter: null, daily: day ?? today(), currentDaily: day == null, target };
   confirmStart();
 }
 function raceResult() {
@@ -82,6 +103,7 @@ function challengeURL(day, ms) {
   return url.href;
 }
 async function shareDaily(button, day, ms) {
+  if (refreshDailyMenu()) return;
   const url = challengeURL(day, ms);
   const text = `Escape the Labyrinth · ${day}\n${ms == null ? 'Race me on this maze!' : 'I escaped in ' + formatTime(ms) + '. Can you beat my time?'}`;
   if (navigator.share) {

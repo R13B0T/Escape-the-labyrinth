@@ -142,6 +142,58 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await layout(), original);
     assert.equal(await p.evaluate(() => s.race.target), Math.floor(elapsed / 1000) * 1000);
     console.log('Shared daily board, team, time, reload and challenge link passed');
+    // Brisbane midnight is 14:00 UTC even in January, when Sydney is on AEDT.
+    // Use independent browser profiles to catch any reliance on local settings.
+    const dailyBoards = [];
+    for (const timezoneId of ['Australia/Sydney', 'America/Los_Angeles']) {
+      const page = await b.newPage({ timezoneId });
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.clock.install({ time: new Date('2026-01-14T13:59:00Z') });
+      await page.clock.pauseAt(new Date('2026-01-14T13:59:59Z'));
+      await page.goto('http://127.0.0.1:' + server.address().port + '/');
+      await page.evaluate(() => dailyMenu());
+      const date = page.locator('.daily-date');
+      await page.clock.runFor(999);
+      assert.match(await date.textContent(), /2026-01-14.*AEST/);
+      await page.clock.runFor(1);
+      assert.match(await date.textContent(), /2026-01-15.*AEST/);
+      await page.evaluate(() => $('#start-daily').click());
+      const board = () =>
+        page.evaluate(() => [
+          s.daily,
+          s.players,
+          s.tiles,
+          s.gate,
+          s.monsters,
+          s.column,
+          s.deck,
+          s.stream.value,
+        ]);
+      const initial = await board();
+      assert.equal(initial[0], '2026-01-15');
+      dailyBoards.push(initial);
+      await page.clock.fastForward(86400000);
+      assert.deepEqual(await board(), initial);
+      await page.evaluate(() => {
+        history.replaceState(null, '', '#daily=2026-01-15&time=121');
+        openChallenge();
+        $('#start-daily').click();
+        $('.sheet .row').click();
+      });
+      assert.deepEqual(await board(), initial);
+      assert.equal(await page.evaluate(() => s.race.target), 121000);
+      await page.evaluate(() => {
+        dailyMenu();
+        $('#start-daily').click();
+        $('.sheet .row').click();
+      });
+      const tomorrow = await board();
+      assert.equal(tomorrow[0], '2026-01-16');
+      assert.notDeepEqual(tomorrow[2], initial[2]);
+      await page.close();
+    }
+    assert.deepEqual(dailyBoards[0], dailyBoards[1]);
+    console.log('AEST rollover, cross-timezone starts and dated challenges passed');
     await tap('.game .nav .coin');
     await tap('#refresh-game');
     await p.waitForURL(/refresh=/);

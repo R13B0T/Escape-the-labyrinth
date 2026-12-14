@@ -239,6 +239,8 @@ function confirmStart() {
 }
 function startRun() {
   const { chapter, daily } = draft;
+  // A replacement confirmation can stay open across midnight.
+  if (draft.currentDaily && daily !== today()) return dailyMenu();
   if (chapter != null && locked(chapter)) return;
   // Enforce the team at the game boundary, including replays of older saves.
   const party = daily

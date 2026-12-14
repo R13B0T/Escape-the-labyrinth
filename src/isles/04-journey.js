@@ -84,12 +84,15 @@ const unlockedCount = () => [0, 2, 4].filter((i) => record.best[i]).length;
 const roster = () => roles.slice(0, 9 + unlockedCount());
 const atlas = (id, slot = 'chapters') =>
   `<span aria-hidden="true" class="atlas ${slot}" style="background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 50}%"></span>`;
-const today = () => new Date().toISOString().slice(0, 10);
+// AEST stays at UTC+10 even during daylight saving in Sydney.
+const aestOffset = 10 * 60 * 60 * 1000;
+const today = () => new Date(Date.now() + aestOffset).toISOString().slice(0, 10);
 function configureRun(chapter, daily, seed) {
   E.tuning = { ...E.defaultTuning(), ...chapters[chapter]?.[4] };
   E.rng = Math.random;
   if (!daily) return null;
-  // A separate saved stream keeps daily dice deterministic after a reload.
+  // Seed E.start before it shuffles the tiles and assigns starting positions
+  // in party order. Only resumed runs continue from a saved stream.
   const stream = { value: seed ?? Number(daily.replaceAll('-', '')) };
   E.rng = () => (stream.value = (Math.imul(1664525, stream.value) + 1013904223) >>> 0) / 4294967296;
   return stream;

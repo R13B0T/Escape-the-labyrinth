@@ -6,7 +6,7 @@ A web game for iPhone, iPad and desktop. Lead 2–4 explorers solo or share turn
 
 [Previous web edition](https://r13b0t.github.io/Escape-the-labyrinth/classic/)
 
-**New game** starts a standalone Intro, Standard or Expert maze. Pick a party and choose Solo or Pass & play. **Campaign** opens The Isles. Select an island to see its rule and reward. Each chapter has its own scenery. **Daily maze** uses the same seeded maze and party for the day.
+**New game** starts a standalone Intro, Standard or Expert maze. Pick a party and choose Solo or Pass & play. **Campaign** opens The Isles. Select an island to see its rule and reward. Each chapter has its own scenery. **Daily maze** resets worldwide at midnight AEST (UTC+10 year-round). Each date fixes every tile, trap, explorer starting square and Minotaur position. Active runs, replays and shared challenges keep their original date.
 
 On mobile, **Add to Home Screen** opens installation help. Dismiss it with the × and reopen it from Menu. The book on Home opens the illustrated quick guide. The hunt briefing appears on new runs and can be reopened by tapping the hunt timer above the maze.
 
