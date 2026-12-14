@@ -242,7 +242,7 @@ function tileAdvice(i){
   if(state.openTurn&&i===state.gate)return 'Stand on the open gate and spend 1 AP to leave.';
   if(state.openTurn&&i!==state.gate)return `Gate open at ${at(state.gate)}. Save 1 AP to leave once you reach it.`;
   if(t.seen&&t.kind==='pedestal'){
-    if(t.tokens.length===2)return 'Secured';
+    if(t.tokens.length===2)return t.tokens.includes(state.active)?'Secured · Recall removes protection':'Secured';
     if(player().pos!==i)return t.tokens.length+'/2 tokens · Stand here to place';
     if(state.ap===0)return 'Out of AP';
     const last=E.secureCount()===state.players.length-1;
@@ -253,7 +253,7 @@ function tileAdvice(i){
     if(actions.some(a=>a.type==='secure'))return 'Secure together';
     if(E.monstersAt(i).length)return 'Clear the Minotaur or bring a teammate';
     if(t.tokens.includes(state.active))return 'Your token is here · Another explorer must finish';
-    if(!E.available(state.active))return 'No tokens left · Recall a loose token';
+    if(!E.available(state.active))return 'No tokens left · Recall from Items';
     return 'Waiting for a teammate';
   }
   if(!t.seen)return 'Reveal from an open edge';

@@ -1101,3 +1101,4 @@ body.escape-run .hud{box-shadow:0 0 24px #49e9c12e,0 -1px 0 #86ddbd}
 #dialog .refresh-game{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:6px 10px;margin:4px 0 0;background:none;box-shadow:none;border:none;border-top:1px solid #ffffff26;border-radius:0;color:#b4eedc;font-size:14px}
 #dialog .refresh-game small{font:11px ui-monospace,monospace;color:#bdcbd1}
 #dialog #refresh-status{margin:4px 0;color:white;font-size:13px;text-align:center}
+dialog .recall-token{display:block;width:100%;margin:6px 0;min-height:44px}

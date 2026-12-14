@@ -6,7 +6,7 @@ const actionGuide={
  brace:['brace','Brace a passage','1 AP each','Any explorer can start. While a teammate shares your tile, select the blocked adjacent tile and pay 1 AP. A different explorer on either end of that edge can select the other tile and pay 1 AP to finish. Finishing reveals the destination and opens both directions through future rotations. Crossing costs 1 AP. A collapse at either end breaks the passage.'],
  place:['token','Place a token','1 AP','Spend one of your tokens on your current pedestal. Use two different owners unless one explorer holds both remaining tokens for the final pedestal.'],
  secure:['secure','Place tokens together','1–3 AP','Stand with a teammate on a pedestal. Pay 1 AP for each token placed and 1 extra AP to clear any Minotaur. You can bank AP for this action.'],
- recall:['recall','Recall a token','1 AP','Recover your own single token from an unsecured pedestal, from anywhere on the board.'],
+ recall:['recall','Recall a token','1 AP','From Items, recall one of your tokens from anywhere. A secured pedestal becomes unsecured. Its other token stays in place. An open gate stays open.'],
  search:['search','Search','1 AP','Search your corridor once per game, even if the search fails. Draw on 2, 4, or 6. The Treasure Hunter draws on 3–6.'],
  rescue:['heal','Rescue','2 AP','Restore a downed teammate sharing your tile to 2 health. Another hit to a downed explorer can lose that explorer.'],
  guide:['guide','Guide a teammate','1 AP','Control Freak selects a teammate on the same or an adjacent tile, then a connected destination beside them. Pay when they move.'],

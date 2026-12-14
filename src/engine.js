@@ -375,8 +375,11 @@ function feasible(i,ids){
     !state.tiles.some(t=>t.tokens.length===2&&t.tokens.includes(fixed[0]));
 }
 function recall(id,i){
-  state.tiles[i].tokens=[];
-  note(`${state.players[id].name} recalled their loose token from ${at(i)}.`);
+  const tokens=state.tiles[i].tokens;
+  const index=tokens.indexOf(id);
+  if(index<0)return;
+  tokens.splice(index,1);
+  note(`${state.players[id].name} recalled a token from ${at(i)}.`);
 }
 function escapeCount(){return state.players.filter(p=>p.escaped).length;}
 function stars(){
@@ -570,7 +573,7 @@ function collapseRound(){
     announce('Collapse',`Tremor at ${at(tile)}`,body,{icon:'☗',before,focusTile:tile,dice,rule});
     if(occupied.length&&!t.collapsed&&!(tile===state.gate||adjacent[state.gate].includes(tile)||t.tokens.length===2))occupied.forEach(id=>hit(id,1,'collapse','Falling rubble'));
   }
-  if(!state.lost&&!state.won&&pedestalsLeft()<state.players.length)lose(`Too many pedestals have collapsed. The gate can never open.`,'The Way Is Sealed');
+  if(!state.openTurn&&!state.lost&&!state.won&&pedestalsLeft()<state.players.length)lose(`Too many pedestals have collapsed. The gate can never open.`,'The Way Is Sealed');
 }
 function minotaurPhaseDue(){return !mode().roundHunt||!state.players.slice(state.active+1).some(inMaze);}
 function endTurn(){
@@ -673,7 +676,7 @@ function options(b){
     for(const {q,j} of crew)if(!q.hp&&!state.rescued.includes(j))add(`Rescue ${q.name}`,tune().rescueCost,()=>{q.hp=tune().rescueHp;state.rescued.push(j);state.stats.revived++;announce('Teamwork','Player Rescued',`${p.name} restored ${q.name} to ${tune().rescueHp} health.`,{icon:'♥'});},null,{type:'rescue',target:j});
     if(p.hp&&tile.kind==='floor'&&!(tune().searchOncePerTile&&tile.searched))add('Search for an item',1,()=>search(p),null,{type:'search'});
   }
-  if(tile.tokens.length===1&&tile.tokens[0]===id)add('Recall your loose token',1,()=>recall(id,b),null,{type:'recall'});
+  if(tile.tokens.includes(id))add(tile.tokens.length===2?'Recall · unsecure':'Recall token',1,()=>recall(id,b),null,{type:'recall'});
   if(!p.hp)return actions;
   const rotate=(name,consume,type)=>{
     if(!tile.seen||!(a===b||near))return;

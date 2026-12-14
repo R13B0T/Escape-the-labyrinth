@@ -44,7 +44,7 @@ Explore a shifting, collapsing maze. Secure one pedestal per player and get as m
 - **Finish a pedestal.** A different player stands on it and places their token for 1 AP.
 - **Secure together.** If two players with tokens share a pedestal, the acting player can pay 2 AP to place both tokens.
 - **Clear a Minotaur.** Securing together costs 1 extra AP to drive off any Minotaurs on the tile. A solo placement needs the tile clear.
-- **Loose tokens.** A Minotaur that arrives on a pedestal, however it gets there, knocks a single token back to its owner. You can also recall your own loose token from anywhere for 1 AP.
+- **Loose tokens.** A Minotaur that arrives on a pedestal, however it gets there, knocks a single token back to its owner. Open Items to recall one of your own tokens from any pedestal for 1 AP. A secured pedestal loses its protection and its other token remains. Once opened, the gate stays open.
 
 Secured pedestals survive rotations and tremors. The same pair can secure multiple pedestals. If both remaining tokens belong to one explorer, that explorer can finish the last pedestal alone. Tap Place token once per token for 1 AP each.
 

@@ -30,12 +30,30 @@ function opening(step=0,firstRun=false){
 }
 function inventoryDialog(){
   const p=player();
+  const recalls=state.tiles.map((tile,i)=>{
+    if(!tile.tokens.includes(state.active))return '';
+    const recall=E.options(i).find(a=>a.type==='recall');
+    return `<button class="outline recall-token" data-recall="${i}" ${!recall||recall.disabled?'disabled':''}>Recall from ${at(i)} · 1 AP${tile.tokens.length===2?' · Unsecures':''}</button>`;
+  }).join('');
   const cards=p.items.map(name=>`<article class="supply"><img alt="" src="${art(itemCards[name]?.slot)}"><div><strong>${escapeHtml(name)}</strong><p>${escapeHtml(items[name]??'')}</p></div></article>`).join('');
   showDialog(`<div class="sheet-heading"><h2>${escapeHtml(p.name)}’s pack</h2><button class="icon-btn" id="close-pack" aria-label="Close pack">${glyph('close')}</button></div>
     ${cards||'<p>Search a revealed corridor to find supplies.</p>'}
-    <p>${E.available(state.active)} personal tokens available</p>
+    <p>${E.available(state.active)} personal tokens available</p>${recalls}
     <div class="buttons"><button class="outline" id="inspect-pack">Inspect a tile</button>
     <button class="gold" id="search-pack">Search at ${at(p.pos)}</button></div>`);
+  $('dialog-content').querySelectorAll('[data-recall]').forEach(button=>{
+    button.onclick=()=>{
+      const tile=Number(button.dataset.recall);
+      const options=E.options(tile);
+      const index=options.findIndex(a=>a.type==='recall'&&!a.disabled);
+      if(index<0)return;
+      $('dialog').close();
+      inspectNext=false;
+      selected=tile;
+      actions=options;
+      performAction(index);
+    };
+  });
   $('search-pack').onclick=()=>{$('dialog').close();searchHere();};
   $('close-pack').onclick=()=>$('dialog').close();
   $('inspect-pack').onclick=()=>{$('dialog').close();inspectNext=true;announceTurn('Tap a tile to see available actions');};
@@ -130,6 +148,7 @@ async function performAction(index){
   if(!action||action.disabled)return;
   const before=E.boardScene();
   action.run();
+  if(action.type==='recall')announceTurn('Token returned · '+at(action.tile)+' unsecured');
   if(action.type==='place'&&state.tiles[action.tile].tokens.length===1)announceTurn('Token placed · 1 of 2');
   if(state.pendingTurn)selected=state.pendingTurn.tile;
   const after=E.boardScene();
