@@ -24,10 +24,12 @@ const figureFor = (seat) => (seat === 4 ? 4 : roleModels[s.players[seat].role]);
 const paths = {
   waves: 'M2 6Q5 2 9 6T16 6T22 6M2 12Q5 8 9 12T16 12T22 12M2 18Q5 14 9 18T16 18T22 18',
   fire: 'M12 22C2 21 3 11 7 8Q7 12 10 13Q8 7 14 2Q13 6 18 10C23 17 18 22 12 22ZM12 21Q8 19 13 14Q18 21 12 21Z',
+  shield: 'M12 2L21 5V11Q21 18 12 22Q3 18 3 11V5ZM8 11L11 14L16 8',
   brace: 'M4 4V20M20 4V20M2 8H22M2 16H22M4 16L12 8L20 16',
   book: 'M12 6Q7 2 2 5V20Q7 17 12 21Q17 17 22 20V5Q17 2 12 6V21',
   share: 'M8 9H4V22H20V9H16M12 15V2M7 7L12 2L17 7',
   menu: 'M3 6H21M3 12H17M3 18H21',
+  forward: 'M8 5L15 12L8 19',
   back: 'M20 12H4L11 5M4 12L11 19',
   scroll:
     'M6 3H20Q23 3 22 8H18M20 3Q18 3 18 6V18Q18 21 15 21H5M6 3Q4 3 4 6V16M14 16H2Q2 21 5 21M14 16Q14 21 15 21M8 8H14M8 12H13',
@@ -67,32 +69,77 @@ document
   .querySelectorAll('[data-icon]')
   .forEach((b) => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
 $('.mark').innerHTML = icon('mark', 42);
+// Restrict the orientation preference to phones. In particular, keep the
+// landscape workspace on iPads, even when they have a narrow browser window.
+const portraitKey = 'labyrinth-phone-portrait';
+let portraitLock = true;
+try {
+  portraitLock = localStorage.getItem(portraitKey) !== 'off';
+} catch {}
+function phoneScreen() {
+  const ua = navigator.userAgent;
+  if (/iPad|Tablet/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+    return false;
+  const shortSide = Math.min(screen.width, screen.height);
+  return (
+    /iPhone|iPod|Android.*Mobile/i.test(ua) ||
+    (navigator.maxTouchPoints > 0 &&
+      shortSide > 0 &&
+      shortSide < 560 &&
+      matchMedia('(pointer: coarse)').matches)
+  );
+}
+async function requestPortrait() {
+  if (!portraitLock || !phoneScreen() || !screen.orientation?.lock) return;
+  try {
+    await screen.orientation.lock('portrait-primary');
+  } catch {
+    // Safari and non-fullscreen tabs can reject a native lock. The game
+    // surface still stays upright using the inverse device angle below.
+  }
+}
+function togglePortrait() {
+  portraitLock = !portraitLock;
+  preference(portraitKey, portraitLock);
+  if (portraitLock) requestPortrait();
+  else {
+    try {
+      screen.orientation?.unlock?.();
+    } catch {}
+  }
+  resize();
+  menu();
+}
 function resize() {
-  let w = document.documentElement.clientWidth,
-    v = document.documentElement.clientHeight,
-    wide = w >= 740 && w > v && v >= 480,
+  const vw = document.documentElement.clientWidth,
+    vh = document.documentElement.clientHeight;
+  const lockedPhone = phoneScreen() && portraitLock;
+  // A keyboard can shrink a portrait viewport without rotating the device.
+  const nativeAngle = screen.orientation?.angle;
+  const angle = Math.abs(nativeAngle) % 180 === 90 ? nativeAngle : (window.orientation ?? nativeAngle);
+  const sideways =
+    lockedPhone && vw > vh && (angle == null || Math.abs(angle) % 180 === 90 || screen.width > screen.height);
+  const rotation = sideways ? (angle === 270 || angle === -90 ? 90 : -90) : 0;
+  const w = sideways ? vh : vw,
+    v = sideways ? vw : vh;
+  const wide = !lockedPhone && w >= 740 && w > v && v >= 480,
     k = wide ? Math.min(w / 774, v / 540) : Math.min(w / 400, v / 700),
     width = wide ? Math.min(w / k, 1000) : 400,
     h = Math.min(v / k, wide ? 635 : 929);
   const side = Math.min(385, Math.max(334, width * 0.41));
   const boardScale = Math.min(1.16, (width - side - 46) / 380);
-  $('main').classList.toggle('wide', wide);
-  $('main').style.cssText =
-    `--board-scale:${boardScale};--side:${side}px;transform:translate(` +
-    (w - width * k) / 2 +
-    'px,' +
-    (v - h * k) / 2 +
-    'px) scale(' +
-    k +
-    ');width:' +
-    width +
-    'px;height:' +
-    h +
-    'px';
+  const main = $('main');
+  main.classList.toggle('wide', wide);
+  main.style.cssText = `--board-scale:${boardScale};--side:${side}px;width:${width}px;height:${h}px;
+    transform:translate(${vw / 2}px,${vh / 2}px) rotate(${rotation}deg) scale(${k}) translate(-50%,-50%)`;
 }
-window.onresize = resize;
-resize();
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', resize);
+screen.orientation?.addEventListener?.('change', resize);
 window.addEventListener('load', resize);
+window.addEventListener('pageshow', requestPortrait);
+document.addEventListener('pointerdown', requestPortrait, { once: true });
+resize();
 for (let s of document.querySelectorAll('section'))
   s.insertAdjacentHTML(
     'beforeend',

@@ -2696,3 +2696,93 @@ input:focus {
     rotate: 120deg;
   }
 }
+
+.brace-flash {
+  z-index: 23;
+  color: #a6ffea;
+  border: 3px solid #65ffe1;
+  border-radius: 8px;
+  background: radial-gradient(#023934e6, #046c6540);
+  box-shadow:
+    inset 0 0 16px #3dffd9,
+    0 0 10px #45ffdb;
+}
+.brace-flash svg {
+  filter: drop-shadow(0 1px 3px #022b26);
+}
+.secure-team {
+  flex-shrink: 0;
+  min-height: 46px;
+  width: 100%;
+  gap: 9px;
+  padding: 3px 12px 3px 8px;
+  background: linear-gradient(100deg, #153c3d, #125450 54%, #103c3a);
+  border: 1px solid #71edcd;
+  color: #fff6d5;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 0 0 2px #031e24ad,
+    0 1px 9px #082627;
+}
+.secure-team b,
+.secure-team svg {
+  color: #8cffe4;
+  font-size: 14px;
+}
+.secure-team:disabled {
+  opacity: 0.62;
+}
+.team-label {
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+}
+.team-label small {
+  display: block;
+  line-height: 1.1;
+}
+.partners {
+  display: flex;
+  padding-left: 10px;
+}
+.partners img {
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid;
+  border-radius: 50%;
+  background: #092629;
+  margin-left: -10px;
+  object-fit: cover;
+}
+.with-team.dock {
+  padding-block: 6px 8px;
+  gap: 4px;
+}
+.with-team .commands {
+  padding: 0;
+  border: 0;
+}
+.with-team .commands:before {
+  display: none;
+}
+.with-team .cmd {
+  min-height: 49px;
+  gap: 1px;
+}
+.with-team .commands .gold {
+  min-height: 47px;
+}
+.with-team .actor .bust {
+  width: 44px;
+  height: 44px;
+}
+.with-team .vitals {
+  gap: 5px;
+}
+.with-team .who h2 {
+  font-size: 17px;
+}

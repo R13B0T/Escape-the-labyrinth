@@ -107,6 +107,38 @@ function angleFrames(mask, degrees) {
   }
   return frames;
 }
+async function holdTile({ tile, degrees }) {
+  const surface = $('#tile' + tile + ' .stone');
+  if (!surface || fast) return;
+  const sign = Math.sign(degrees);
+  const shield = el('deco brace-flash', tile, icon('shield', 35, '#043d3b'));
+  const motion = surface.animate(
+    [
+      { transform: 'none' },
+      { transform: `translateY(-3px) rotate(${sign * 10}deg)`, offset: 0.31 },
+      { transform: `rotate(${sign * -2}deg)`, offset: 0.43 },
+      { transform: 'none', offset: 0.56 },
+      { transform: 'none' },
+    ],
+    { duration: 820, easing: 'ease-in-out' },
+  );
+  try {
+    await animate(
+      shield,
+      [
+        { opacity: 0, scale: 0.78 },
+        { opacity: 0, offset: 0.21 },
+        { opacity: 1, scale: 1.08, offset: 0.36 },
+        { opacity: 1, scale: 1, offset: 0.74 },
+        { opacity: 0, scale: 1 },
+      ],
+      820,
+    );
+  } finally {
+    motion.cancel();
+    shield.remove();
+  }
+}
 async function turnTiles(events) {
   const turns = new Map();
   for (const event of events) {
@@ -120,7 +152,16 @@ async function turnTiles(events) {
     start.scene = event.scene;
     turns.set(tile, start);
   }
-  if (!turns.size || fast) return turns.size;
+  // Several rolls may hit the same square. Show one recoil per tile in
+  // parallel with normal rotations, and report every stopped attempt.
+  const blocked = events.filter((e) => e.blockedTurn).map((e) => e.blockedTurn);
+  const held = new Map(blocked.map((b) => [b.tile, b]));
+  const summary = { spins: turns.size, stopped: blocked.length };
+  if (fast || (!turns.size && !held.size)) return summary;
+  if (held.size) {
+    notice('Shore Up · ' + [...held.keys()].map(E.at).join(' · '));
+    foley('step', 0.27);
+  }
   for (const link of board.querySelectorAll('.threshold')) {
     if (link.dataset.edge.split(' ').some((n) => turns.has(+n))) link.remove();
   }
@@ -133,8 +174,9 @@ async function turnTiles(events) {
       1060,
     );
   }
-  await Promise.all(
-    [...turns].map(async ([i, { mask, degrees, scene }]) => {
+  await Promise.all([
+    ...[...held.values()].map(holdTile),
+    ...[...turns].map(async ([i, { mask, degrees, scene }]) => {
       const tile = $('#tile' + i);
       if (!tile) return;
       const d = degrees > 540 ? degrees % 360 || 360 : degrees;
@@ -169,15 +211,15 @@ async function turnTiles(events) {
         tile.replaceChildren(stone(i, scene.masks[i], !scene.seen[i]));
       }
     }),
-  );
+  ]);
   foley('step');
-  return turns.size;
+  return summary;
 }
 
 async function processEvents() {
   let events = s.events.splice(0);
   remember(events);
-  let spins = await turnTiles(events),
+  let { spins, stopped } = await turnTiles(events),
     hunt = '',
     collapse = '',
     msg = '';
@@ -251,7 +293,7 @@ async function processEvents() {
     )
       msg = event.kind == 'Item card' ? event.title + ' added to pack' : event.title;
   }
-  return { spins, hunt, collapse, msg };
+  return { spins, stopped, hunt, collapse, msg };
 }
 async function act(a) {
   if (!a || busy || a.disabled || !known.includes(a) || s.hold || s.trapResult || !running()) return;
@@ -286,7 +328,11 @@ async function act(a) {
       burst(a.tile);
       await wait(320);
     }
-    let { msg } = await processEvents();
+    let { msg, stopped } = await processEvents();
+    if (stopped) msg = 'Shore Up stopped the curse';
+    if (a.type === 'shore') msg = 'Shore Up · Protected until your next turn';
+    if (a.type === 'secure' && s.tiles[a.tile].tokens.length < 2)
+      msg = 'AP banked · Secure with ' + esc(s.players[a.partner].name);
     finishRecord();
     save();
     busy = false;
@@ -334,7 +380,7 @@ async function finishTurn() {
     $('.hunt').innerHTML = icon('mark', 22);
     $('.hunt').classList.remove('msg', 'alarm');
     document.querySelectorAll('.cue,.pointer,.thread,.brace-link').forEach((a) => a.remove());
-    let { spins, hunt, collapse, msg } = await processEvents();
+    let { spins, stopped, hunt, collapse, msg } = await processEvents();
     if (s.hold && s.solo) {
       s.hold = false;
       E.beginTurn();
@@ -358,7 +404,13 @@ async function finishTurn() {
       );
     if (!s.won && !s.lost)
       notice(
-        [spins + (spins == 1 ? ' tile' : ' tiles') + ' rotated', hunt, collapse, msg]
+        [
+          spins || !stopped ? spins + (spins == 1 ? ' tile' : ' tiles') + ' rotated' : '',
+          stopped ? 'Shore Up stopped ' + stopped + (stopped === 1 ? ' rotation' : ' rotations') : '',
+          hunt,
+          collapse,
+          msg,
+        ]
           .filter(Boolean)
           .join(' · '),
       );

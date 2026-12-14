@@ -48,12 +48,7 @@ function render() {
     }
     if (t.seen && t.kind === 'gate') el('deco landmark portal', i, gate()).id = 'deco' + i;
     if (t.searched) el('searched', i, icon('search', 13));
-    if (
-      s.engineer &&
-      Math.abs((i % 5) - (s.engineer.tile % 5)) <= 1 &&
-      Math.abs(cy(i) - cy(s.engineer.tile)) <= 76
-    )
-      a.classList.add('guarded');
+    if (E.shored(i)) a.classList.add('guarded');
     direction[i].forEach((to, d) => {
       if (to < 0) return;
       const link = E.edge(i, to);
@@ -113,6 +108,7 @@ function render() {
       E.at(i) +
         ' ' +
         (trap ? 'trap' : E.tileType(i)) +
+        (E.shored(i) ? ' · shored up' : '') +
         ' ' +
         occupants(i)
           .map((q) => q.name)
@@ -151,6 +147,7 @@ function render() {
     s.players.map((_, j) => '<i class="gem ' + (j < E.secureCount() ? 'lit' : '') + '"></i>').join('') +
     '</div></div>';
   $('.party-panel').innerHTML = partyPanel();
+  $('.dock').classList.remove('with-team');
   if (s.trapResult) return showTrap(s.trapResult);
   let actor =
     '<button class="actor" onclick="progress()"><div class="bust"><img src="' +
@@ -173,11 +170,13 @@ function render() {
     0: ['guide', 'Guide', 'compass'],
     1: ['heal', 'Heal', 'heal'],
     2: ['hack', 'Hack', 'hack'],
-    4: ['shore', 'Shore up', 'escape'],
+    4: ['shore', s.engineer ? 'Shored up' : 'Shore up', 'shield'],
     6: ['sense', 'Sense', 'sense'],
     8: ['hunter', 'Repel', 'bull'],
   }[p.role] || ['role', 'Ability', 'mark'];
-  let primary = ['escape', 'place', 'secure', 'rescue', 'search'].find(has) || 'search';
+  const partners = known.filter((a) => a.type === 'secure');
+  const teamAction = !mode && !over && partners.length ? secureButton(partners) : '';
+  let primary = ['escape', 'place', 'rescue', 'search'].find(has) || 'search';
   function cmd(type, title, pic = type, extras = '') {
     return (
       '<button id="' +
@@ -195,14 +194,13 @@ function render() {
       '</button>'
     );
   }
+  $('.dock').classList.toggle('with-team', !!teamAction);
   let end = '<button id="end" class="gold" onclick="finishTurn()">End turn</button>';
   let bar =
     cmd(
       primary,
-      { escape: 'Escape', search: 'Search', place: 'Place token', secure: 'Secure', rescue: 'Rescue' }[
-        primary
-      ],
-      primary == 'secure' ? 'place' : primary == 'rescue' ? 'heal' : primary,
+      { escape: 'Escape', search: 'Search', place: 'Place token', rescue: 'Rescue' }[primary],
+      primary == 'rescue' ? 'heal' : primary,
     ) +
     cmd('pack', 'Pack', 'pack', p.items.length ? '<b>' + p.items.length + '</b>' : '') +
     cmd(ability, title, pic) +
@@ -221,7 +219,7 @@ function render() {
       'Cancel</button><h3>Choose a tile</h3>' +
       icon(mode == 'hack' ? 'hack' : 'gem', 30);
   if (over) bar = '<button class="gold" style="margin:auto" onclick="result()">Results</button>';
-  $('.dock').innerHTML = actor + '<div class="commands">' + bar + '</div>';
+  $('.dock').innerHTML = actor + teamAction + '<div class="commands">' + bar + '</div>';
   notice();
   if (over) result();
   else if (s.hold) handoff();

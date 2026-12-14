@@ -39,6 +39,32 @@ function pack() {
       row('Inspect a tile', 'inspect=true;closeSheet();notice()'),
   );
 }
+function secureButton(options) {
+  const [first] = options;
+  const cost = Math.min(...options.map((a) => a.cost));
+  const clear = E.monstersAt(first.tile).length > 0;
+  const only = options.length === 1;
+  const title = only ? 'Secure with ' + esc(s.players[first.partner].name) : 'Secure together';
+  const price =
+    only && !first.banked
+      ? first.price
+      : (options.some((a) => a.cost !== cost) ? 'From ' : '') + cost + ' AP';
+  const hint = clear ? 'Clear Minotaur' : first.banked && only ? first.banked + ' AP banked' : '';
+  return `<button id="secure" class="secure-team" onclick="secureTogether()" ${options.every((a) => a.disabled) ? 'disabled' : ''}>
+    <span class="partners">${options.map((a) => `<img alt="" src="${roleArt(s.players[a.partner].role)}" style="border-color:${colors[a.partner]}">`).join('')}</span>
+    <span class="team-label">${title}${hint ? `<small>${hint}</small>` : ''}</span>
+    <b>${price}</b>${icon('forward', 18)}</button>`;
+}
+function secureTogether() {
+  if (busy || mode || s.hold) return;
+  const actions = known.filter((a) => a.type === 'secure');
+  if (!actions.length) return;
+  const [first] = actions;
+  // A single affordable partnership takes one tap. Show all costs before
+  // banking AP or clearing a Minotaur, and let the player pick among partners.
+  if (actions.length === 1 && first.cost <= s.ap && !E.monstersAt(first.tile).length) return act(first);
+  sheet('Secure together', list(actions));
+}
 function chooseAction(type) {
   if (busy) return;
   closeSheet();
@@ -62,6 +88,8 @@ function stopTarget() {
 }
 function tap(i) {
   if (busy) return;
+  if ((mode === 'hack' || mode === 'rotate-item') && E.shored(i))
+    return notice('Shore Up protects ' + E.at(i));
   let arr = options[i].filter((a) => !mode || a.type == mode),
     direct = arr.find((a) => !a.disabled && (a.type == 'move' || a.type == 'reveal' || a.type == 'guide-to'));
   if (direct && !inspect && quick) return act(direct);

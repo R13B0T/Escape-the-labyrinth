@@ -33,7 +33,7 @@ const roles=[
   ['Adventurer','Dodge traps, collapses and Minotaur hits on one extra die face.'],
   ['Engineer','Once per turn, shore up for free: your tile and the 8 around it cannot rotate or collapse until your next turn.'],
   ['Treasure Hunter','Find items on a search roll of 3–6.'],
-  ['Cursed','Every tile you enter turns 90°, and you choose the direction. Once per turn, sense an adjacent hidden tile through a wall for free.'],
+  ['Cursed','Unprotected tiles you enter turn 90°, and you choose the direction. Once per turn, sense an adjacent hidden tile through a wall for free.'],
   ['Over Achiever','Get 5 AP per turn while standing.'],
   ['Minotaur Hunter','Use reusable repellent on a Minotaur on your tile or next to you for 1 AP. Succeeds on 3–6.'],
   ['Mariner','Begin with a Pick for a permanent crossing.'],
@@ -47,7 +47,7 @@ const roleDirections=[
   'Explore normally. Your dodge bonus is applied automatically and shown on each dodge roll.',
   'Tap your own tile and choose Shore up, usually with your last AP. The braces hold until your next turn starts.',
   'Tap your own corridor tile and choose Search. Find an item on 3–6.',
-  'Each tile you enter must turn. Choose left or right to open the way you want. Tap a dark tile next to you to sense it for free.',
+  'On entry, turn the tile left or right unless it’s shored up. Tap a dark tile next to you to sense it for free.',
   'Spend your five AP exploring, securing a pedestal, or helping a teammate before you end your turn.',
   'Tap a Minotaur on your tile or next to you, then choose Hunter’s repellent.',
   'Select a revealed neighbouring tile to use your Pick.',
@@ -294,14 +294,20 @@ function enter(id,i){
     trap(id);
   }
   for(const m of waiting)hit(id,1,'minotaur',monsterName(m));
-  if(p.role===6&&inMaze(p)&&!state.lost&&t.mask!==15&&t.mask!==0)state.pendingTurn={tile:i,player:id};
+  if(p.role===6&&inMaze(p)&&!state.lost&&t.mask!==15&&t.mask!==0){
+    state.pendingTurn={tile:i,player:id};
+    // No direction choice is needed if neither direction can turn.
+    if(shored(i))cursedTurn(1);
+  }
 }
 function cursedTurn(dir){
   const {tile,player:id}=state.pendingTurn;
   const before=boardScene();
-  state.tiles[tile].mask=spin(state.tiles[tile].mask,dir>0?1:3);
-  state.tiles[tile].turns=((state.tiles[tile].turns??0)+dir+4)%4;
   state.pendingTurn=null;
+  if(!turnTile(tile,dir)){
+    announce('Character effect','Shore Up stopped the curse',`The braces held at ${at(tile)}.`,{before,focusTile:tile,blockedTurn:{tile,degrees:dir*90}});
+    return;
+  }
   announce('Character effect','The Curse Turns the Maze',`${state.players[id].name} turned ${at(tile)} 90° ${dir>0?'clockwise':'counterclockwise'} on entry.`,{icon:dir>0?'↷':'↶',before,focusTile:tile,spin:{tile,degrees:dir>0?90:-90}});
 }
 function tideRow(){return 4-((round()-1)%5);}
@@ -427,6 +433,15 @@ function shored(tile){
   if(Math.abs(c%5-tile%5)>1||Math.abs(Math.floor(c/5)-Math.floor(tile/5))>1)return false;
   return state.players[state.engineer.player];
 }
+E.shored=shored;
+// Guard the physical rotation, including full turns and symmetric corridors.
+function turnTile(i,quarters){
+  const tile=state.tiles[i];
+  if(tile.collapsed||shored(i))return false;
+  tile.mask=spin(tile.mask,(quarters+4)%4);
+  tile.turns=((tile.turns??0)+quarters+4)%4;
+  return true;
+}
 function rotateColumn(){
   const roll=die(),total=tune().rotationCount==='half'?Math.ceil(roll/2):roll;
   const column=state.column, letter=String.fromCharCode(65+column);
@@ -440,15 +455,15 @@ function rotateColumn(){
     const rowRolls=die5(),row=rowRolls.at(-1);
     const tile=column+5*(row-1),r=die(),degrees=r*90;
     const t=state.tiles[tile];
-    const mask=spin(t.mask,r%4);
-    const eng=!t.collapsed&&mask!==t.mask&&shored(tile);
-    if(!eng&&!t.collapsed){t.mask=mask;t.turns=((t.turns??0)+r)%4;state.stats.rotation++;}
+    const turned=turnTile(tile,r);
+    const eng=!turned&&!t.collapsed&&shored(tile);
+    if(turned)state.stats.rotation++;
     const result=t.collapsed?`${at(tile)} has collapsed. Nothing turns.`:eng?`${eng.name}’s braces held. ${at(tile)} does not turn.`
-      :`The tile turns ${r} ${r===1?'quarter-turn':'quarter-turns'} clockwise (${degrees}°).${before&&before.masks[tile]===mask?' Its exits finish in the same positions.':''}`;
-    announce(`Rotation ${i+1} of ${total}`,`Rotate ${at(tile)}`,result,{
-      before,column,focusTile:tile,spin:eng||t.collapsed?null:{tile,degrees},
+      :`The tile turns ${r} ${r===1?'quarter-turn':'quarter-turns'} clockwise (${degrees}°).${before&&before.masks[tile]===t.mask?' Its exits finish in the same positions.':''}`;
+    announce(`Rotation ${i+1} of ${total}`,eng?`Shore Up held at ${at(tile)}`:`Rotate ${at(tile)}`,result,{
+      before,column,focusTile:tile,spin:turned?{tile,degrees}:null,blockedTurn:eng?{tile,degrees}:null,
       dice:[...rowRolls.map((value,j)=>({value,label:j===rowRolls.length-1?'Row':'Row · reroll'})),{value:r,label:'Rotation'}],
-      rule:`The row die picked ${row} (reroll 6), so rotate ${at(tile)}.`
+      rule:`The row die picked ${row} (reroll 6). The maze attempted ${degrees}° at ${at(tile)}.`
     });
   }
 }
@@ -716,8 +731,8 @@ function options(b){
   if(tile.tokens.includes(id))add(tile.tokens.length===2?'Recall · unsecure':'Recall token',1,()=>recall(id,b),null,{type:'recall'});
   if(!p.hp)return actions;
   const rotate=(name,consume,type)=>{
-    if(!tile.seen||!(a===b||near))return;
-    for(const k of [1,2])add(`${name} · rotate ${k*90}°`,1,()=>{consume?.();const before=boardScene();tile.mask=spin(tile.mask,k);tile.turns=((tile.turns??0)+k)%4;announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
+    if(!tile.seen||!(a===b||near)||shored(b))return;
+    for(const k of [1,2])add(`${name} · rotate ${k*90}°`,1,()=>{const before=boardScene();if(!turnTile(b,k))return;consume?.();announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
   };
   if(p.role===2&&!state.hacked)rotate('Hack',()=>{state.hacked=true;},'hack');
   if(p.role===1&&(a===b||near||straight(a,b))){
@@ -728,7 +743,7 @@ function options(b){
     },null,{type:'heal',target:j});
   }
   if(p.role===0&&(a===b||near))for(const {j,q} of crew)simple(`Guide ${q.name} · choose a destination`,()=>{state.control=j;},{type:'guide',target:j});
-  if(p.role===4&&a===b&&!(state.engineer&&state.engineer.tile===b))add('Shore up · protect this area',0,()=>{state.engineer={player:id,tile:b};note(`${p.name} shored up the tiles around ${at(b)}.`);},null,{type:'shore'});
+  if(p.role===4&&a===b&&!state.engineer)add('Shore up · protect this area',0,()=>{state.engineer={player:id,tile:b};note(`${p.name} shored up the tiles around ${at(b)}.`);},null,{type:'shore'});
   if(p.role===8&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,1,()=>{const roll=die();announce('Repellent roll',roll>=3?'Repellent Worked':'Repellent Failed',roll>=3?`${monsterName(m)} must move away.`:`${monsterName(m)} stayed put.`,{roll,rule:'Minotaur Hunter succeeds on 3–6.',icon:'♨',focusTile:m.pos});if(roll>=3)repel(m);},null,{type:'hunter',monster:m.id});
   for(const item of new Set(p.items)){
     const consume=()=>{p.items.splice(p.items.indexOf(item),1);announce('Item used',item,`${p.name} used ${item}. ${items[item]}`,{icon:itemIcon[item]});};

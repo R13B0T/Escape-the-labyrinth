@@ -29,7 +29,7 @@ const actionGuide = {
     'secure',
     'Place tokens together',
     '1–3 AP',
-    'Stand with a teammate on a pedestal. Pay 1 AP for each token placed and 1 extra AP to clear any Minotaur. You can bank AP for this action.',
+    'Stand together on a pedestal and tap Secure above the bottom icons. Pay 1 AP for each token placed and 1 extra AP to clear any Minotaur. You can bank AP for this action.',
   ],
   recall: [
     'recall',
@@ -71,7 +71,7 @@ const actionGuide = {
     'shore',
     'Shore up',
     'Free',
-    'Engineer protects their tile and all surrounding tiles, including diagonals, from the maze’s rotations and collapse until their next turn. The teal border marks the area.',
+    'Engineer protects their tile and all surrounding tiles, including diagonals, from all rotations and collapse until their next turn. The teal border marks the area.',
   ],
   sense: [
     'sense',
@@ -83,7 +83,7 @@ const actionGuide = {
     'turn',
     'Choose a curse rotation',
     'Free',
-    'After Cursed enters a tile, choose which way to turn it 90° before continuing.',
+    'Choose a 90° turn after entry. On a shored tile the curse stops automatically.',
   ],
   hunter: [
     'repel',

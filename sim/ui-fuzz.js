@@ -446,6 +446,84 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.locator('.party-panel').isVisible(), false);
     assert.deepEqual(await p.evaluate(() => [s.ap, s.active, s.links['11-12']]), [3, 1, true]);
     console.log('Chapter parties, role models, landscape rotation, gate and bracing checks passed');
+    // The command bar must expose both ways to contribute without inspecting a tile.
+    await p.evaluate(() => {
+      setup();
+      draft.count = 3;
+      draft.difficulty = 'Standard';
+      startRun();
+      closeSheet();
+      s.players.forEach((q, j) =>
+        Object.assign(q, {
+          pos: 12,
+          started: true,
+          role: [4, 1, 6][j],
+          name: ['Nikos', 'Thalia', 'Alex'][j],
+        }),
+      );
+      s.monsters = [];
+      s.gate = 22;
+      s.tiles.forEach((t, i) =>
+        Object.assign(t, {
+          seen: true,
+          mask: i === 13 ? 5 : 7,
+          kind: i === 22 ? 'gate' : [6, 12, 17, 21].includes(i) ? 'pedestal' : 'floor',
+          trap: false,
+          tokens: [],
+          collapsed: false,
+        }),
+      );
+      s.ap = 4;
+      s.column = 3;
+      trail = [12];
+      render();
+    });
+    assert.equal(await p.locator('#place').isVisible(), true);
+    assert.match(await p.locator('#secure').innerText(), /Secure together/);
+    await tap('#secure');
+    assert.equal(await p.locator('.sheet .row').count(), 2);
+    await tap('.sheet .row:has-text("Alex")');
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.tiles[12].tokens]), [2, [0, 2]]);
+    assert.equal(await p.locator('#secure').count(), 0);
+    await p.evaluate(() => {
+      s.tiles[12].tokens = [];
+      s.players[2].pos = 7;
+      s.ap = 1;
+      render();
+    });
+    assert.match(await p.locator('#secure').innerText(), /Secure with Thalia/);
+    await tap('#secure');
+    assert.equal(await p.evaluate(() => s.ap), 1);
+    await tap('.sheet .row:has-text("Bank")');
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.tiles[12].tokens]), [0, []]);
+    await p.evaluate(() => {
+      s.ap = 4;
+      render();
+    });
+    await tap('#secure');
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.tiles[12].tokens]), [3, [0, 1]]);
+    await tap('#shore');
+    // D3 would spin 180 degrees without changing its exits. D1 is outside the braces.
+    await p.evaluate(() => {
+      const rolls = [0.39, 0.4, 0.26, 0.025, 0.08];
+      E.rng = () => rolls.shift() ?? 0.12;
+    });
+    await tap('#end');
+    assert.deepEqual(
+      await p.evaluate(() => [s.tiles[13].mask, s.tiles[13].turns ?? 0, s.tiles[3].turns, s.stats.rotation]),
+      [5, 0, 1, 1],
+    );
+    assert.match(await p.locator('.hunt').innerText(), /Shore Up stopped 1 rotation/);
+    assert.equal(await p.locator('.guarded').count(), 9);
+    await p.setViewportSize({ width: 844, height: 390 });
+    await p.waitForFunction(() => $('main').style.transform.includes('rotate(-90deg)'));
+    await p.evaluate(() => menu());
+    await tap('.sheet .row:has-text("Portrait lock")');
+    assert.equal(await p.evaluate(() => localStorage.getItem(portraitKey)), 'off');
+    assert.ok(await p.evaluate(() => $('main').style.transform.includes('rotate(0deg)')));
+    await tap('.sheet .row:has-text("Portrait lock")');
+    assert.equal(await p.evaluate(() => localStorage.getItem(portraitKey)), 'on');
+    console.log('Joint securing, AP banking, Shore Up and phone orientation checks passed');
     assert.deepEqual(errors, []);
     console.log('Isles, daily, save, update, turn and party checks passed');
   } finally {

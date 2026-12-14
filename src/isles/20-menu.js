@@ -93,6 +93,9 @@ function menu() {
         'soundOn=!soundOn;preference(soundKey,soundOn);enableSound();menu()',
         soundOn ? 'On' : 'Off',
       ) +
+      (phoneScreen()
+        ? row(icon('lock', 18) + 'Portrait lock', 'togglePortrait()', portraitLock ? 'On' : 'Off')
+        : '') +
       row('Quick taps', "quick=!quick;preference('maze-quick',quick);menu()", quick ? 'On' : 'Off') +
       row(
         'Reduced motion',
