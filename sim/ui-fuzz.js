@@ -102,6 +102,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('.sheet button:has-text("Start daily maze")');
     assert.match(await p.locator('.brief').innerText(), /last turn each round/);
     await tap('#begin-hunt');
+    const layout = () =>
+      p.evaluate(() => JSON.stringify([s.tiles, s.gate, s.players, s.monsters, s.deck, s.column]));
+    const original = await layout();
+    const started = await p.evaluate(() => s.race.started);
+    assert.ok(started);
     await tap('#search');
     const seed = await p.evaluate(() => s.stream.value);
     const next = await p.evaluate(() => E.rng());
@@ -109,6 +114,34 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('#resume');
     assert.equal(await p.locator('.brief').isVisible(), false);
     assert.deepEqual(await p.evaluate(() => [s.stream.value, E.rng()]), [seed, next]);
+    assert.equal(await p.evaluate(() => s.race.started), started);
+    await p.evaluate(() => {
+      s.race.started -= 93000;
+      s.openTurn = 1;
+      s.players[0].pos = s.gate;
+      s.players.slice(1).forEach((q) => (q.escaped = true));
+      render();
+    });
+    await tap('#escape');
+    const elapsed = await p.evaluate(() => s.race.elapsed);
+    assert.ok(elapsed >= 93000);
+    await p.evaluate(() =>
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value: async (data) => (window.challenge = data.url),
+      }),
+    );
+    await tap('.share-daily');
+    const link = await p.evaluate(() => window.challenge);
+    assert.match(link, /#daily=.{10}&time=/);
+    await p.goto(link);
+    await p.waitForSelector('#start-daily');
+    await tap('#start-daily');
+    assert.equal(await p.evaluate(() => s.race.started), null);
+    await tap('#begin-hunt');
+    assert.equal(await layout(), original);
+    assert.equal(await p.evaluate(() => s.race.target), Math.floor(elapsed / 1000) * 1000);
+    console.log('Shared daily board, team, time, reload and challenge link passed');
     await tap('.game .nav .coin');
     await tap('#refresh-game');
     await p.waitForURL(/refresh=/);
@@ -293,23 +326,70 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.evaluate(() => board.inert), false);
     await tap('#tap12');
     assert.equal(await p.evaluate(() => E.player().pos), 12);
+    assert.equal(await p.locator('.trap-mark:not(.occupied)').count(), 1);
     console.log('Trap outcomes, acceptance, reload and figure size checks passed');
-    // A chapter must never draft from another chapter's pool, even after shuffling.
+    // Attempt to change every roster both before and after opening the chapter.
     const campaign = await p.evaluate(() => {
-      const pools = [];
+      const teams = new Set();
       for (const i of chapters.keys()) {
         setup(i);
-        const choices = Array.from($('.seat select').options, (o) => +o.value);
-        randomise();
         if (
-          new Set(draft.party.map((q) => q.role)).size !== 4 ||
-          draft.party.some((q) => !choices.includes(q.role))
+          $('.sheet input,.sheet #count,.sheet .seat,.sheet #draw-remaining') ||
+          document.querySelectorAll('.fixed-team img').length !== 3
         )
-          throw Error('Bad chapter party');
-        pools.push(choices.join(','));
+          throw Error('Editable team');
+        const expected = chapterTeams[i].join(',');
+        assign(0, 10);
+        randomise();
+        if (draft.party.map((q) => q.role).join(',') !== expected) throw Error('Changed team');
+        draft.party[0].role = 11;
+        draft.count = 4;
+        startRun();
+        closeSheet();
+        if (s.players.map((q) => q.role).join(',') !== expected) throw Error('Wrong chapter team');
+        if (!$('.effect-label')) throw Error('No effect');
+        if (i === 0 && !s.tiles[s.threadTile].seen) throw Error('Missing beacon');
+        if (i === 1) {
+          if (document.querySelectorAll('.flood').length !== 5) throw Error('Missing flood');
+          s.players[0].pos = 20;
+          s.players[0].started = true;
+          E.beginTurn();
+          if (s.ap !== 3) throw Error('Tide AP');
+        }
+        if (i === 2 && document.querySelectorAll('.trap-mark').length !== 6) throw Error('Unmarked trap');
+        if (i === 3) {
+          s.active = 2;
+          s.turn = 3;
+          s.monsters = [];
+          E.endTurn();
+          const target = s.forecast.tile;
+          s.events = [];
+          s.hold = false;
+          s.active = 2;
+          s.turn = 6;
+          E.endTurn();
+          if (!s.events.some((e) => e.kind === 'Collapse' && e.focusTile === target))
+            throw Error('Wrong tremor');
+        }
+        if (i === 4 && document.querySelectorAll('.turn-column').length !== 5) throw Error('Wrong column');
+        if (i === 5) {
+          s.monsters = [
+            { id: 0, pos: 10 },
+            { id: 1, pos: 0 },
+          ];
+          s.players[0].pos = 12;
+          for (const i of [10, 11, 12]) Object.assign(s.tiles[i], { seen: true, mask: 15 });
+          render();
+          if (!$('.charge-risk')) throw Error('No charge warning');
+          s.active = 2;
+          s.turn = 3;
+          s.openTurn = 1;
+          E.endTurn();
+          if (s.events.filter((e) => e.monsterPath).length !== 4) throw Error('Missing second moves');
+        }
+        teams.add(expected);
       }
-      closeSheet();
-      return [new Set(pools).size, new Set(roles.map((_, i) => roleArt(i))).size];
+      return [teams.size, new Set(roles.map((_, i) => roleArt(i))).size];
     });
     assert.deepEqual(campaign, [6, 12]);
     await p.setViewportSize({ width: 1024, height: 768 });

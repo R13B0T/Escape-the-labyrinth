@@ -10,6 +10,7 @@ function preference(k, v) {
 }
 function save() {
   if (!s) return true;
+  stopRace();
   s.trail = trail;
   try {
     localStorage.setItem(key, JSON.stringify(s));
@@ -62,7 +63,7 @@ function labelRun() {
 const running = () => s && !s.lost && !s.won;
 function show(where) {
   if (busy) return;
-  closeSheet();
+  closeSheet(false);
   document
     .querySelectorAll('section')
     .forEach((sec) => sec.classList.toggle('on', sec.classList.contains(where)));
@@ -78,6 +79,7 @@ function show(where) {
     mode = '';
     inspect = false;
     render();
+    if (s.race && !s.race.started && running()) huntBriefing(true);
     if (!s.trapResult && !E.inMaze(E.player()) && running() && !s.hold) finishTurn();
   }
 }
@@ -132,27 +134,25 @@ function records() {
       row('Treasures', 'collection()'),
   );
 }
-function dailyMenu() {
-  const day = today();
-  sheet(
-    'Daily maze',
-    `<p>${day} · Standard · ${stars(record.daily[day] || 0)}</p><p>Medic, Adventurer and Engineer. One shared maze until local midnight.</p>` +
-      row('Start daily maze', 'newDaily()'),
-  );
-}
-function newDaily() {
-  draft = {
-    difficulty: 'Standard',
-    count: 3,
-    solo: true,
-    chapter: null,
-    daily: today(),
-    party: [1, 3, 4].map((role) => ({ name: roles[role][0], role })),
-  };
-  confirmStart();
-}
 function draftRoles(chapter) {
-  return chapterPools[chapter] ?? roster().map((_, i) => i);
+  return chapterTeams[chapter] ?? roster().map((_, i) => i);
+}
+function fixedParty(ids) {
+  const names = [
+    'Clio',
+    'Iris',
+    'Theo',
+    'Nikos',
+    'Damon',
+    'Thalia',
+    'Lyra',
+    'Leander',
+    'Ariadne',
+    'Galen',
+    'Selene',
+    'Orion',
+  ];
+  return ids.map((role) => ({ role, name: names[role] }));
 }
 function setup(chapter = null) {
   if (chapter != null && (!chapters[chapter] || locked(chapter))) return;
@@ -161,11 +161,14 @@ function setup(chapter = null) {
     daily: null,
     difficulty: chapters[chapter]?.[1] || 'Standard',
     solo: s?.solo ?? true,
-    count: s?.players.length || 3,
-    party: defaultNames.map((name, i) => ({
-      role: (chapterPools[chapter] ?? [1, 6, 2, 4])[i],
-      name: s?.players[i]?.name || name,
-    })),
+    count: chapterTeams[chapter]?.length ?? (s?.players.length || 3),
+    party:
+      chapter == null
+        ? defaultNames.map((name, i) => ({
+            role: [1, 6, 2, 4][i],
+            name: s && !s.daily && s.chapter == null ? s.players[i]?.name || name : name,
+          }))
+        : fixedParty(chapterTeams[chapter]),
   };
   drawSetup();
 }
@@ -173,21 +176,15 @@ function drawSetup() {
   const { chapter, count, difficulty, solo, party } = draft,
     c = chapters[chapter];
   const opts = (arr, val) => arr.map((x) => `<option ${x == val ? 'selected' : ''}>${x}</option>`).join('');
+  if (c) return chapterSetup(chapter);
   const rules = difficulty === 'Expert' ? E.expertProfile(count) : E.modes[difficulty];
-  const description =
-    chapter === 2
-      ? rules.description.replace('Traps are hidden', 'Traps are visible')
-      : chapter === 3
-        ? rules.description.replace('after round 3', 'after round 2')
-        : rules.description;
   sheet(
-    c ? c[0] : 'New game',
-    `${c ? `<div class="banner" style="${sceneStyle(chapter)}"><small>Chapter ${roman[chapter]} · ${difficulty}</small></div><p>${c[2]}<br>Reward · ${c[3]}</p><div class="pool"><span>Chapter party</span>${chapterPools[chapter].map((id) => `<img src="${roleArt(id)}" alt="${roles[id][0]}" title="${roles[id][0]}">`).join('')}</div>` : ''}
- <div class="choices">
- ${c ? '' : `<select id="difficulty" aria-label="Difficulty" onchange="draft.difficulty=this.value;drawSetup()">${opts(Object.keys(E.modes), difficulty)}</select>`}
+    'New game',
+    `<div class="choices">
+    <select id="difficulty" aria-label="Difficulty" onchange="draft.difficulty=this.value;drawSetup()">${opts(Object.keys(E.modes), difficulty)}</select>
  <select id="count" aria-label="Party size" onchange="draft.count=+this.value;drawSetup()">${[2, 3, 4].map((n) => `<option value="${n}" ${count === n ? 'selected' : ''}>${n} players</option>`).join('')}</select>
  <select aria-label="Play style" onchange="draft.solo=this.value==='Solo'">${opts(['Solo', 'Pass & play'], solo ? 'Solo' : 'Pass & play')}</select></div>
- <details><summary>${rules.rounds} rounds · Rules</summary><p>${description}</p></details>
+ <details><summary>${rules.rounds} rounds · Rules</summary><p>${rules.description}</p></details>
  <div class="seats">${party
    .slice(0, count)
    .map(
@@ -201,11 +198,12 @@ function drawSetup() {
    )
    .join('')}</div>
  <div class="choices"><button class="quiet" id="draw-remaining" onclick="randomise()">${icon('hack', 18)} Shuffle</button><button class="quiet" onclick="roleInfo()">Abilities</button></div>
- <button class="gold" id="start-game" onclick="confirmStart()">${c ? 'Enter chapter' : 'Enter the maze'}</button>`,
+ <button class="gold" id="start-game" onclick="confirmStart()">Enter the maze</button>`,
   );
   $('.sheet').classList.add('setup');
 }
 function assign(i, role) {
+  if (draft.chapter != null || draft.daily) return;
   if (!draftRoles(draft.chapter).includes(role)) return;
   const other = draft.party.find((q) => q.role === role);
   if (other) other.role = draft.party[i].role;
@@ -213,6 +211,7 @@ function assign(i, role) {
   drawSetup();
 }
 function randomise() {
+  if (draft.chapter != null || draft.daily) return;
   const remaining = [...draftRoles(draft.chapter)];
   for (const q of draft.party) q.role = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0];
   drawSetup();
@@ -239,22 +238,32 @@ function confirmStart() {
   );
 }
 function startRun() {
-  const { chapter, daily, difficulty, solo, count } = draft;
+  const { chapter, daily } = draft;
   if (chapter != null && locked(chapter)) return;
-  // A pre-update campaign save can finish as drawn. Replay uses the chapter pool.
-  if (chapter != null && draft.party.slice(0, count).some((q) => !chapterPools[chapter].includes(q.role)))
-    return setup(chapter);
+  // Enforce the team at the game boundary, including replays of older saves.
+  const party = daily
+    ? fixedParty(dailyTeam(daily))
+    : chapter != null
+      ? fixedParty(chapterTeams[chapter])
+      : draft.party.slice(0, draft.count);
+  const difficulty = daily ? 'Standard' : (chapters[chapter]?.[1] ?? draft.difficulty);
+  const solo = daily ? true : draft.solo;
   const stream = configureRun(chapter, daily);
   faces.clear();
   s = E.start(
     difficulty,
-    draft.party.slice(0, count).map(({ role, name }, j) => ({ role, name: name.trim() || defaultNames[j] })),
+    party.map(({ role, name }, j) => ({ role, name: name.trim() || defaultNames[j] })),
   );
   Object.assign(s, { chapter, daily, solo, stream });
+  if (chapter === 0) {
+    s.threadTile = s.tiles.findIndex((t) => t.kind === 'pedestal');
+    s.tiles[s.threadTile].seen = true;
+  }
+  if (daily) s.race = { started: null, elapsed: null, target: draft.target ?? null };
   trail = [E.player().pos];
   save();
   show('game');
-  huntBriefing(true);
+  if (!daily) huntBriefing(true);
 }
 function result() {
   const i = s.chapter,
@@ -268,6 +277,7 @@ function result() {
           : 'Chapter cleared'
       : 'The labyrinth falls',
     `${i != null ? '<div class="banner" style="' + sceneStyle(i) + '"></div>' : ''}<p>${labelRun()} · ${s.won ? stars(s.stars) : 'Round ' + round()}</p>
+ ${raceResult()}
  <p>${s.won ? E.escapeCount() + ' of ' + s.players.length + ' escaped' : esc(s.lost.reason)}</p>
  ${(s.rewards || []).map((r) => '<p>★ ' + esc(r) + '</p>').join('')}` +
       (advance ? row('Next chapter', 'setup(' + (i + 1) + ')', chapters[i + 1][0]) : '') +
@@ -278,6 +288,7 @@ function result() {
   );
 }
 function replay() {
+  if (s.daily) return newDaily(s.daily, s.race?.target);
   draft = { ...s, difficulty: s.mode, count: s.players.length, party: s.players };
   startRun();
 }

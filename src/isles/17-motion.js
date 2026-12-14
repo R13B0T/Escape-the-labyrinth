@@ -266,6 +266,7 @@ async function act(a) {
   try {
     const guided = s.control,
       prev = guided == null ? null : s.players[guided].pos;
+    startClock();
     a.run();
     E.finishCheck();
     if (p.pos !== from) trail.push(p.pos);
@@ -325,6 +326,7 @@ async function finishTurn() {
   if (busy || s.pendingTurn || s.trapResult) return;
   busy = true;
   try {
+    startClock();
     if (!E.endTurn()) return;
     trail = [E.player().pos];
     save();

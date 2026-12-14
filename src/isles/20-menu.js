@@ -100,7 +100,9 @@ function menu() {
         fast ? 'On' : 'Off',
       ) +
       (s
-        ? row('Play style', 's.solo=!s.solo;save();menu()', s.solo ? 'Solo' : 'Pass & play') +
+        ? (s.daily
+            ? ''
+            : row('Play style', 's.solo=!s.solo;save();menu()', s.solo ? 'Solo' : 'Pass & play')) +
           row('Export playtest', 'exportRun()')
         : ''),
   );
@@ -140,3 +142,5 @@ document.addEventListener('keydown', (e) => {
 });
 restore();
 show('home');
+openChallenge();
+window.addEventListener('hashchange', openChallenge);

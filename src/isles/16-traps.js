@@ -21,8 +21,7 @@ function showTrap({ tile, spawn, explorer, hit, title, extraHit, attacked, knock
   const bar = $('.hunt');
   bar.classList.remove('msg', 'long');
   bar.classList.add('alarm');
-  bar.innerHTML = `${trapEmblem()} Trap at ${E.at(tile)} · <span>${esc(player.name)}</span>`;
-  bar.setAttribute('aria-label', bar.textContent + ' · Minotaur movement');
+
   let result, detail;
   if (spawn) {
     result = 'New Minotaur at ' + E.at(spawn.pos);
@@ -57,12 +56,25 @@ function showTrap({ tile, spawn, explorer, hit, title, extraHit, attacked, knock
           : 'No HP lost to Minotaur');
     if (extraHit && !player.hp) detail += player.lost ? ' · Lost' : ' · Downed';
   }
+  const reaction = spawn ? 'summon' : !hit ? 'limit' : hit.dodged ? 'dodge' : 'impact';
+  const caption = spawn ? 'Roamer at ' + E.at(spawn.pos) : hit?.damage ? '−' + hit.damage + ' HP' : result;
+  const rocks = title === 'Falling Stones' ? '<i class="rockfall"></i>' : '';
+  bar.innerHTML = `<div class="trap-scene ${reaction}" aria-hidden="true">
+    ${trapEmblem()}${rocks}<img alt="" src="${spawn || !hit ? imgs[4] : roleArt(player.role)}"></div>
+    <div class="trap-caption"><small>Trap at ${E.at(tile)} · ${esc(player.name)}</small><strong>${caption}</strong></div>`;
+  bar.setAttribute('aria-label', `Trap at ${E.at(tile)} · ${player.name} · ${result}`);
   $('.dock').innerHTML = `<div class="trap-result">
     <div class="bust${spawn ? ' roamer' : ''}"><img src="${hit ? roleArt(player.role) : imgs[4]}" alt=""></div>
     <div id="trap-summary"><h2>${esc(result)}</h2><small>${spawn ? '<i class="roamer-mark"></i>' : ''}${esc(detail)}</small></div>
   </div><button class="gold" id="accept-trap" aria-describedby="trap-summary" onclick="acceptTrap()">Accept result</button>`;
   $('#accept-trap').focus({ preventScroll: true });
   $('#tile' + tile)?.classList.add('sprung');
+  if (!fast && hit) {
+    const frames = hit.dodged
+      ? [{ translate: '0 0' }, { translate: '5px -10px' }, { translate: '0 0' }]
+      : [{ filter: 'none' }, { filter: 'brightness(1.6) drop-shadow(0 0 8px red)' }, { filter: 'none' }];
+    $('#p' + explorer)?.animate(frames, { delay: 180, duration: 470, easing: 'ease-out' });
+  }
   foley('danger');
   if (spawn) {
     $('#tile' + spawn.pos)?.classList.add('arrival');

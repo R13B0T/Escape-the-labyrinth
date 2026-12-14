@@ -1586,27 +1586,27 @@ input:focus {
   color: #ffb076;
 }
 .trap-mark {
+  z-index: 6;
+}
+.trap-mark .trap-emblem {
+  width: 36px;
+  height: 34px;
+  transition:
+    translate 0.24s ease,
+    scale 0.24s ease;
+}
+.trap-mark.occupied {
   z-index: 15;
-  place-items: start end;
-  padding: 2px;
+}
+.trap-mark.occupied .trap-emblem {
+  translate: 23px -23px;
+  scale: 0.7;
+}
+.still .trap-mark .trap-emblem {
+  transition: none;
 }
 .trap-emblem {
   filter: drop-shadow(0 2px 1px #210900bf);
-}
-.hunt .trap-emblem {
-  width: 29px;
-  height: 27px;
-}
-.hunt.alarm {
-  background: linear-gradient(90deg, transparent, #5a1305f5 16%, #721e09 50%, #5a1305f5 84%, transparent);
-  color: #fff3d1;
-  font-size: 15px;
-}
-.hunt.alarm span {
-  white-space: nowrap;
-  max-width: 185px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .tile.sprung:before,
 .tile.arrival:before {
@@ -1658,23 +1658,9 @@ input:focus {
   height: 100%;
   left: 0;
 }
-.pool,
 .role-line {
   display: flex;
   align-items: center;
-  gap: 4px;
-}
-.pool span {
-  margin-right: auto;
-  font-size: 14px;
-  color: var(--gold);
-}
-.pool img {
-  width: 31px;
-  height: 38px;
-  object-fit: contain;
-}
-.role-line {
   gap: 13px;
   border-top: 1px solid #fbd39430;
 }
@@ -2287,20 +2273,6 @@ input:focus {
   width: 710px;
   padding: 14px 20px;
 }
-.wide .setup .banner {
-  height: 73px;
-  margin: 6px 0;
-}
-.wide .setup .pool {
-  float: right;
-  width: 305px;
-  margin-top: -44px;
-}
-.wide .setup > p {
-  width: 340px;
-  font-size: 13px;
-  min-height: 35px;
-}
 .wide .setup .seats {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2324,4 +2296,403 @@ input:focus {
   display: flex;
   width: 65%;
   margin: 4px auto;
+}
+
+/* Missions and daily races share a read-only team portrait strip. */
+.fixed-team {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  text-align: center;
+  margin: 6px 0 14px;
+}
+.fixed-team div {
+  background: radial-gradient(ellipse at 50% 64%, #35727b77, transparent 68%);
+  display: grid;
+  justify-items: center;
+}
+.fixed-team span {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.fixed-team img {
+  width: 83px;
+  height: 89px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 3px #0009);
+}
+.chapter-setup .banner {
+  height: 120px;
+}
+.chapter-setup .roster-title {
+  margin: 0;
+}
+.chapter-setup .over,
+.chapter-reward,
+.chapter-reward span,
+.daily-date,
+.target,
+.effect-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.chapter-reward,
+.target {
+  justify-content: space-between;
+}
+.chapter-reward {
+  border-top: 1px solid #fbdc8138;
+  padding: 10px 0 3px;
+  font-size: 14px;
+}
+.chapter-reward select {
+  max-width: 129px;
+  font-size: 14px;
+  padding-left: 10px;
+}
+.rule-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 10px 11px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 15%, transparent), transparent);
+  border-left: 2px solid var(--accent);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.rule-line svg,
+.rule-line strong {
+  color: var(--accent);
+}
+.rule-line span {
+  display: block;
+  color: #e6efe9;
+}
+.daily-date {
+  color: var(--gold);
+  margin: 10px 0 18px;
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+.daily-sheet .fixed-team img {
+  height: 100px;
+  width: 100%;
+}
+.sheet .share-daily {
+  width: 100%;
+  margin-top: 6px;
+  color: var(--gold);
+}
+.sheet textarea {
+  width: 100%;
+  height: 100px;
+  font: 14px Sans;
+  padding: 7px;
+  user-select: text;
+}
+.target {
+  margin: 12px 0 6px;
+  border-block: 1px solid #eabe625e;
+  padding: 8px 0;
+  font-size: 15px;
+}
+.target strong {
+  font-size: 26px;
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+}
+.race-time {
+  color: var(--cyan);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.wide .chapter-setup .banner {
+  height: 82px;
+}
+.wide .chapter-setup .fixed-team img {
+  height: 65px;
+}
+.wide .chapter-setup .rule-line {
+  margin: 4px 0;
+}
+.wide #overlay .sheet.chapter-setup {
+  padding: 14px 21px;
+}
+.effect-label {
+  color: var(--chapter);
+  font-size: 13px;
+  letter-spacing: 0;
+  padding-right: 10px;
+  border-right: 1px solid #fcd99677;
+}
+.effect-label svg {
+  color: inherit;
+}
+.journey .hunt:not(.alarm, .msg) {
+  font-size: 13px;
+  gap: 6px;
+  letter-spacing: 0;
+  background-color: #00151bc2;
+}
+.chapter-mark {
+  color: var(--chapter);
+  border-radius: 5px;
+  z-index: 3;
+}
+.golden {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  filter: drop-shadow(0 0 2px #7e4300);
+  width: 380px;
+  height: 380px;
+  pointer-events: none;
+  animation: trace-gold 2s linear infinite;
+}
+@keyframes trace-gold {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.beacon {
+  box-shadow:
+    inset 0 0 10px #ffba27,
+    0 0 10px #ffbe3d;
+  border: 2px solid #ffdd70;
+}
+.flood {
+  background: linear-gradient(0deg, #00aeeb9e, #00dad82b);
+  border-block: 2px solid #55f6ff;
+  box-shadow: inset 0 0 12px #0cdeff;
+  place-items: end start;
+  padding: 4px;
+}
+.flood svg,
+.firefall svg {
+  filter: drop-shadow(0 1px 2px black);
+  color: #fff7d2;
+}
+.flood:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(ellipse 80% 18%, transparent 50%, #97fffe70 60%, transparent 85%);
+  animation: current 2s ease-in-out alternate infinite;
+}
+@keyframes current {
+  to {
+    background-position: 10px -5px;
+    opacity: 0.33;
+  }
+}
+.firefall,
+.charge-risk {
+  box-shadow:
+    inset 0 0 16px #ff3d00,
+    0 0 6px #fa2a00;
+  border: 2px solid #ff985b;
+  animation: warning-glow 1.35s ease-in-out alternate infinite;
+}
+.firefall {
+  place-items: end start;
+  padding: 1px;
+  background: linear-gradient(0deg, #ff370ea8, transparent 70%);
+  z-index: 8;
+}
+.firefall svg {
+  fill: #ff5000;
+}
+.turn-column {
+  background: linear-gradient(90deg, #f8c5425e, transparent 35%, transparent 65%, #f8c5425e);
+  border-inline: 2px solid #ffe47a;
+  box-shadow: inset 0 0 9px #eab12e9e;
+}
+@keyframes warning-glow {
+  to {
+    filter: brightness(1.45);
+  }
+}
+.still .chapter-mark,
+.still .chapter-mark:after,
+.still .golden {
+  animation: none;
+}
+
+/* Trap action stays in the header until acknowledged, leaving every tile visible. */
+.game .hunt.alarm {
+  height: 66px;
+  top: calc(var(--top) - 75px);
+  gap: 14px;
+  background: linear-gradient(90deg, transparent, #42180bf5 13%, #69230ff7 53%, #341108ee 87%, transparent);
+}
+.wide .game .hunt.alarm {
+  height: 54px;
+  top: 6px;
+}
+.trap-caption {
+  text-align: left;
+  line-height: 1.22;
+}
+.trap-caption small,
+.trap-caption strong {
+  display: block;
+  max-width: 225px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.trap-caption small {
+  font-size: 13px;
+}
+.trap-caption strong {
+  font: 18px Title;
+  color: #fff2c2;
+}
+.trap-scene {
+  width: 96px;
+  height: 100%;
+  position: relative;
+}
+.trap-scene img {
+  height: 95%;
+  position: absolute;
+  bottom: 3%;
+  right: 0;
+  filter: drop-shadow(0 2px 3px #170700);
+}
+.trap-scene.summon img {
+  filter: hue-rotate(251deg) saturate(1.3) drop-shadow(0 0 6px #eeadff);
+}
+.hunt .trap-scene .trap-emblem {
+  width: 36px;
+  height: 34px;
+  position: absolute;
+  left: 0;
+  bottom: 12%;
+  transform-origin: bottom;
+}
+.game:not(.still) .trap-scene .trap-emblem {
+  animation: spring-trap 0.84s ease-out;
+}
+.game:not(.still) .dodge img {
+  animation: evade 0.94s ease-out;
+}
+.game:not(.still) .impact img {
+  animation: recoil 0.83s ease-out;
+}
+.game:not(.still) .summon img {
+  animation: emerge 1s ease-out;
+}
+.game:not(.still) .limit img {
+  animation: recoil 0.65s ease-out;
+}
+.game:not(.still) .trap-caption strong {
+  animation: outcome 0.8s ease-out;
+}
+@keyframes spring-trap {
+  0%,
+  22% {
+    transform: translateX(30px) scaleY(0.28);
+  }
+  35% {
+    transform: translateX(29px) scaleY(1.5);
+    filter: brightness(2);
+  }
+  75% {
+    transform: translateX(0) scaleY(0.9);
+  }
+}
+@keyframes evade {
+  0%,
+  14% {
+    translate: -16px 0;
+  }
+  44% {
+    translate: 6px -10px;
+    rotate: 14deg;
+    filter: drop-shadow(-6px 4px 3px #5fffea);
+  }
+  65% {
+    translate: 14px 0;
+  }
+  80% {
+    translate: 11px -3px;
+  }
+}
+@keyframes recoil {
+  0%,
+  27% {
+    translate: -15px 0;
+  }
+  38% {
+    translate: 10px -3px;
+    rotate: 15deg;
+    filter: brightness(1.6) drop-shadow(0 0 6px red);
+  }
+  50% {
+    translate: 3px 0;
+  }
+  63% {
+    translate: 10px 0;
+  }
+}
+@keyframes emerge {
+  0%,
+  28% {
+    opacity: 0;
+    scale: 0.22;
+    translate: -30px 0;
+  }
+  66% {
+    opacity: 1;
+    scale: 1.1;
+    filter: hue-rotate(251deg) brightness(1.75) drop-shadow(0 0 10px #ffbbff);
+  }
+}
+@keyframes outcome {
+  0%,
+  28% {
+    opacity: 0.3;
+    translate: 0 5px;
+  }
+  55% {
+    opacity: 1;
+    translate: 0 -2px;
+    color: #fff;
+  }
+}
+.game:not(.still) .rockfall {
+  position: absolute;
+  left: 48px;
+  top: 5px;
+  width: 13px;
+  height: 13px;
+  background: linear-gradient(130deg, #fff3be, #ab7441 50%, #522f23 52%);
+  border: 1px solid #361706;
+  box-shadow:
+    -14px -8px 0 -2px #cc965c,
+    10px -15px 0 -3px #e1c196;
+  border-radius: 35% 12% 33% 11%;
+  animation: stones-drop 0.75s ease-in both;
+}
+@keyframes stones-drop {
+  0% {
+    opacity: 0;
+    translate: 0 -15px;
+  }
+  23% {
+    opacity: 1;
+  }
+  69% {
+    opacity: 1;
+    translate: 0 28px;
+    rotate: 95deg;
+  }
+  100% {
+    opacity: 0;
+    translate: -7px 36px;
+    rotate: 120deg;
+  }
 }

@@ -13,7 +13,6 @@ function render() {
   $('.game').classList.toggle('unsealed', !!s.openTurn);
   $('.vista').style.cssText = chapter == null ? '' : sceneStyle(chapter);
   if (chapter != null) {
-    const palette = ['#ffd289', '#64f9ef', '#e9b8ff', '#ffac65', '#fff1ac', '#ff9288'];
     const filters = [
       'sepia(.56)',
       'saturate(1.6)',
@@ -65,7 +64,8 @@ function render() {
       if (s.links[link] || s.contributions[link] != null)
         el('bridge ' + (s.links[link] ? '' : 'partial'), i, '<i></i>').style.rotate = d * 90 + 'deg';
     });
-    if (E.tileType(i) === 'trap') el('deco trap-mark', i, trapEmblem());
+    const trap = E.tileType(i) === 'trap' || (chapter === 2 && t.trap);
+    if (trap) el('deco trap-mark', i, trapEmblem()).id = 'deco' + i;
     let opts = options[i].filter((a) => !a.disabled),
       target = mode
         ? opts.some((a) => a.type === mode)
@@ -79,9 +79,9 @@ function render() {
           : icon('sense', 15);
       el(
         'cue' +
-          (t.seen && t.kind !== 'floor' ? ' altarMove' : '') +
+          (trap || (t.seen && t.kind !== 'floor') ? ' altarMove' : '') +
           (occupied ? ' occupied' : '') +
-          (occupied || (t.seen && t.kind != 'floor') ? ' lift' : '') +
+          (trap || occupied || (t.seen && t.kind != 'floor') ? ' lift' : '') +
           (mode ? ' chosen' : ''),
         i,
         '<i>' + label + '</i>',
@@ -112,7 +112,7 @@ function render() {
       'aria-label',
       E.at(i) +
         ' ' +
-        E.tileType(i) +
+        (trap ? 'trap' : E.tileType(i)) +
         ' ' +
         occupants(i)
           .map((q) => q.name)
@@ -133,9 +133,16 @@ function render() {
     );
   }
   renderParty();
+  if (chapter != null) drawChapter(chapter);
   $('.status').innerHTML =
     '<div class="over">' +
-    (chapter != null ? roman[chapter] + ' · ' + chapters[chapter][0] : s.daily ? 'Daily maze' : s.mode) +
+    (chapter != null
+      ? roman[chapter] + ' · ' + chapters[chapter][0]
+      : s.race
+        ? `Daily · <span class="race-time">${formatTime(raceTime())}</span>${s.race.target != null ? ' / ' + formatTime(s.race.target) : ''}`
+        : s.daily
+          ? 'Daily maze'
+          : s.mode) +
     '</div><div class="count">Round ' +
     E.round() +
     ' / ' +
@@ -239,10 +246,11 @@ function notice(text) {
   const bar = $('.hunt');
   bar.classList.remove('alarm');
   const countBadge = s.monsters.length > 1 ? '<b>×' + s.monsters.length + '</b>' : '';
-  bar.innerHTML = text || icon('bull', 21) + countBadge + hint;
+  const effect = s.chapter != null && !mode && !inspect && !s.pendingTurn ? chapterStatus() : '';
+  bar.innerHTML = text || effect + icon('bull', 21) + countBadge + hint;
   bar.setAttribute(
     'aria-label',
-    text ? bar.textContent : 'Minotaur movement · ' + s.monsters.length + ' on board · ' + hint,
+    text ? bar.textContent : bar.textContent + ' · Minotaur movement · ' + s.monsters.length + ' on board',
   );
   if (text) toastTimer = setTimeout(() => notice(), 2700);
 }

@@ -1,45 +1,60 @@
-// Chapter art, rule variations and rewards share the same index.
+// Name, difficulty, signature rule, reward and engine modifiers.
 const chapters = [
-  ['Forgotten Halls', 'Intro', 'Follow the thread to the gate.', 'Ariadne’s thread', {}],
+  [
+    'Forgotten Halls',
+    'Intro',
+    'A golden thread marks a pedestal revealed from the start.',
+    'Ariadne’s thread',
+    {},
+  ],
   [
     'Flooded Depths',
     'Intro',
-    'Flooded passages leave more dead ends.',
+    'The tide moves up one row each round. Start in water and lose 1 AP, down to a minimum of 1.',
     'Tidal shell',
-    { corridorDeck: { 5: 5, 3: 6, 7: 6, 15: 1, 1: 3 } },
+    { corridorDeck: { 5: 5, 3: 6, 7: 6, 15: 1, 1: 3 }, tide: true },
   ],
   [
     'Cursed Catacombs',
     'Standard',
-    'Traps are visible. No second chances on a hit while down.',
+    'All six traps are marked, even on hidden tiles. They still trigger on entry.',
     'Oracle’s amethyst',
     { trapsHidden: false },
   ],
-  ['Ember Vault', 'Standard', 'Tremors begin in round two.', 'Everlasting flame', { collapseFrom: 2 }],
+  [
+    'Ember Vault',
+    'Standard',
+    'From round 2, the burning tile takes a tremor at the end of the round.',
+    'Everlasting flame',
+    { collapseFrom: 2, forecast: true },
+  ],
   [
     'Shifting Temple',
     'Standard',
-    'The maze turns up to six times per turn.',
+    'The gold column rolls for 1–6 rotations after every turn.',
     'Daedalus gear',
     { rotationCount: 'full' },
   ],
   [
     'Minotaur’s Domain',
     'Expert',
-    'Escape the charging Minotaur before round eight ends.',
+    'Red paths show possible charges. Both hunters move twice per hunt once the gate opens.',
     'Crown of horns',
-    {},
+    { packEnrage: true },
   ],
 ];
-// Role IDs in draft order. Rewards enter the pool after their unlock chapter.
-const chapterPools = [
-  [3, 1, 5, 0, 7],
-  [9, 4, 1, 3, 2],
-  [6, 1, 8, 5, 0],
-  [10, 4, 7, 9, 3],
-  [2, 6, 4, 0, 10],
-  [8, 11, 1, 7, 2, 3],
+const chapterTeams = [
+  [3, 1, 5],
+  [9, 4, 0],
+  [6, 1, 8],
+  [10, 4, 7],
+  [2, 6, 4],
+  [8, 11, 1],
 ];
+const chapterEffects = ['Golden thread', 'Rising tide', 'Trap sight', 'Firefall', 'Clockwork', 'Blood hunt'];
+const chapterIcons = ['place', 'waves', 'sense', 'fire', 'hack', 'bull'];
+const palette = ['#ffd289', '#64f9ef', '#e9b8ff', '#ffac65', '#fff1ac', '#ff9288'];
+
 const profileKey = 'labyrinth-isles-profile-1';
 let record = {
   best: [0, 0, 0, 0, 0, 0],
@@ -69,14 +84,7 @@ const unlockedCount = () => [0, 2, 4].filter((i) => record.best[i]).length;
 const roster = () => roles.slice(0, 9 + unlockedCount());
 const atlas = (id, slot = 'chapters') =>
   `<span aria-hidden="true" class="atlas ${slot}" style="background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 50}%"></span>`;
-function today() {
-  const d = new Date();
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0'),
-  ].join('-');
-}
+const today = () => new Date().toISOString().slice(0, 10);
 function configureRun(chapter, daily, seed) {
   E.tuning = { ...E.defaultTuning(), ...chapters[chapter]?.[4] };
   E.rng = Math.random;
@@ -88,6 +96,7 @@ function configureRun(chapter, daily, seed) {
 }
 function finishRecord() {
   if (s.recorded || (!s.won && !s.lost)) return;
+  stopRace();
   s.recorded = true;
   const rewards = (s.rewards = []);
   record.games++;
@@ -97,6 +106,11 @@ function finishRecord() {
     record.wins++;
     record.fastest = Math.min(record.fastest || Infinity, round());
     if (s.daily) record.daily[s.daily] = Math.max(record.daily[s.daily] || 0, s.stars);
+    if (s.race?.elapsed != null) {
+      const best = (record.times ??= {});
+      s.personalBest = best[s.daily] == null || s.race.elapsed < best[s.daily];
+      if (s.personalBest) best[s.daily] = s.race.elapsed;
+    }
     const i = s.chapter;
     if (i != null) {
       if (!record.best[i]) {

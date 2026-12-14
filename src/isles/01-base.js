@@ -22,6 +22,8 @@ const roleModels = [9, 5, 7, 0, 6, 1, 8, 10, 2, 11, 12, 3];
 const roleArt = (role) => imgs[roleModels[role]];
 const figureFor = (seat) => (seat === 4 ? 4 : roleModels[s.players[seat].role]);
 const paths = {
+  waves: 'M2 6Q5 2 9 6T16 6T22 6M2 12Q5 8 9 12T16 12T22 12M2 18Q5 14 9 18T16 18T22 18',
+  fire: 'M12 22C2 21 3 11 7 8Q7 12 10 13Q8 7 14 2Q13 6 18 10C23 17 18 22 12 22ZM12 21Q8 19 13 14Q18 21 12 21Z',
   brace: 'M4 4V20M20 4V20M2 8H22M2 16H22M4 16L12 8L20 16',
   book: 'M12 6Q7 2 2 5V20Q7 17 12 21Q17 17 22 20V5Q17 2 12 6V21',
   share: 'M8 9H4V22H20V9H16M12 15V2M7 7L12 2L17 7',
@@ -157,7 +159,8 @@ function sheet(title, body) {
   o.classList.add('on');
   $('.sheet').scrollTop = 0;
 }
-function closeSheet() {
+function closeSheet(begin = true) {
+  if (begin && $('.game.on') && $('#overlay.on')) startClock();
   $('#overlay').classList.remove('on');
 }
 function row(label, action, detail = '', off = false) {

@@ -304,6 +304,9 @@ function cursedTurn(dir){
   state.pendingTurn=null;
   announce('Character effect','The Curse Turns the Maze',`${state.players[id].name} turned ${at(tile)} 90° ${dir>0?'clockwise':'counterclockwise'} on entry.`,{icon:dir>0?'↷':'↶',before,focusTile:tile,spin:{tile,degrees:dir>0?90:-90}});
 }
+function tideRow(){return 4-((round()-1)%5);}
+E.tideRow=tideRow;
+E.chargeTargets=chargeTargets;
 function beginTurn(){
   const p=player();
   if(!p.started&&state.tiles[p.pos].trap)enter(state.active,p.pos);
@@ -314,6 +317,10 @@ function beginTurn(){
   if(p.curseAP){
     announce('Cursed item','The Idol Takes Its Toll',`${p.name} starts with ${state.ap} AP${state.ap<normalAP?' after losing 1 AP to the Clinging Idol':'. The 1 AP minimum protects this turn'}.`,{icon:itemIcon[curse]});
     p.curseAP=0;
+  }
+  if(tune().tide&&Math.floor(p.pos/5)===tideRow()&&state.ap>1){
+    state.ap--;
+    note(`Rising tide · ${p.name} starts in water at ${at(p.pos)} and loses 1 AP.`);
   }
   p.debt=0;state.rescued=[];if(state.engineer&&state.engineer.player===state.active)state.engineer=false;state.sensed=false;state.hacked=false;state.control=null;
   note(`${p.name} began their turn with ${state.ap} AP.`);
@@ -371,7 +378,7 @@ function place(i,ids){
     announce('Pedestal','Pedestal Secured',`${owners} secured ${at(i)}. This counts as one secured pedestal. ${secureCount()} of ${state.players.length} secured.`,{image:'pedestal'});
     if(secureCount()===state.players.length&&!state.openTurn){
       state.openTurn=state.turn;
-      announce('Escape objective','The Gate Is Open',`Reach ${at(state.gate)} and spend 1 AP per explorer to leave.${tune().enrage?' The large Minotaur is enraged and now moves twice after every turn.':''} The gate stays open.`,{image:'gate'});
+      announce('Escape objective','The Gate Is Open',`Reach ${at(state.gate)} and spend 1 AP per explorer to leave.${tune().enrage?tune().packEnrage?' All Minotaurs now move twice per hunt.':' The large Minotaur now moves twice per hunt.':''} The gate stays open.`,{image:'gate'});
     }
   }
 }
@@ -556,15 +563,23 @@ function moveMonster(m,step){
     rule:minotaurRule(),before,focusTile:b,monsterPath:{id:m.id,tiles:path}});
   path.forEach((tile,i)=>monsterArrives(m,tile,i===path.length-1));
 }
+// Roll the Ember Vault target once at the start of a round and persist it.
+function forecastTremor(){
+  if(!tune().forecast||round()<mode().collapseFrom||state.forecast)return;
+  const candidates=cells.filter(i=>open(i)&&i!==state.gate&&!adjacent[state.gate].includes(i)&&state.tiles[i].tokens.length<2);
+  if(candidates.length)state.forecast={tile:candidates[random(candidates.length)]};
+}
 function collapseRound(){
   const m=mode();
   const n=(m.lateCollapse||tune().lateCollapse)&&round()>=5?2:state.openTurn&&m.collapsesOpen?m.collapsesOpen:m.collapses;
   for(let k=0;k<n&&!state.lost&&!state.won;k++){
     const before=boardScene();
-    const colRolls=die5(),rowRolls=die5();
+    const warned=tune().forecast&&state.forecast;
+    const colRolls=warned?[warned.tile%5+1]:die5(),rowRolls=warned?[Math.floor(warned.tile/5)+1]:die5();
+    if(warned)delete state.forecast;
     const tile=(colRolls.at(-1)-1)+5*(rowRolls.at(-1)-1),t=state.tiles[tile];
     const dice=[...colRolls.map((value,j)=>({value,label:j===colRolls.length-1?'Column':'Column · reroll'})),...rowRolls.map((value,j)=>({value,label:j===rowRolls.length-1?'Row':'Row · reroll'}))];
-    const rule='Tremor: roll the column and row (reroll 6). The gate, its neighbours, secured pedestals and occupied tiles hold. Anyone on a tile that holds rolls to dodge falling rubble.';
+    const rule=warned?'The marked tile takes the tremor. A secured pedestal, occupant or Engineer can keep it standing.':'Tremor: roll the column and row (reroll 6). The gate, its neighbours, secured pedestals and occupied tiles hold. Anyone on a tile that holds rolls to dodge falling rubble.';
     const occupied=state.players.map((p,id)=>inMaze(p)&&p.pos===tile?id:-1).filter(id=>id>=0);
     let body;
     if(t.collapsed)body=`${at(tile)} is already rubble. The tremor passes.`;
@@ -594,7 +609,7 @@ function endTurn(){
   const endOfRound=!state.players.slice(state.active+1).some(inMaze);
   rotateColumn();
   for(const m of minotaurPhaseDue()?[...state.monsters]:[]){
-    const moves=m.id===0&&state.openTurn&&tune().enrage?2:1;
+    const moves=(m.id===0||tune().packEnrage)&&state.openTurn&&tune().enrage?2:1;
     for(let s=1;s<=moves&&!state.lost&&!state.won&&state.monsters.includes(m);s++)moveMonster(m,moves>1?s:0);
     if(state.lost||state.won)break;
   }
@@ -613,6 +628,7 @@ function endTurn(){
     state.active=(state.active+1)%state.players.length;
     state.turn++;
   }while(!inMaze(player()));
+  if(endOfRound)forecastTremor();
   state.hold=true;
   return true;
 }
