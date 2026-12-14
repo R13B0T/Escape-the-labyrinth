@@ -67,9 +67,10 @@ function show(where) {
     .querySelectorAll('section')
     .forEach((sec) => sec.classList.toggle('on', sec.classList.contains(where)));
   if (where === 'home') {
+    const canResume = running() || s?.trapResult;
     $('.home .launch').innerHTML =
-      `${running() ? `<button id="resume" class="gold" onclick="show('game')">Continue</button><small>${labelRun()} · Round ${round()}</small>` : ''}
-    <button id="new" class="${running() ? 'quiet' : 'gold'}" onclick="setup()">New game</button>
+      `${canResume ? `<button id="resume" class="gold" onclick="show('game')">Continue</button><small>${labelRun()} · Round ${round()}</small>` : ''}
+    <button id="new" class="${canResume ? 'quiet' : 'gold'}" onclick="setup()">New game</button>
     <div class="routes"><button class="quiet" id="campaign" onclick="show('map')">${icon('compass')}Campaign</button><button class="quiet" onclick="dailyMenu()">${icon('mark')}Daily maze</button></div>`;
   }
   if (where === 'map') isle(nextChapter());
@@ -77,7 +78,7 @@ function show(where) {
     mode = '';
     inspect = false;
     render();
-    if (!E.inMaze(E.player()) && running() && !s.hold) finishTurn();
+    if (!s.trapResult && !E.inMaze(E.player()) && running() && !s.hold) finishTurn();
   }
 }
 function nextChapter() {

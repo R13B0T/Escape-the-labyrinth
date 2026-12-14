@@ -128,6 +128,10 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       await tap('#begin-hunt');
       const summary = await p.evaluate(async () => {
         for (let step = 0; step < 400 && !s.lost && !s.won; step++) {
+          if (s.trapResult) {
+            await acceptTrap();
+            continue;
+          }
           if (s.hold) {
             ready();
             continue;
@@ -212,6 +216,84 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       [12, 12, 0],
     );
     console.log('Shared pedestal, crowded tile and movement checks passed');
+    // Standard game, C3 to a hidden trap at D3. Force the draw and any rolls.
+    const trigger = async (card, rolls, capped = false) => {
+      await p.evaluate(
+        ({ card, rolls, capped }) => {
+          setup();
+          draft.count = 2;
+          draft.difficulty = 'Standard';
+          startRun();
+          closeSheet();
+          fast = true;
+          Object.assign(s.players[0], { pos: 12, role: 8, hp: 5 });
+          s.players[1].pos = 7;
+          s.gate = 22;
+          s.monsters = [{ id: 0, pos: 14 }];
+          if (capped) s.monsters.push({ id: 1, pos: 19 });
+          for (const i of [12, 13])
+            Object.assign(s.tiles[i], {
+              seen: true,
+              mask: 15,
+              kind: 'floor',
+              trap: i === 13,
+              trapKnown: false,
+            });
+          trail = [12];
+          s.ap = 4;
+          s.deck.trap.push(card);
+          E.rng = () => rolls.shift() ?? 0.12;
+          render();
+        },
+        { card, rolls, capped },
+      );
+      assert.equal(await p.locator('.trap-mark').count(), 0);
+      await tap('#tap13');
+      assert.equal(await p.locator('#accept-trap').isVisible(), true);
+      assert.equal(await p.locator('.trap-emblem').count(), 2);
+      assert.match(await p.locator('.hunt').innerText(), /Trap at D3/);
+      await p.evaluate(() => finishTurn());
+      assert.deepEqual(await p.evaluate(() => [board.inert, known.length, s.turn, s.ap]), [true, 0, 1, 3]);
+    };
+    await trigger('spawn', [0.68, 0.52]);
+    assert.match(await p.locator('#trap-summary').innerText(), /New Minotaur at E4/i);
+    assert.equal(await p.locator('#tile19.arrival').count(), 1);
+    await tap('#accept-trap');
+    assert.equal(await p.locator('#m1.roamer .roamer-mark').count(), 1);
+    assert.equal(
+      await p.evaluate(() => {
+        const width = $('#tap13').getBoundingClientRect().width;
+        return [...board.querySelectorAll('.pawn img')].every(
+          (img) => img.getBoundingClientRect().width < width * 0.76,
+        );
+      }),
+      true,
+    );
+    await tap('.hunt');
+    assert.match(await p.locator('.hunt-locations').innerText(), /Roamer · E4/);
+    await tap('#begin-hunt');
+    await trigger('spawn', [], true);
+    assert.match(await p.locator('#trap-summary').innerText(), /No new Minotaur/i);
+    assert.equal(await p.evaluate(() => s.monsters.length), 2);
+    await tap('#accept-trap');
+    await trigger(1, [0.1]);
+    assert.match(await p.locator('#trap-summary').innerText(), /Dodged/i);
+    assert.equal(await p.evaluate(() => E.player().hp), 5);
+    await tap('#accept-trap');
+    await trigger(2, [0.95]);
+    assert.match(await p.locator('#trap-summary').innerText(), /Lost 2 HP/i);
+    const state = () => p.evaluate(() => [E.player().hp, s.ap, s.stats.trapsSprung, s.rollHistory.length]);
+    const saved = await state();
+    assert.deepEqual(saved.slice(0, 3), [3, 3, 1]);
+    await p.reload();
+    await tap('#resume');
+    assert.match(await p.locator('#trap-summary').innerText(), /Lost 2 HP/i);
+    await tap('#accept-trap');
+    assert.deepEqual(await state(), saved);
+    assert.equal(await p.evaluate(() => board.inert), false);
+    await tap('#tap12');
+    assert.equal(await p.evaluate(() => E.player().pos), 12);
+    console.log('Trap outcomes, acceptance, reload and figure size checks passed');
     assert.deepEqual(errors, []);
     console.log('Isles, daily, save, update, turn and party checks passed');
   } finally {

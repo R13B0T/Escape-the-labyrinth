@@ -1532,3 +1532,121 @@ input:focus {
 .quick-start .gold {
   margin-top: 18px;
 }
+
+/* Keep corridor mouths and the centre of occupied tiles clear. */
+.cue.lift.occupied:not(.altarMove) {
+  padding: 47px 0 0 47px;
+}
+.cue.occupied i {
+  scale: 0.78;
+}
+.pawn.active:not(.shared) .pointer {
+  top: -20px;
+}
+.roamer img,
+.roamer .gait {
+  filter: hue-rotate(251deg) saturate(1.3) drop-shadow(1px 4px 2px #000b);
+}
+.roamer:after {
+  background: radial-gradient(ellipse, #cb76ff, transparent 72%);
+}
+.roamer-mark {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  background: linear-gradient(135deg, #ffe3ff, #c560ff 53%, #770cc3 54%);
+  border: 1.5px solid #fff0be;
+  box-shadow:
+    0 0 0 1.5px #361452,
+    0 0 6px #bd55ff;
+  transform: rotate(45deg);
+}
+.pawn .roamer-mark {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  width: 17px;
+  height: 17px;
+  border-width: 2px;
+}
+.hunt-locations {
+  display: flex;
+  justify-content: space-around;
+  gap: 6px;
+  font-size: 14px;
+  padding: 9px 0;
+}
+.hunt-locations span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hunt-locations svg,
+.hunt b {
+  color: #ffb076;
+}
+.trap-mark {
+  z-index: 15;
+  place-items: start end;
+  padding: 2px;
+}
+.trap-emblem {
+  filter: drop-shadow(0 2px 1px #210900bf);
+}
+.hunt .trap-emblem {
+  width: 29px;
+  height: 27px;
+}
+.hunt.alarm {
+  background: linear-gradient(90deg, transparent, #5a1305f5 16%, #721e09 50%, #5a1305f5 84%, transparent);
+  color: #fff3d1;
+  font-size: 15px;
+}
+.hunt.alarm span {
+  white-space: nowrap;
+  max-width: 185px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile.sprung:before,
+.tile.arrival:before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border: 2px solid #ffdc99;
+  color: #ff3b0a;
+  box-shadow:
+    inset 0 0 13px 4px,
+    0 0 5px;
+  border-radius: 7px;
+}
+.tile.arrival:before {
+  color: #c568ff;
+  border-color: #fff1ff;
+}
+.trap-result {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 3px;
+}
+.trap-result .bust {
+  flex: 0 0 60px;
+  height: 60px;
+}
+.trap-result h2 {
+  font-size: 20px;
+  line-height: 1.18;
+  margin-bottom: 4px;
+}
+.trap-result small {
+  font-size: 14px;
+  color: #ffce8c;
+}
+.trap-result .roamer-mark {
+  margin: 0 7px 0 3px;
+}
+#accept-trap {
+  width: 100%;
+  min-height: 50px;
+}

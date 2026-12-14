@@ -64,7 +64,7 @@ async function walk(node, from, to, monster, charging = false) {
   const stepping = monster ? 'danger' : 'step';
   foley(stepping, duration * 0.0003);
   foley(stepping, duration * 0.00082);
-  const stride = departingGroup || node.classList.contains('shared') ? 0.8 : 1;
+  const stride = departingGroup || node.classList.contains('shared') ? 0.54 : singleScale;
   const halfway = `translate3d(${(cx(from) + cx(to)) / 2}px,${(cy(from) + cy(to)) / 2}px,0) scale(${stride})`;
   const run = node.animate([{ transform: start }, { transform: halfway }, { transform: finish }], {
     duration,
@@ -174,8 +174,7 @@ async function processEvents() {
   const hunters = new Map();
   for (let event of events) {
     if (event.damage) msg = esc(event.targetName) + ' −' + event.damage + ' HP';
-    if (event.kind === 'Trap triggered' || event.kind === 'Health' || event.kind === 'Repellent roll')
-      msg = esc(event.title);
+    if (event.kind === 'Health' || event.kind === 'Repellent roll') msg = esc(event.title);
     if (event.before && event.scene && ['Repellent', 'Teamwork'].includes(event.kind)) {
       for (const prev of event.before.monsters) {
         const next = event.scene.monsters.find((m) => m.id === prev.id);
@@ -239,7 +238,7 @@ async function processEvents() {
   return { spins, hunt, collapse, msg };
 }
 async function act(a) {
-  if (!a || busy || a.disabled || !known.includes(a) || s.hold || !running()) return;
+  if (!a || busy || a.disabled || !known.includes(a) || s.hold || s.trapResult || !running()) return;
   busy = true;
   mode = '';
   inspect = false;
@@ -273,7 +272,7 @@ async function act(a) {
     finishRecord();
     save();
     busy = false;
-    if (running() && !E.inMaze(p)) return await finishTurn();
+    if (!s.trapResult && running() && !E.inMaze(p)) return await finishTurn();
     render();
     if (['sense', 'torch', 'reveal'].includes(a.type)) {
       busy = true;
@@ -292,13 +291,13 @@ async function act(a) {
     }
     if (a.type == 'recall') msg = 'Token recalled · ' + E.at(a.tile);
     if (a.banked != null && p.pos == from && a.type == 'force') msg = 'AP banked · ' + E.at(a.tile);
-    if (msg) notice(msg);
+    if (!s.trapResult && msg) notice(msg);
   } finally {
     busy = false;
   }
 }
 async function finishTurn() {
-  if (busy || s.pendingTurn) return;
+  if (busy || s.pendingTurn || s.trapResult) return;
   busy = true;
   try {
     if (!E.endTurn()) return;
@@ -306,7 +305,7 @@ async function finishTurn() {
     save();
     clearTimeout(toastTimer);
     $('.hunt').innerHTML = icon('mark', 22);
-    $('.hunt').classList.remove('msg');
+    $('.hunt').classList.remove('msg', 'alarm');
     document.querySelectorAll('.cue,.pointer,.thread').forEach((a) => a.remove());
     let { spins, hunt, collapse, msg } = await processEvents();
     if (s.hold && s.solo) {
@@ -321,6 +320,7 @@ async function finishTurn() {
     inspect = false;
     busy = false;
     render();
+    if (s.trapResult) return;
     if (!fast)
       $('.actor').animate(
         [

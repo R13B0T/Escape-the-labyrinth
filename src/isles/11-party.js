@@ -1,6 +1,7 @@
 // Each tile holds up to four explorers and three Minotaurs. Use the same
 // layout for the settled board and each intermediate step of a hunt.
 const rowsByCount = [[], [1], [2], [2, 1], [2, 2], [3, 2], [3, 3], [2, 3, 2]];
+const singleScale = 0.64;
 const faces = new Map();
 const defaultDirection = [-1, 1, 1, -1, -1];
 function facePawn(node, direction) {
@@ -19,16 +20,14 @@ function placeParty(tile, traveller = null, duration = 0) {
   // Reserve the front slot for the active explorer on a crowded square.
   if (n > 2)
     peers.sort((a, b) => Number(a.classList.contains('active')) - Number(b.classList.contains('active')));
-  const size = [0, 1, 0.63, 0.51, 0.47, 0.37, 0.35, 0.3][n];
-  const targetSize = altar ? size * (n === 1 ? 0.82 : 0.92) : size;
+  const size = [0, singleScale, 0.48, 0.41, 0.38, 0.33, 0.31, 0.28][n];
+  const targetSize = altar ? size * 0.92 : size;
   let k = 0;
   rows.forEach((count, r) => {
     for (let j = 0; j < count; j++) {
       const pawn = peers[k++];
-      const x = (j - (count - 1) / 2) * (count === 3 ? 23 : 34);
-      const y =
-        (r - (rows.length - 1) / 2) * (rows.length === 3 ? 21 : altar ? 27 : 31) +
-        (altar ? -7 : n === 1 ? -2 : 0);
+      const x = (j - (count - 1) / 2) * (count === 3 ? 22 : 31);
+      const y = (r - (rows.length - 1) / 2) * (rows.length === 3 ? 20 : altar ? 25 : 28) + (altar ? -7 : 0);
       const to = `translate3d(${cx(tile) + x}px,${cy(tile) + y}px,0) scale(${targetSize})`;
       const from = pawn.style.transform;
       pawn.classList.toggle('shared', n > 1);
@@ -45,7 +44,7 @@ function placeParty(tile, traveller = null, duration = 0) {
 }
 function renderParty() {
   const units = s.players.flatMap((q, j) => (E.inMaze(q) ? [{ i: q.pos, id: 'p' + j, img: j }] : []));
-  for (const m of s.monsters) units.push({ i: m.pos, id: 'm' + m.id, img: 4 });
+  for (const m of s.monsters) units.push({ i: m.pos, id: 'm' + m.id, img: 4, roamer: m.id !== 0 });
   for (const u of units) {
     const active = u.img === s.active,
       bull = u.img === 4;
@@ -54,6 +53,10 @@ function renderParty() {
       0,
       `<img alt="" draggable="false" src="${imgs[u.img]}">${active ? '<svg class="pointer" width="26" height="19"><path fill="#ffce56" stroke="#fff8b5" stroke-width="1.5" d="M2 3L13 7L24 3L13 16Z"/></svg>' : ''}`,
     );
+    if (u.roamer) {
+      a.classList.add('roamer');
+      a.insertAdjacentHTML('beforeend', '<i class="roamer-mark"></i>');
+    }
     a.id = u.id;
     a.dataset.figure = u.img;
     a.dataset.square = u.i;
@@ -74,8 +77,7 @@ function occupants(i) {
         active: j === s.active,
       });
   });
-  for (const m of s.monsters)
-    if (m.pos === i) list.push({ img: 4, name: 'Minotaur', detail: m.id ? 'Roaming' : 'Large' });
+  for (const m of s.monsters) if (m.pos === i) list.push({ img: 4, name: E.monsterName(m), detail: E.at(i) });
   return list;
 }
 function lineup(i) {

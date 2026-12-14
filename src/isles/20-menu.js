@@ -31,6 +31,8 @@ function progress() {
   );
 }
 function remember(events) {
+  const trap = events.find((e) => e.kind === 'Trap triggered');
+  if (trap) s.trapResult = trapOutcome(trap, events);
   const h = (s.rollHistory ??= []);
   for (const e of events) {
     const dice = e.dice?.map((d) => d.label + ' ' + d.value) ?? [];

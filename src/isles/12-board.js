@@ -2,6 +2,7 @@ let options, known;
 function render() {
   clearTimeout(toastTimer);
   board.replaceChildren();
+  board.inert = !!s.trapResult;
   const p = E.player(),
     id = s.active,
     over = s.lost || s.won;
@@ -24,7 +25,7 @@ function render() {
   if (s.control != null) mode = 'guide-to';
   if (s.pendingTurn) mode = '';
   const direction = E.adjacent;
-  options = E.cells.map((i) => E.options(i));
+  options = E.cells.map((i) => (s.trapResult ? [] : E.options(i)));
   known = options.flat();
   for (let [i, t] of s.tiles.entries()) {
     if (t.collapsed) continue;
@@ -61,7 +62,7 @@ function render() {
       if (s.links[link] || s.contributions[link] != null)
         el('bridge ' + (s.links[link] ? '' : 'partial'), i, '<i></i>').style.rotate = d * 90 + 'deg';
     });
-    if (E.tileType(i) === 'trap') el('deco', i, '<div style="color:#882b0b;font:bold 29px Sans">!</div>');
+    if (E.tileType(i) === 'trap') el('deco trap-mark', i, trapEmblem());
     let opts = options[i].filter((a) => !a.disabled),
       target = mode
         ? opts.some((a) => a.type === mode)
@@ -76,6 +77,7 @@ function render() {
       el(
         'cue' +
           (t.seen && t.kind == 'pedestal' ? ' altarMove' : '') +
+          (occupied ? ' occupied' : '') +
           (occupied || (t.seen && t.kind != 'floor') ? ' lift' : '') +
           (mode ? ' chosen' : ''),
         i,
@@ -119,6 +121,7 @@ function render() {
     '</div><div class="flair"><div class="gems">' +
     s.players.map((_, j) => '<i class="gem ' + (j < E.secureCount() ? 'lit' : '') + '"></i>').join('') +
     '</div></div>';
+  if (s.trapResult) return showTrap(s.trapResult);
   let actor =
     '<button class="actor" onclick="progress()"><div class="bust"><img src="' +
     imgs[id] +
@@ -210,6 +213,13 @@ function notice(text) {
             : 'Hunt in ' + count + ' turns';
   $('.hunt').classList.toggle('long', text?.length > 48);
   $('.hunt').classList.toggle('msg', !!text);
-  $('.hunt').innerHTML = text || icon('bull', 21) + hint;
+  const bar = $('.hunt');
+  bar.classList.remove('alarm');
+  const countBadge = s.monsters.length > 1 ? '<b>×' + s.monsters.length + '</b>' : '';
+  bar.innerHTML = text || icon('bull', 21) + countBadge + hint;
+  bar.setAttribute(
+    'aria-label',
+    text ? bar.textContent : 'Minotaur movement · ' + s.monsters.length + ' on board · ' + hint,
+  );
   if (text) toastTimer = setTimeout(() => notice(), 2700);
 }

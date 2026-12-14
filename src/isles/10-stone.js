@@ -38,3 +38,18 @@ function gate() {
     '" stroke-width="4"/><path fill="#ffd789" stroke="#885520" stroke-width="2" d="M9 51V22H15V51ZM45 51V22H51V51ZM3 20L30 2L57 20ZM2 56V50H58V56Z"/><path fill="#af3a14" d="M30 6L36 13L30 21L24 13Z"/></svg>'
   );
 }
+
+// A bronze pressure plate with three gilded spikes, shared by the warning and the board.
+function trapEmblem() {
+  return `<svg class="trap-emblem" aria-hidden="true" viewBox="0 0 48 44" width="26" height="24">
+    <path fill="#5b2716" stroke="#361909" stroke-width="3" d="M3 16 24 2l21 14v20l-5 5H8l-5-5Z"/>
+    <path fill="#8b1c0b" stroke="#f0b861" stroke-width="2.5" d="M4 16 24 3l20 13v16H4Z"/>
+    <path fill="#d33b0e" d="m6 30 18-19 18 19Z"/>
+    <path fill="#32110a" stroke="#42160c" stroke-width="3" d="m6 32 5-16 6 16 7-25 7 25 6-16 5 16Z"/>
+    <path fill="#fff1b0" d="m6 32 5-16 6 16 7-25 7 25 6-16 5 16Z"/>
+    <path fill="#c17b32" d="M11 16v16h6Zm13-9v25h7Zm13 9v16h5Z"/>
+    <path fill="#9b5324" stroke="#ffcd72" stroke-width="2" d="M3 31h42l-5 8H8Z"/>
+    <path fill="#fff1ad" d="M3 30h42l-3 4H6Z"/>
+    <path fill="#bd2609" stroke="#ffcd72" stroke-width="1.5" d="m24 29 5 6-5 7-5-7Z"/>
+  </svg>`;
+}

@@ -236,7 +236,7 @@ function hit(id,amount,kind,source='Minotaur'){
     ?`${p.name} lost ${before-p.hp} health (${p.hp}/5 remaining).`
     :fatal?`${p.name} was already downed and is lost in the labyrinth.`:`${p.name} is already downed.`;
   announce(kind==='trap'?'Trap dodge roll':kind==='collapse'?'Collapse dodge roll':'Minotaur attack',dodged?'Dodged':`${source} hit!`,outcome,{
-    targetName:p.name,damage:before-p.hp,roll,rule:`Dodge on ${dodgeText(avoid)}${p.role===3?' with Adventurer’s bonus':''}. Otherwise take ${amount} damage.${!before&&tune().downedHitLoses?' A downed explorer who is hit is lost.':''}`,icon:dodged?'↗':'✦',focusTile:p.pos
+    targetName:p.name,damage:before-p.hp,dodged,roll,rule:`Dodge on ${dodgeText(avoid)}${p.role===3?' with Adventurer’s bonus':''}. Otherwise take ${amount} damage.${!before&&tune().downedHitLoses?' A downed explorer who is hit is lost.':''}`,icon:dodged?'↗':'✦',focusTile:p.pos
   });
   if(fatal){
     p.lost=true;
@@ -259,12 +259,12 @@ function trap(id){
   const p=state.players[id], card=draw('trap');
   state.stats.trapsSprung++;
   if(card!=='spawn'){
-    announce('Trap triggered',card===1?'Pressure Plate':'Falling Stones',`${p.name} triggered a trap at ${at(p.pos)}. Roll to dodge ${card} damage.`,{image:'trap',focusTile:p.pos});
+    announce('Trap triggered',card===1?'Pressure Plate':'Falling Stones',`${p.name} triggered a trap at ${at(p.pos)}. Roll to dodge ${card} damage.`,{image:'trap',focusTile:p.pos,explorer:id});
     hit(id,card,'trap','Trap');
     return;
   }
   if(state.monsters.length>=mode().cap){
-    announce('Trap triggered','Roaming Minotaur',`${p.name} triggered a trap at ${at(p.pos)}, but the maze is already at its Minotaur limit. No Minotaur appears.`,{image:'minotaur-token',focusTile:p.pos});
+    announce('Trap triggered','Roaming Minotaur',`${p.name} triggered a trap at ${at(p.pos)}, but the maze is already at its Minotaur limit. No Minotaur appears.`,{image:'minotaur-token',focusTile:p.pos,explorer:id});
     return;
   }
   // Roll a column and row, rerolling until the tile is clear of players and still standing.
@@ -272,7 +272,7 @@ function trap(id){
   do{spawn=(die5().at(-1)-1)+5*(die5().at(-1)-1);tries++;}while(tries<50&&(!open(spawn)||state.players.some(q=>inMaze(q)&&q.pos===spawn)));
   const m={id:state.nextMonster++,pos:spawn};
   state.monsters.push(m);
-  announce('Trap triggered','Roaming Minotaur',`${p.name} triggered a trap at ${at(p.pos)}. A roaming Minotaur appeared at ${at(spawn)}.`,{image:'minotaur-token',focusTile:p.pos});
+  announce('Trap triggered','Roaming Minotaur',`${p.name} triggered a trap at ${at(p.pos)}. A roaming Minotaur appeared at ${at(spawn)}.`,{image:'minotaur-token',focusTile:p.pos,explorer:id,spawn:{...m}});
   monsterArrives(m,spawn,false);
 }
 // Shared by walking, hunting, being pushed and spawning, so the rules are the same however a Minotaur arrives.
