@@ -31,6 +31,15 @@ const chapters = [
     {},
   ],
 ];
+// Role IDs in draft order. Rewards enter the pool after their unlock chapter.
+const chapterPools = [
+  [3, 1, 5, 0, 7],
+  [9, 4, 1, 3, 2],
+  [6, 1, 8, 5, 0],
+  [10, 4, 7, 9, 3],
+  [2, 6, 4, 0, 10],
+  [8, 11, 1, 7, 2, 3],
+];
 const profileKey = 'labyrinth-isles-profile-1';
 let record = {
   best: [0, 0, 0, 0, 0, 0],

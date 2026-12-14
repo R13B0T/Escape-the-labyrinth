@@ -58,7 +58,7 @@ function showTrap({ tile, spawn, explorer, hit, title, extraHit, attacked, knock
     if (extraHit && !player.hp) detail += player.lost ? ' · Lost' : ' · Downed';
   }
   $('.dock').innerHTML = `<div class="trap-result">
-    <div class="bust${spawn ? ' roamer' : ''}"><img src="${imgs[hit ? explorer : 4]}" alt=""></div>
+    <div class="bust${spawn ? ' roamer' : ''}"><img src="${hit ? roleArt(player.role) : imgs[4]}" alt=""></div>
     <div id="trap-summary"><h2>${esc(result)}</h2><small>${spawn ? '<i class="roamer-mark"></i>' : ''}${esc(detail)}</small></div>
   </div><button class="gold" id="accept-trap" aria-describedby="trap-summary" onclick="acceptTrap()">Accept result</button>`;
   $('#accept-trap').focus({ preventScroll: true });

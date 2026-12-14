@@ -17,7 +17,7 @@ const actionGuide = {
     'brace',
     'Brace a passage',
     '1 AP each',
-    'Any explorer can start. While a teammate shares your tile, select the blocked adjacent tile and pay 1 AP. A different explorer on either end of that edge can select the other tile and pay 1 AP to finish. Finishing reveals the destination and opens both directions through future rotations. Crossing costs 1 AP. A collapse at either end breaks the passage.',
+    'Tap the bridge between adjacent explorers. Spend 1 AP each on separate turns to keep the passage open through rotations. Explorers sharing a tile can also brace a blocked edge. Crossing costs 1 AP. A collapse breaks the passage.',
   ],
   place: [
     'token',

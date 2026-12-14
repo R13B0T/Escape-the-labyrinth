@@ -1650,3 +1650,678 @@ input:focus {
   width: 100%;
   min-height: 50px;
 }
+
+.gait.extra {
+  background-image: url(@extra.webp@);
+  background-size: 400% 800%;
+  width: 100%;
+  height: 100%;
+  left: 0;
+}
+.pool,
+.role-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pool span {
+  margin-right: auto;
+  font-size: 14px;
+  color: var(--gold);
+}
+.pool img {
+  width: 31px;
+  height: 38px;
+  object-fit: contain;
+}
+.role-line {
+  gap: 13px;
+  border-top: 1px solid #fbd39430;
+}
+.role-line img {
+  width: 50px;
+}
+.gateway {
+  width: 66px;
+  height: 66px;
+  position: relative;
+  background: url(@portal.webp@) 0 0/200% 100%;
+  filter: drop-shadow(0 3px 2px #261003) drop-shadow(0 0 4px #ffb528);
+}
+.gateway.open {
+  background-position: 100% 0;
+  filter: drop-shadow(0 0 6px #13ffef) drop-shadow(0 0 2px #fff);
+}
+.gateway i {
+  position: absolute;
+  inset: 45% 40% 35%;
+  background: radial-gradient(#fff9cb, transparent 66%);
+  animation: glint 2.8s ease-in-out infinite;
+}
+.gateway.open i {
+  inset: 23% 17% 10%;
+  background: radial-gradient(white, transparent 68%);
+  animation-duration: 1.6s;
+}
+@keyframes glint {
+  0%,
+  100% {
+    opacity: 0.14;
+    scale: 0.6;
+  }
+  50% {
+    opacity: 0.88;
+    scale: 1.25;
+  }
+}
+.portal.occupied {
+  z-index: 14;
+}
+.tile.in-charge:after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  background: #ff490135;
+  box-shadow: inset 0 0 14px #ff3918;
+  border: 2px solid #ff9353;
+  border-radius: 6px;
+}
+.island-map {
+  position: absolute;
+  inset: 0;
+}
+.party-panel {
+  display: none;
+}
+
+/* Wide screens leave the maze unobstructed while the turn controls stay within reach. */
+.wide {
+  --mid: calc((100% - var(--side)) / 2);
+}
+.wide .home .art {
+  background-image: url(@wide.webp@);
+  background-size: cover;
+}
+.wide .home .shade {
+  background: linear-gradient(95deg, transparent 42%, #011b245c 61%, #001014aa);
+}
+.wide .home .logo,
+.wide .home .launch {
+  width: 44%;
+  left: auto;
+  right: 2%;
+  color: #ffdfa7;
+  text-shadow: 0 2px 8px #000;
+}
+.wide .home .logo {
+  top: 13%;
+}
+.wide .home .mark {
+  color: var(--gold);
+}
+.wide .home .logo h1 {
+  font-size: 43px;
+}
+.wide .home .launch {
+  bottom: 13%;
+  gap: 6px;
+}
+.wide #overlay {
+  align-items: center;
+  justify-content: center;
+}
+.wide #overlay .sheet {
+  width: 438px;
+  max-height: 94%;
+  border: 1px solid #d7ac6699;
+  border-radius: 16px;
+  box-shadow: 0 15px 54px #000a;
+}
+.wide .island-map {
+  right: var(--side);
+}
+.wide .map .art,
+.wide .route {
+  top: 0;
+  height: 100%;
+}
+.map .shade {
+  pointer-events: none;
+}
+.wide .pin {
+  top: var(--latitude) !important;
+}
+.wide .map .shade {
+  background: linear-gradient(90deg, transparent 40%, #04191f 62%);
+  pointer-events: none;
+}
+.wide .map .nav,
+.wide .game .nav {
+  left: calc(100% - var(--side) + 16px);
+  right: 16px;
+  top: 20px;
+}
+.wide .map .launch {
+  left: auto;
+  right: 15px;
+  width: calc(var(--side) - 30px);
+  height: 75%;
+  bottom: 9%;
+  gap: 12px;
+  background-image: url(@vistas.webp@);
+  background-size: 200% 300%;
+  border-radius: 12px;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0 16px;
+  align-content: end;
+  padding-bottom: 20px;
+}
+.wide .map .launch:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, #02161944 27%, #021619eb 54%, #021619);
+  z-index: -1;
+}
+.wide .map .launch h2 {
+  font-size: 23px;
+}
+.wide .map .launch .gold {
+  max-width: 100%;
+}
+.wide .game .art {
+  background-position: center 16%;
+  background-size: cover;
+}
+.wide .game .shade {
+  background: linear-gradient(90deg, #021b22a1, #03151869 40%, #02131a 67%);
+}
+.wide .game .nav {
+  z-index: 2;
+}
+.wide .game .nav .status {
+  width: auto;
+  flex: 1;
+}
+.wide .status .over {
+  letter-spacing: 0.9px;
+}
+.wide .game .hunt {
+  width: calc(100% - var(--side));
+  top: 13px;
+  background-color: #021619a8;
+}
+.wide #board {
+  left: calc(var(--mid) - 190px);
+  top: calc(50% - 165px);
+  scale: var(--board-scale);
+  outline: 1px solid #ba915c;
+  outline-offset: 6px;
+  box-shadow:
+    0 0 0 10px #0c2126,
+    0 8px 26px 14px #01080bbd;
+}
+.wide .dock {
+  left: auto;
+  right: 0;
+  width: var(--side);
+  height: 190px;
+  padding: 4px 16px 16px;
+}
+.wide .dock .bust {
+  height: 54px;
+  width: 54px;
+  flex-shrink: 0;
+}
+.wide .dock .actor {
+  gap: 10px;
+}
+.wide .actor .who {
+  min-width: 0;
+}
+.wide .actor .who h2 {
+  font-size: 17px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wide .dock .cmd {
+  min-width: 56px;
+}
+.wide .dock .commands .gold {
+  width: 106px;
+}
+.wide .game .vista {
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, #000, #000 38%, transparent 80%);
+}
+.wide .game .party-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  position: absolute;
+  top: 99px;
+  bottom: 190px;
+  right: 16px;
+  width: calc(var(--side) - 32px);
+  padding-bottom: 12px;
+  gap: 3px;
+  border-bottom: 1px solid #dfbe7744;
+}
+.roster-title,
+.crew-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+.roster-title {
+  justify-content: space-between;
+  margin-bottom: 6px;
+  color: var(--gold);
+  font-size: 14px;
+}
+.crew-row {
+  height: 49px;
+  font-size: 14px;
+  border-left: 2px solid var(--seat);
+  padding: 2px 10px 2px 4px;
+  background: linear-gradient(90deg, #49626632, transparent);
+}
+.crew-row.current {
+  background: linear-gradient(90deg, #c4974938, #baa06e0d);
+}
+.crew-row img {
+  width: 39px;
+  height: 42px;
+  object-fit: contain;
+}
+.crew-row div {
+  min-width: 0;
+  flex: 1;
+}
+.crew-row strong,
+.crew-row small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.crew-row small {
+  color: #c0d4d0;
+  font-size: 12px;
+}
+.crew-row span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.crew-row svg {
+  color: #f78269;
+}
+.crew-row .gem {
+  width: 9px;
+  height: 9px;
+  border-color: var(--seat);
+}
+.crew-row .held {
+  background: var(--seat);
+}
+
+/* Campaign scenery. All effects sit behind the HUD or at the edges of the playfield. */
+.journey {
+  --tint: none;
+  --aura: color-mix(in srgb, var(--chapter) 42%, transparent);
+}
+.journey .vista {
+  overflow: hidden;
+}
+.journey .sky {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 80%, var(--aura), transparent 72%);
+  mix-blend-mode: screen;
+  opacity: 0.3;
+}
+.journey .vista:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+}
+.journey #board {
+  outline: 2px solid var(--aura);
+  outline-offset: 3px;
+  box-shadow:
+    0 0 22px var(--aura),
+    0 0 0 5px #011a20;
+}
+.journey .rain {
+  color: var(--chapter);
+  mask-image: linear-gradient(#000 6%, #000 23%, #0004 34%, #0003 68%, #000b 81%, transparent 94%);
+}
+.journey .rain i {
+  background: currentColor;
+  box-shadow: 0 0 7px currentColor;
+  animation-duration: 5s;
+}
+.journey .rain i:nth-child(3n) {
+  animation-duration: 3s;
+  scale: 1.4;
+}
+.journey .rain i:nth-child(2n) {
+  animation-duration: 7s;
+  scale: 0.72;
+}
+.journey .dock {
+  background: linear-gradient(transparent, color-mix(in srgb, var(--chapter) 12%, #03181c) 50%, #001217);
+}
+.journey .commands:before {
+  background: var(--chapter);
+  box-shadow: 0 0 9px var(--aura);
+}
+/* Forgotten Halls — shafts of sunlight and gold dust. */
+[data-isle='0'] .vista:after {
+  background: linear-gradient(
+    118deg,
+    transparent 27%,
+    #fff4b359 32%,
+    #ffda8466 33%,
+    transparent 38%,
+    #ffedbc40 42%,
+    transparent 51%
+  );
+  animation: sunbeam 8s ease-in-out alternate infinite;
+}
+[data-isle='0'] .rain i {
+  border-radius: 0;
+  rotate: 45deg;
+  box-shadow:
+    0 0 7px #ffa619,
+    0 0 2px white;
+}
+@keyframes sunbeam {
+  from {
+    translate: -12% 0;
+    opacity: 0.46;
+  }
+  to {
+    translate: 18% 0;
+    opacity: 1;
+  }
+}
+/* Flooded Depths — refracted water and buoyant bubbles. */
+[data-isle='1'] .vista:after {
+  inset: -18%;
+  background: repeating-radial-gradient(
+    ellipse 52% 12% at 32% 73%,
+    transparent 40%,
+    #61fff94f 55%,
+    transparent 64%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  animation: tide 4s ease-in-out infinite alternate;
+}
+[data-isle='1'] .rain i {
+  width: 7px;
+  height: 7px;
+  border: 1px solid #91fffbe0;
+  box-shadow:
+    inset 1px 1px #eaffff,
+    0 0 6px #0fa6e2;
+  background: none;
+  animation-name: bubble;
+}
+@keyframes tide {
+  to {
+    translate: 8% 6%;
+    scale: 1.12;
+    opacity: 0.45;
+  }
+}
+@keyframes bubble {
+  0% {
+    opacity: 0;
+    translate: 0 36px;
+  }
+  30% {
+    opacity: 0.85;
+    translate: -11px -32px;
+  }
+  100% {
+    opacity: 0;
+    translate: 10px -212px;
+  }
+}
+/* Cursed Catacombs — low violet mist and drifting spirits. */
+[data-isle='2'] .vista:after {
+  inset: 0 -35%;
+  background:
+    radial-gradient(ellipse 30% 24% at 34% 75%, #c29bffbf, transparent),
+    radial-gradient(ellipse 40% 14% at 70% 69%, #ed9effbf, transparent);
+  animation: mist 6s ease-in-out infinite alternate;
+}
+@keyframes mist {
+  from {
+    translate: -14% 5%;
+  }
+  to {
+    translate: 14% -4%;
+    opacity: 0.56;
+  }
+}
+[data-isle='2'] .rain i {
+  height: 12px;
+  width: 5px;
+  border-radius: 80% 0 65% 55%;
+  box-shadow:
+    0 0 8px #da76ff,
+    0 -4px 12px #994fff;
+  animation-name: wisp;
+}
+@keyframes wisp {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.92;
+    rotate: -37deg;
+    translate: -28px -38px;
+  }
+  100% {
+    translate: 45px -125px;
+    rotate: 32deg;
+  }
+}
+/* Ember Vault — molten reflections and rising cinders. */
+[data-isle='3'] .vista:after {
+  background: linear-gradient(transparent 36%, #ff36004d 69%, #ff9308bc);
+  mix-blend-mode: screen;
+  animation: forge 0.76s ease-in-out alternate infinite;
+}
+[data-isle='3'] .rain i {
+  width: 3px;
+  height: 8px;
+  rotate: 21deg;
+  background: #fffdb6;
+  box-shadow: 0 0 6px 3px #ff5000;
+  animation-name: cinder;
+}
+@keyframes forge {
+  to {
+    opacity: 0.45;
+  }
+}
+@keyframes cinder {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    translate: 88px -250px;
+  }
+}
+/* Shifting Temple — a rotating dial of gilded teeth. */
+[data-isle='4'] .vista:after {
+  inset: auto;
+  left: 50%;
+  top: 70%;
+  width: 75%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(#fff2a4aa 0deg 2deg, transparent 2deg 10deg);
+  mask-image: radial-gradient(closest-side, transparent 82%, black 83% 96%, transparent 97%);
+  animation: dial 36s linear infinite;
+}
+@keyframes dial {
+  to {
+    transform: rotate(1turn);
+  }
+}
+[data-isle='4'] .rain i {
+  border-radius: 0;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #fffaa0;
+  background: transparent;
+  animation-name: shard;
+}
+@keyframes shard {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.82;
+  }
+  100% {
+    rotate: 270deg;
+    translate: 40px -75px;
+  }
+}
+/* Minotaur's Domain — storm clouds, rain and intermittent red sky. */
+[data-isle='5'] .vista:after {
+  background:
+    linear-gradient(132deg, #ffab9e, transparent 60%),
+    radial-gradient(ellipse at 80% 60%, #fd381886, transparent);
+  mix-blend-mode: screen;
+  animation: storm 8s ease-in-out infinite;
+}
+@keyframes storm {
+  0%,
+  42%,
+  59%,
+  100% {
+    opacity: 0.12;
+  }
+  46% {
+    opacity: 0.67;
+  }
+  49% {
+    opacity: 0.27;
+  }
+  52% {
+    opacity: 0.58;
+  }
+}
+[data-isle='5'] .rain i {
+  width: 1.5px;
+  height: 28px;
+  rotate: 23deg;
+  background: linear-gradient(transparent, #ffac91);
+  animation: storm-rain 1.4s linear infinite;
+  box-shadow: none;
+}
+@keyframes storm-rain {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  100% {
+    translate: -102px 236px;
+  }
+}
+.still .rain {
+  display: none;
+}
+.still .vista:after,
+.still .gateway i,
+.still .pointer,
+.still .cue i,
+.still .pawn.active:after,
+.still .art {
+  animation: none;
+}
+.brace-link {
+  position: absolute;
+  z-index: 31;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #fff0bb;
+  background: radial-gradient(closest-side, #225c60, #0a2125 75%, transparent 78%);
+  filter: drop-shadow(0 2px 1px #29100199);
+}
+.brace-link:before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1.5px solid var(--gold);
+  border-radius: 50%;
+}
+.brace-link.completing {
+  color: #fff;
+  background: radial-gradient(closest-side, #b76011, #792b00 75%, transparent 78%);
+}
+.wide #overlay .sheet.setup {
+  width: 710px;
+  padding: 14px 20px;
+}
+.wide .setup .banner {
+  height: 73px;
+  margin: 6px 0;
+}
+.wide .setup .pool {
+  float: right;
+  width: 305px;
+  margin-top: -44px;
+}
+.wide .setup > p {
+  width: 340px;
+  font-size: 13px;
+  min-height: 35px;
+}
+.wide .setup .seats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+}
+.wide .setup .seat {
+  min-width: 0;
+}
+.wide .setup .seat img {
+  width: 43px;
+  height: 47px;
+}
+.wide .setup .seat select {
+  font-size: 15px;
+}
+.wide .setup .choices {
+  clear: both;
+  margin: 4px 0;
+}
+.wide .setup #start-game {
+  display: flex;
+  width: 65%;
+  margin: 4px auto;
+}

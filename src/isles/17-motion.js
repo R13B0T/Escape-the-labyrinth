@@ -29,12 +29,12 @@ function sparkles(i) {
     ).finished.then(() => a.remove());
   }
 }
-// Animated sprite rows are in party order followed by the Minotaur.
+// Every figure keeps its own walk cycle, even after changing seats.
 // Scale and position belong to the entire figure. Only the gait changes pose.
 async function walk(node, from, to, monster, charging = false) {
   if (!node || from === to) return;
   const direction = Math.sign(cx(to) - cx(from)) || faces.get(node.id) || 1;
-  const duration = charging ? 245 : monster ? 460 : 330;
+  const duration = charging ? 395 : monster ? 460 : 330;
   const start = node.style.transform;
   const departingGroup = node.classList.contains('shared');
   node.dataset.square = to;
@@ -45,20 +45,22 @@ async function walk(node, from, to, monster, charging = false) {
   const finish = node.style.transform;
   const arrivalLayer = node.style.zIndex;
   const gait = document.createElement('span');
-  gait.className = 'gait';
-  gait.style.backgroundPositionY = Number(node.dataset.figure) * 25 + '%';
+  const figure = Number(node.dataset.figure);
+  const extra = figure >= 5;
+  gait.className = extra ? 'gait extra' : 'gait';
+  gait.style.backgroundPositionY = (extra ? ((figure - 5) * 100) / 7 : figure * 25) + '%';
   gait.style.transform = 'scaleX(' + direction + ')';
   node.append(gait);
   node.classList.add('moving');
   node.style.zIndex = 22;
   const pose = gait.animate(
-    [5, 0, 1, 2, 3, 4]
+    (extra ? [0, 1, 2, 3] : [5, 0, 1, 2, 3, 4])
       .map((n, k) => ({
-        backgroundPositionX: n * 20 + '%',
-        offset: k / 6,
+        backgroundPositionX: n * (extra ? 100 / 3 : 20) + '%',
+        offset: k / (extra ? 4 : 6),
         easing: 'steps(1, end)',
       }))
-      .concat([{ backgroundPositionX: '80%' }]),
+      .concat([{ backgroundPositionX: extra ? '100%' : '80%' }]),
     { duration, fill: 'forwards' },
   );
   const stepping = monster ? 'danger' : 'step';
@@ -123,12 +125,20 @@ async function turnTiles(events) {
     if (link.dataset.edge.split(' ').some((n) => turns.has(+n))) link.remove();
   }
   foley('stone');
+  if (s.chapter != null) {
+    // One pulse per group of rotations, with no additional turn delay.
+    $('.vista .sky').animate([{ opacity: 0.3 }, { opacity: 1, offset: 0.35 }, { opacity: 0.3 }], 1160);
+    board.animate(
+      [{ outlineColor: 'transparent' }, { outlineColor: 'var(--chapter)' }, { outlineColor: 'transparent' }],
+      1060,
+    );
+  }
   await Promise.all(
     [...turns].map(async ([i, { mask, degrees, scene }]) => {
       const tile = $('#tile' + i);
       if (!tile) return;
       const d = degrees > 540 ? degrees % 360 || 360 : degrees;
-      const duration = 570 + Math.abs(d) * 0.64;
+      const duration = 760 + Math.abs(d) * 0.88;
       const slab = document.createElement('div');
       slab.className = 'turning stone';
       tile.replaceChildren(slab);
@@ -199,6 +209,11 @@ async function processEvents() {
       hunt = [...hunters.values()].join(' · ');
       let node = $('#m' + id),
         from = event.before.monsters.find((m) => m.id === id).pos;
+      const charging = event.kind.startsWith('Charge');
+      if (charging && !fast) {
+        notice((id ? 'Roamer' : 'Minotaur') + ' charging · ' + E.at(from) + ' → ' + E.at(tiles.at(-1)));
+        for (const i of tiles) $('#tile' + i)?.classList.add('in-charge');
+      }
       if (node)
         await animate(
           node,
@@ -207,10 +222,11 @@ async function processEvents() {
             { filter: 'brightness(1.7) drop-shadow(0 0 9px #ff5200)' },
             { filter: 'brightness(1)' },
           ],
-          310,
+          charging ? 530 : 310,
         );
       for (let to of tiles) {
-        await walk(node, from, to, true, event.kind.startsWith('Charge'));
+        await walk(node, from, to, true, charging);
+        if (charging) $('#tile' + to)?.classList.remove('in-charge');
         from = to;
       }
     }
@@ -245,6 +261,7 @@ async function act(a) {
   closeSheet();
   let p = E.player(),
     from = p.pos,
+    gateWasOpen = s.openTurn,
     old = E.secureCount();
   try {
     const guided = s.control,
@@ -253,7 +270,7 @@ async function act(a) {
     E.finishCheck();
     if (p.pos !== from) trail.push(p.pos);
     save();
-    if (a.type !== 'search') document.querySelectorAll('.cue').forEach((a) => a.remove());
+    if (a.type !== 'search') document.querySelectorAll('.cue,.brace-link').forEach((a) => a.remove());
     if (a.type === 'guide-to') await walk($('#p' + guided), prev, s.players[guided].pos, false);
     if (a.type == 'hack' || a.type == 'rotate-item' || a.type == 'curse') notice('Turning ' + E.at(a.tile));
     if (p.pos != from) {
@@ -291,6 +308,14 @@ async function act(a) {
     }
     if (a.type == 'recall') msg = 'Token recalled · ' + E.at(a.tile);
     if (a.banked != null && p.pos == from && a.type == 'force') msg = 'AP banked · ' + E.at(a.tile);
+    if (!gateWasOpen && s.openTurn) {
+      if (!fast) {
+        burst(s.gate);
+        sparkles(s.gate);
+        $('#deco' + s.gate)?.animate([{ filter: 'brightness(2.8)' }, { filter: 'brightness(1)' }], 1400);
+      }
+      msg = 'Gate open · ' + E.at(s.gate);
+    }
     if (!s.trapResult && msg) notice(msg);
   } finally {
     busy = false;
@@ -306,7 +331,7 @@ async function finishTurn() {
     clearTimeout(toastTimer);
     $('.hunt').innerHTML = icon('mark', 22);
     $('.hunt').classList.remove('msg', 'alarm');
-    document.querySelectorAll('.cue,.pointer,.thread').forEach((a) => a.remove());
+    document.querySelectorAll('.cue,.pointer,.thread,.brace-link').forEach((a) => a.remove());
     let { spins, hunt, collapse, msg } = await processEvents();
     if (s.hold && s.solo) {
       s.hold = false;

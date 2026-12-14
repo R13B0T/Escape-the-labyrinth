@@ -655,13 +655,21 @@ function options(b){
   if(near){
     if(tile.seen&&!blocked(a,b))add('Move here',1,()=>enter(id,b),null,{type:'move'});
     if(!tile.seen&&floorOpening(a,b))add('Reveal tile',1,()=>{noise(b,1);tile.seen=true;note(`${p.name} revealed ${at(b)}.`);},null,{type:'reveal'});
-    // Forcing and bracing only appear when there is no cheaper way through.
-    if((tile.seen&&blocked(a,b))||(!tile.seen&&!floorOpening(a,b))){
-      add('Force a crossing',breachCost,()=>{state.stats.breaches++;noise(b,2);enter(id,b);},`cross-${a}-${b}`,{type:'force'});
-      const link=edge(a,b), prior=state.contributions[link];
-      if(prior!==id&&(prior!==undefined||state.players.some((q,j)=>j!==id&&inMaze(q)&&q.pos===a)))add(prior===undefined?'Start bracing passage':'Finish bracing passage',1,()=>{
-        if(prior===undefined){state.contributions[link]=id;note(`${p.name} started bracing the passage to ${at(b)}.`);}
-        else{openPassage(a,b);state.stats.braced++;announce('Teamwork','Passage Braced',`Passage ${at(a)}–${at(b)} is permanently open, even after the maze rotates.`,{icon:'◆'});}
+    const obstructed=tile.seen?blocked(a,b):!floorOpening(a,b);
+    if(obstructed)add('Force a crossing',breachCost,()=>{state.stats.breaches++;noise(b,2);enter(id,b);},`cross-${a}-${b}`,{type:'force'});
+    // Opposite ends can also reinforce an open passage before the maze turns.
+    const link=edge(a,b),prior=state.contributions[link];
+    const together=obstructed&&state.players.some((q,j)=>j!==id&&inMaze(q)&&q.pos===a);
+    if(!state.links[link]&&prior!==id&&(prior!==undefined||crew.length||together)){
+      add(prior===undefined?'Start bracing passage':'Finish bracing passage',1,()=>{
+        if(prior===undefined){
+          state.contributions[link]=id;
+          announce('Teamwork','Brace started · 1 of 2',`${p.name} braced ${at(a)}–${at(b)}. A teammate can finish from either side for 1 AP.`);
+        }else{
+          openPassage(a,b);
+          state.stats.braced++;
+          announce('Teamwork','Passage Braced',`Passage ${at(a)}–${at(b)} is permanently open, even after the maze rotates.`,{icon:'◆'});
+        }
       },null,{type:'brace'});
     }
     if(p.role===6&&p.hp&&!tile.seen&&!state.sensed)add('Second sight · reveal through the wall',0,()=>{tile.seen=true;state.sensed=true;note(`${p.name} sensed ${at(b)}.`);},null,{type:'sense'});

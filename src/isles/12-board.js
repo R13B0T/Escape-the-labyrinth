@@ -8,6 +8,9 @@ function render() {
     over = s.lost || s.won;
   const chapter = s.chapter;
   $('.game').classList.toggle('journey', chapter != null);
+  $('.game').dataset.isle = chapter ?? '';
+  $('.game').classList.toggle('still', fast);
+  $('.game').classList.toggle('unsealed', !!s.openTurn);
   $('.vista').style.cssText = chapter == null ? '' : sceneStyle(chapter);
   if (chapter != null) {
     const palette = ['#ffd289', '#64f9ef', '#e9b8ff', '#ffac65', '#fff1ac', '#ff9288'];
@@ -44,7 +47,7 @@ function render() {
           '</div>',
       );
     }
-    if (t.seen && t.kind === 'gate') el('deco landmark', i, gate()).id = 'deco' + i;
+    if (t.seen && t.kind === 'gate') el('deco landmark portal', i, gate()).id = 'deco' + i;
     if (t.searched) el('searched', i, icon('search', 13));
     if (
       s.engineer &&
@@ -76,13 +79,32 @@ function render() {
           : icon('sense', 15);
       el(
         'cue' +
-          (t.seen && t.kind == 'pedestal' ? ' altarMove' : '') +
+          (t.seen && t.kind !== 'floor' ? ' altarMove' : '') +
           (occupied ? ' occupied' : '') +
           (occupied || (t.seen && t.kind != 'floor') ? ' lift' : '') +
           (mode ? ' chosen' : ''),
         i,
         '<i>' + label + '</i>',
       );
+    }
+    const brace = opts.find((a) => a.type === 'brace');
+    const prior = s.contributions[E.edge(p.pos, i)];
+    if (!mode && !busy && brace && (occupied || prior != null)) {
+      const link = el('brace-link' + (prior != null ? ' completing' : ''), i, icon('brace', 18), 'button');
+      link.style.translate = `${(cx(p.pos) - cx(i)) / 2 + 22}px ${(cy(p.pos) - cy(i)) / 2 + 22}px`;
+      link.setAttribute('aria-label', brace.label + ' · ' + E.at(i));
+      link.onclick = () => {
+        if (busy) return;
+        sheet(
+          'Brace ' + E.at(p.pos) + ' – ' + E.at(i),
+          list([brace]) +
+            '<p>' +
+            (prior != null
+              ? 'Keep this passage open through rotations.'
+              : 'A teammate finishes from either side for 1 AP.') +
+            '</p>',
+        );
+      };
     }
     let b = el('tap', i, '', 'button');
     b.id = 'tap' + i;
@@ -121,10 +143,11 @@ function render() {
     '</div><div class="flair"><div class="gems">' +
     s.players.map((_, j) => '<i class="gem ' + (j < E.secureCount() ? 'lit' : '') + '"></i>').join('') +
     '</div></div>';
+  $('.party-panel').innerHTML = partyPanel();
   if (s.trapResult) return showTrap(s.trapResult);
   let actor =
     '<button class="actor" onclick="progress()"><div class="bust"><img src="' +
-    imgs[id] +
+    roleArt(p.role) +
     '"></div><div class="who"><h2>' +
     esc(p.name) +
     '</h2><small>' +

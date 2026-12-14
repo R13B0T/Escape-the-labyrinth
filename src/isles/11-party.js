@@ -3,7 +3,7 @@
 const rowsByCount = [[], [1], [2], [2, 1], [2, 2], [3, 2], [3, 3], [2, 3, 2]];
 const singleScale = 0.64;
 const faces = new Map();
-const defaultDirection = [-1, 1, 1, -1, -1];
+const defaultDirection = [-1, 1, 1, -1, -1, ...Array(8).fill(1)];
 function facePawn(node, direction) {
   const base = defaultDirection[+node.dataset.figure];
   node.querySelector('img').style.transform = direction === base ? 'none' : 'scaleX(-1)';
@@ -51,18 +51,18 @@ function renderParty() {
     const a = el(
       'pawn' + (active ? ' active' : '') + (bull ? ' bull' : ''),
       0,
-      `<img alt="" draggable="false" src="${imgs[u.img]}">${active ? '<svg class="pointer" width="26" height="19"><path fill="#ffce56" stroke="#fff8b5" stroke-width="1.5" d="M2 3L13 7L24 3L13 16Z"/></svg>' : ''}`,
+      `<img alt="" draggable="false" src="${imgs[figureFor(u.img)]}">${active ? '<svg class="pointer" width="26" height="19"><path fill="#ffce56" stroke="#fff8b5" stroke-width="1.5" d="M2 3L13 7L24 3L13 16Z"/></svg>' : ''}`,
     );
     if (u.roamer) {
       a.classList.add('roamer');
       a.insertAdjacentHTML('beforeend', '<i class="roamer-mark"></i>');
     }
     a.id = u.id;
-    a.dataset.figure = u.img;
+    a.dataset.figure = figureFor(u.img);
     a.dataset.square = u.i;
     a.style.setProperty('--owner', bull ? '#e45725' : colors[u.img]);
     if (!bull && !s.players[u.img].hp) a.classList.add('down');
-    facePawn(a, faces.get(u.id) ?? defaultDirection[u.img]);
+    facePawn(a, faces.get(u.id) ?? defaultDirection[a.dataset.figure]);
   }
   for (const i of new Set(units.map((u) => u.i))) placeParty(i);
 }
@@ -88,9 +88,25 @@ function lineup(i) {
     people
       .map(
         (q) =>
-          `<div class="member ${q.active ? 'current' : ''}"><img src="${imgs[q.img]}" alt=""><div>${esc(q.name)}<small>${q.detail}</small></div></div>`,
+          `<div class="member ${q.active ? 'current' : ''}"><img src="${imgs[figureFor(q.img)]}" alt=""><div>${esc(q.name)}<small>${q.detail}</small></div></div>`,
       )
       .join('') +
     '</div>'
   );
+}
+
+// The wide layout keeps the current team and escape objective beside the maze.
+function partyPanel() {
+  return `<div class="roster-title"><span class="over">The party</span><span>${s.openTurn ? 'Open gate' : 'Gate'} · ${E.at(s.gate)}</span></div>
+    ${s.players
+      .map(
+        (q, j) => `<div class="crew-row ${j === s.active ? 'current' : ''}" style="--seat:${colors[j]}">
+      <img src="${roleArt(q.role)}" alt="">
+      <div><strong>${esc(q.name)}</strong><small>${roles[q.role][0]}</small></div>
+      <span>${q.escaped ? 'Escaped' : q.lost ? 'Lost' : E.at(q.pos)}</span>
+      <span>${E.inMaze(q) ? q.hp + ' ' + icon('heart', 13, 'currentColor') : ''}</span>
+      <span>${E.inMaze(q) ? [0, 1].map((n) => `<i class="gem ${n < E.available(j) ? 'held' : ''}"></i>`).join('') : ''}</span>
+    </div>`,
+      )
+      .join('')}`;
 }

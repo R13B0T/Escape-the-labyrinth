@@ -94,7 +94,11 @@ function menu() {
         soundOn ? 'On' : 'Off',
       ) +
       row('Quick taps', "quick=!quick;preference('maze-quick',quick);menu()", quick ? 'On' : 'Off') +
-      row('Reduced motion', "fast=!fast;preference('maze-fast',fast);menu()", fast ? 'On' : 'Off') +
+      row(
+        'Reduced motion',
+        "fast=!fast;preference('maze-fast',fast);$('.game').classList.toggle('still',fast);menu()",
+        fast ? 'On' : 'Off',
+      ) +
       (s
         ? row('Play style', 's.solo=!s.solo;save();menu()', s.solo ? 'Solo' : 'Pass & play') +
           row('Export playtest', 'exportRun()')

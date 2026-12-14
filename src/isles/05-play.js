@@ -96,6 +96,7 @@ function isle(i) {
     b.setAttribute('aria-label', chapters[j][0] + (locked(j) ? ' · locked' : ''));
   });
   const [title, difficulty, rule] = chapters[i];
+  $('.map .launch').style.cssText = sceneStyle(i);
   $('.map .launch').innerHTML =
     `<div class="over">Chapter ${roman[i]} · ${difficulty} ${record.best[i] ? stars(record.best[i]) : ''}</div>
  <h2>${title}</h2><p>${locked(i) ? 'Clear ' + chapters[i - 1][0] + ' to unlock' : rule}</p>
@@ -150,6 +151,9 @@ function newDaily() {
   };
   confirmStart();
 }
+function draftRoles(chapter) {
+  return chapterPools[chapter] ?? roster().map((_, i) => i);
+}
 function setup(chapter = null) {
   if (chapter != null && (!chapters[chapter] || locked(chapter))) return;
   draft = {
@@ -158,7 +162,10 @@ function setup(chapter = null) {
     difficulty: chapters[chapter]?.[1] || 'Standard',
     solo: s?.solo ?? true,
     count: s?.players.length || 3,
-    party: defaultNames.map((name, i) => ({ role: [1, 6, 2, 4][i], name: s?.players[i]?.name || name })),
+    party: defaultNames.map((name, i) => ({
+      role: (chapterPools[chapter] ?? [1, 6, 2, 4])[i],
+      name: s?.players[i]?.name || name,
+    })),
   };
   drawSetup();
 }
@@ -175,37 +182,38 @@ function drawSetup() {
         : rules.description;
   sheet(
     c ? c[0] : 'New game',
-    `${c ? `<div class="banner" style="${sceneStyle(chapter)}"><small>Chapter ${roman[chapter]} · ${difficulty}</small></div><p>${c[2]}<br>Reward · ${c[3]}</p>` : ''}
+    `${c ? `<div class="banner" style="${sceneStyle(chapter)}"><small>Chapter ${roman[chapter]} · ${difficulty}</small></div><p>${c[2]}<br>Reward · ${c[3]}</p><div class="pool"><span>Chapter party</span>${chapterPools[chapter].map((id) => `<img src="${roleArt(id)}" alt="${roles[id][0]}" title="${roles[id][0]}">`).join('')}</div>` : ''}
  <div class="choices">
  ${c ? '' : `<select id="difficulty" aria-label="Difficulty" onchange="draft.difficulty=this.value;drawSetup()">${opts(Object.keys(E.modes), difficulty)}</select>`}
  <select id="count" aria-label="Party size" onchange="draft.count=+this.value;drawSetup()">${[2, 3, 4].map((n) => `<option value="${n}" ${count === n ? 'selected' : ''}>${n} players</option>`).join('')}</select>
  <select aria-label="Play style" onchange="draft.solo=this.value==='Solo'">${opts(['Solo', 'Pass & play'], solo ? 'Solo' : 'Pass & play')}</select></div>
  <details><summary>${rules.rounds} rounds · Rules</summary><p>${description}</p></details>
- ${party
+ <div class="seats">${party
    .slice(0, count)
    .map(
      (
        q,
        j,
-     ) => `<div class="seat"><img src="${imgs[j]}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value">
- <select aria-label="Role ${j + 1}" onchange="assign(${j},+this.value)">${roster()
-   .map(([name], r) => `<option value="${r}" ${q.role === r ? 'selected' : ''}>${name}</option>`)
+     ) => `<div class="seat"><img src="${roleArt(q.role)}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value">
+ <select aria-label="Role ${j + 1}" onchange="assign(${j},+this.value)">${draftRoles(chapter)
+   .map((r) => `<option value="${r}" ${q.role === r ? 'selected' : ''}>${roles[r][0]}</option>`)
    .join('')}</select></div></div>`,
    )
-   .join('')}
+   .join('')}</div>
  <div class="choices"><button class="quiet" id="draw-remaining" onclick="randomise()">${icon('hack', 18)} Shuffle</button><button class="quiet" onclick="roleInfo()">Abilities</button></div>
  <button class="gold" id="start-game" onclick="confirmStart()">${c ? 'Enter chapter' : 'Enter the maze'}</button>`,
   );
   $('.sheet').classList.add('setup');
 }
 function assign(i, role) {
+  if (!draftRoles(draft.chapter).includes(role)) return;
   const other = draft.party.find((q) => q.role === role);
   if (other) other.role = draft.party[i].role;
   draft.party[i].role = role;
   drawSetup();
 }
 function randomise() {
-  const remaining = roster().map((_, i) => i);
+  const remaining = [...draftRoles(draft.chapter)];
   for (const q of draft.party) q.role = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0];
   drawSetup();
 }
@@ -213,8 +221,11 @@ function roleInfo() {
   sheet(
     'Abilities',
     row('Back to party', 'drawSetup()') +
-      roster()
-        .map(([name, power]) => `<h3>${name}</h3><p>${power}</p>`)
+      draftRoles(draft.chapter)
+        .map(
+          (id) =>
+            `<div class="role-line"><img alt="" src="${roleArt(id)}"><div><h3>${roles[id][0]}</h3><p>${roles[id][1]}</p></div></div>`,
+        )
         .join(''),
   );
 }
@@ -230,6 +241,9 @@ function confirmStart() {
 function startRun() {
   const { chapter, daily, difficulty, solo, count } = draft;
   if (chapter != null && locked(chapter)) return;
+  // A pre-update campaign save can finish as drawn. Replay uses the chapter pool.
+  if (chapter != null && draft.party.slice(0, count).some((q) => !chapterPools[chapter].includes(q.role)))
+    return setup(chapter);
   const stream = configureRun(chapter, daily);
   faces.clear();
   s = E.start(

@@ -1,9 +1,28 @@
 const $ = (q) => document.querySelector(q),
   E = LabyrinthEngine,
   board = $('#board'),
-  imgs = ['@fig1.webp@', '@fig2.webp@', '@fig0.webp@', '@fourth.webp@', '@fig3.webp@'],
+  imgs = [
+    '@fig1.webp@',
+    '@fig2.webp@',
+    '@fig0.webp@',
+    '@fourth.webp@',
+    '@fig3.webp@',
+    '@model0.webp@',
+    '@model1.webp@',
+    '@model2.webp@',
+    '@model3.webp@',
+    '@model4.webp@',
+    '@model5.webp@',
+    '@model6.webp@',
+    '@model7.webp@',
+  ],
   colors = ['#18b5b2', '#ffc239', '#e63717', '#b38ff9'];
+// Indexed by role, independent of turn order and token colour.
+const roleModels = [9, 5, 7, 0, 6, 1, 8, 10, 2, 11, 12, 3];
+const roleArt = (role) => imgs[roleModels[role]];
+const figureFor = (seat) => (seat === 4 ? 4 : roleModels[s.players[seat].role]);
 const paths = {
+  brace: 'M4 4V20M20 4V20M2 8H22M2 16H22M4 16L12 8L20 16',
   book: 'M12 6Q7 2 2 5V20Q7 17 12 21Q17 17 22 20V5Q17 2 12 6V21',
   share: 'M8 9H4V22H20V9H16M12 15V2M7 7L12 2L17 7',
   menu: 'M3 6H21M3 12H17M3 18H21',
@@ -49,16 +68,23 @@ $('.mark').innerHTML = icon('mark', 42);
 function resize() {
   let w = document.documentElement.clientWidth,
     v = document.documentElement.clientHeight,
-    k = Math.min(w / 400, v / 700),
-    h = Math.min(v / k, 929);
+    wide = w >= 740 && w > v && v >= 480,
+    k = wide ? Math.min(w / 774, v / 540) : Math.min(w / 400, v / 700),
+    width = wide ? Math.min(w / k, 1000) : 400,
+    h = Math.min(v / k, wide ? 635 : 929);
+  const side = Math.min(385, Math.max(334, width * 0.41));
+  const boardScale = Math.min(1.16, (width - side - 46) / 380);
+  $('main').classList.toggle('wide', wide);
   $('main').style.cssText =
-    'transform:translate(' +
-    (w - 400 * k) / 2 +
+    `--board-scale:${boardScale};--side:${side}px;transform:translate(` +
+    (w - width * k) / 2 +
     'px,' +
     (v - h * k) / 2 +
     'px) scale(' +
     k +
-    ');height:' +
+    ');width:' +
+    width +
+    'px;height:' +
     h +
     'px';
 }
@@ -91,7 +117,11 @@ const points = [
     [63, 12],
   ],
   roman = ['I', 'II', 'III', 'IV', 'V', 'VI'];
-$('.map').insertAdjacentHTML(
+const islandMap = document.createElement('div');
+islandMap.className = 'island-map';
+$('.map').prepend(islandMap);
+islandMap.append($('.map .art'));
+islandMap.insertAdjacentHTML(
   'beforeend',
   '<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M28 68C51 70 43 56 73 56C82 49 25 56 24 43C23 34 76 43 77 35C80 27 25 37 33 24C39 17 66 22 63 12" fill="none" stroke="#ffda98" stroke-width="1.05"/><path d="M28 68C51 70 43 56 73 56C82 49 25 56 24 43C23 34 76 43 77 35C80 27 25 37 33 24C39 17 66 22 63 12" fill="none" stroke="#c84220" stroke-width=".62"/></svg>' +
     points
@@ -101,6 +131,8 @@ $('.map').insertAdjacentHTML(
           roman[j] +
           '" style="left:' +
           x +
+          '%;--latitude:' +
+          y +
           '%;top:' +
           (6 + y * 0.8) +
           '%" onclick="isle(' +

@@ -294,6 +294,78 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('#tap12');
     assert.equal(await p.evaluate(() => E.player().pos), 12);
     console.log('Trap outcomes, acceptance, reload and figure size checks passed');
+    // A chapter must never draft from another chapter's pool, even after shuffling.
+    const campaign = await p.evaluate(() => {
+      const pools = [];
+      for (const i of chapters.keys()) {
+        setup(i);
+        const choices = Array.from($('.seat select').options, (o) => +o.value);
+        randomise();
+        if (
+          new Set(draft.party.map((q) => q.role)).size !== 4 ||
+          draft.party.some((q) => !choices.includes(q.role))
+        )
+          throw Error('Bad chapter party');
+        pools.push(choices.join(','));
+      }
+      closeSheet();
+      return [new Set(pools).size, new Set(roles.map((_, i) => roleArt(i))).size];
+    });
+    assert.deepEqual(campaign, [6, 12]);
+    await p.setViewportSize({ width: 1024, height: 768 });
+    await p.waitForSelector('main.wide');
+    await p.evaluate(() => {
+      setup();
+      draft.count = 2;
+      draft.difficulty = 'Standard';
+      assign(0, 4);
+      assign(1, 1);
+      startRun();
+      closeSheet();
+      s.players.forEach((q, i) => (q.pos = 11 + i));
+      for (const i of [11, 12])
+        Object.assign(s.tiles[i], { kind: 'floor', mask: 5, seen: true, trap: false });
+      s.gate = 14;
+      Object.assign(s.tiles[14], { kind: 'gate', seen: true });
+      s.ap = 4;
+      render();
+    });
+    assert.equal(await p.locator('.party-panel .crew-row').count(), 2);
+    assert.ok(await p.evaluate(() => $('#p0 img').src === roleArt(4) && $('#p1 img').src === roleArt(1)));
+    const overlap = await p.evaluate(
+      () => board.getBoundingClientRect().right > $('.party-panel').getBoundingClientRect().left,
+    );
+    assert.equal(overlap, false);
+    await tap('.brace-link');
+    await tap('.sheet .row');
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.contributions['11-12'], E.blocked(11, 12)]), [
+      3,
+      0,
+      true,
+    ]);
+    await p.evaluate(() => {
+      s.active = 1;
+      s.ap = 4;
+      render();
+    });
+    await tap('.brace-link.completing');
+    await tap('.sheet .row');
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.links['11-12'], E.blocked(11, 12), s.stats.braced]), [
+      3,
+      true,
+      false,
+      1,
+    ]);
+    await p.evaluate(() => {
+      s.openTurn = s.turn;
+      render();
+    });
+    assert.equal(await p.locator('#deco14 .gateway.open').isVisible(), true);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.waitForSelector('main:not(.wide)');
+    assert.equal(await p.locator('.party-panel').isVisible(), false);
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.active, s.links['11-12']]), [3, 1, true]);
+    console.log('Chapter parties, role models, landscape rotation, gate and bracing checks passed');
     assert.deepEqual(errors, []);
     console.log('Isles, daily, save, update, turn and party checks passed');
   } finally {
