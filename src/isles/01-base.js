@@ -1,0 +1,162 @@
+const $ = (q) => document.querySelector(q),
+  E = LabyrinthEngine,
+  board = $('#board'),
+  imgs = ['@fig1.webp@', '@fig2.webp@', '@fig0.webp@', '@fourth.webp@', '@fig3.webp@'],
+  colors = ['#18b5b2', '#ffc239', '#e63717', '#b38ff9'];
+const paths = {
+  menu: 'M3 6H21M3 12H17M3 18H21',
+  back: 'M20 12H4L11 5M4 12L11 19',
+  scroll:
+    'M6 3H20Q23 3 22 8H18M20 3Q18 3 18 6V18Q18 21 15 21H5M6 3Q4 3 4 6V16M14 16H2Q2 21 5 21M14 16Q14 21 15 21M8 8H14M8 12H13',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0M15 15L22 22M7 10q0-3 3-3',
+  pack: 'M8 5Q8 1 12 1T16 5M4 11L3 19Q3 22 7 22H17Q21 22 21 19L20 11M4 6L3 10L10 13H14L21 10L20 6Q12 3 4 6M10 11H14V16H10ZM7 12V17M17 12V17',
+  hack: 'M3 10A9 9 0 0 1 19 6L21 9M21 4V9H16M21 14A9 9 0 0 1 5 18L3 15M3 20V15H8M12 8L16 12L12 16L8 12Z',
+  heal: 'M9 2H15V9H22V15H15V22H9V15H2V9H9Z',
+  sense: 'M1 12Q12-4 23 12Q12 28 1 12M16 12A4 4 0 1 1 8 12A4 4 0 0 1 16 12M12 1V3M12 21V23',
+  compass: 'M22 12A10 10 0 1 1 2 12A10 10 0 0 1 22 12M17 7L14 14L7 17L10 10ZM10 10L14 14',
+  bull: 'M9 8Q1 8 1 2Q0 10 6 11L7 16L9 21H15L17 16L18 11Q24 10 23 2Q23 8 15 8Q12 5 9 8ZM9 12L10 13M15 12L14 13M10 18H14',
+  place: 'M12 1L19 8L12 15L5 8ZM4 13V17H20V13M2 21H22',
+  close: 'M5 5L19 19M5 19L19 5',
+  left: 'M7 2L2 7L7 12M2 7H13A7 7 0 1 1 13 21H8',
+  right: 'M17 2L22 7L17 12M22 7H11A7 7 0 1 0 11 21H16',
+  escape: 'M4 22V9A8 8 0 0 1 20 9V22M8 22V10A4 4 0 0 1 16 10V22M1 22H23',
+  gem: 'M12 2L20 12L12 22L4 12Z',
+  heart: 'M12 21 3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z',
+  lock: 'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10',
+  mark: 'M12 1L22 6V16L12 23L2 16V6ZM7 16L5 15V8L12 4.5L19 8V14.5L12 19L9 17V10L12 8.5L15 10V13L12 15V12',
+};
+function icon(id, w = 22, fill = 'none') {
+  return (
+    '<svg viewBox="0 0 24 24" width="' +
+    w +
+    '" height="' +
+    w +
+    '" fill="' +
+    fill +
+    '" stroke="currentColor" stroke-width="' +
+    (id == 'mark' ? 1.28 : 1.55) +
+    '" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+    paths[id] +
+    '"/></svg>'
+  );
+}
+document
+  .querySelectorAll('[data-icon]')
+  .forEach((b) => b.insertAdjacentHTML('afterbegin', icon(b.dataset.icon)));
+$('.mark').innerHTML = icon('mark', 42);
+function resize() {
+  let w = document.documentElement.clientWidth,
+    v = document.documentElement.clientHeight,
+    k = Math.min(w / 400, v / 700),
+    h = Math.min(v / k, 929);
+  $('main').style.cssText =
+    'transform:translate(' +
+    (w - 400 * k) / 2 +
+    'px,' +
+    (v - h * k) / 2 +
+    'px) scale(' +
+    k +
+    ');height:' +
+    h +
+    'px';
+}
+window.onresize = resize;
+resize();
+window.addEventListener('load', resize);
+for (let s of document.querySelectorAll('section'))
+  s.insertAdjacentHTML(
+    'beforeend',
+    '<div class="rain">' +
+      Array.from(
+        { length: 35 },
+        (_, i) =>
+          '<i style="top:' +
+          (20 + Math.random() * 65) +
+          '%;left:' +
+          Math.random() * 100 +
+          '%;animation-delay:-' +
+          Math.random() * 6 +
+          's"></i>',
+      ).join('') +
+      '</div>',
+  );
+const points = [
+    [28, 68],
+    [73, 56],
+    [24, 43],
+    [77, 35],
+    [33, 24],
+    [63, 12],
+  ],
+  roman = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+$('.map').insertAdjacentHTML(
+  'beforeend',
+  '<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M28 68C51 70 43 56 73 56C82 49 25 56 24 43C23 34 76 43 77 35C80 27 25 37 33 24C39 17 66 22 63 12" fill="none" stroke="#ffda98" stroke-width="1.05"/><path d="M28 68C51 70 43 56 73 56C82 49 25 56 24 43C23 34 76 43 77 35C80 27 25 37 33 24C39 17 66 22 63 12" fill="none" stroke="#c84220" stroke-width=".62"/></svg>' +
+    points
+      .map(
+        ([x, y], j) =>
+          '<button class="pin" aria-label="' +
+          roman[j] +
+          '" style="left:' +
+          x +
+          '%;top:' +
+          (6 + y * 0.8) +
+          '%" onclick="isle(' +
+          j +
+          ')">' +
+          roman[j] +
+          '</button>',
+      )
+      .join(''),
+);
+function sheet(title, body) {
+  if (busy) return;
+  let o = $('#overlay');
+  o.innerHTML =
+    '<div class="sheet" role="dialog"><button class="x" aria-label="Close" onclick="closeSheet()">' +
+    icon('close') +
+    '</button><h2>' +
+    title +
+    '</h2>' +
+    body +
+    '</div>';
+  o.classList.add('on');
+  $('.sheet').scrollTop = 0;
+}
+function closeSheet() {
+  $('#overlay').classList.remove('on');
+}
+function row(label, action, detail = '', off = false) {
+  return (
+    '<button class="row" onclick="' +
+    action +
+    '" ' +
+    (off ? 'disabled' : '') +
+    '>' +
+    label +
+    '<span>' +
+    detail +
+    '</span></button>'
+  );
+}
+function list(arr) {
+  return arr
+    .map((a) => row(esc(a.label), 'act(known[' + known.indexOf(a) + '])', a.price, a.disabled))
+    .join('');
+}
+const esc = (str) =>
+  String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+let s,
+  busy = false,
+  trail = [],
+  mode = '',
+  toastTimer,
+  inspect = false,
+  quick = true,
+  fast = false;
+const { roles, round } = E;

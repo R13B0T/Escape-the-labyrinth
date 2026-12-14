@@ -1,0 +1,266 @@
+const key = 'labyrinth-isles-1',
+  buildId = $('meta[name="labyrinth-build"]').content;
+const defaultNames = ['Nikos', 'Thalia', 'Ariadne', 'Orion'];
+let draft,
+  warning = false;
+function preference(k, v) {
+  try {
+    localStorage.setItem(k, v ? 'on' : 'off');
+  } catch {}
+}
+function save() {
+  if (!s) return true;
+  s.trail = trail;
+  try {
+    localStorage.setItem(key, JSON.stringify(s));
+    return true;
+  } catch {
+    warning = true;
+    return false;
+  }
+}
+function restore() {
+  try {
+    fast =
+      matchMedia('(prefers-reduced-motion: reduce)').matches || localStorage.getItem('maze-fast') === 'on';
+    quick = localStorage.getItem('maze-quick') !== 'off';
+    const data = JSON.parse(
+      localStorage.getItem(key) ??
+        localStorage.getItem('labyrinth-web-1') ??
+        localStorage.getItem('labyrinth-pass-play-4'),
+    );
+    if (
+      data?.version !== 4 ||
+      data.tiles?.length !== 25 ||
+      !E.modes[data.mode] ||
+      data.players?.length < 2 ||
+      data.players?.length > 4
+    )
+      return;
+    s = E.set(data);
+    s.stream = configureRun(s.chapter, s.daily, s.stream?.value);
+    s.solo ??= true;
+    trail = s.trail ?? [E.player().pos];
+    if (s.introStep != null) {
+      s.introStep = null;
+      E.beginTurn();
+    }
+    if (s.hold && s.solo) {
+      s.hold = false;
+      E.beginTurn();
+    }
+    remember(s.events.splice(0));
+    finishRecord();
+    save();
+  } catch {
+    s = null;
+  }
+}
+function labelRun() {
+  return s.daily ? 'Daily maze' : s.chapter != null ? chapters[s.chapter][0] : s.mode;
+}
+const running = () => s && !s.lost && !s.won;
+function show(where) {
+  if (busy) return;
+  closeSheet();
+  document
+    .querySelectorAll('section')
+    .forEach((sec) => sec.classList.toggle('on', sec.classList.contains(where)));
+  if (where === 'home') {
+    $('.home .launch').innerHTML =
+      `${running() ? `<button id="resume" class="gold" onclick="show('game')">Continue</button><small>${labelRun()} · Round ${round()}</small>` : ''}
+    <button id="new" class="${running() ? 'quiet' : 'gold'}" onclick="setup()">New game</button>
+    <div class="routes"><button class="quiet" id="campaign" onclick="show('map')">${icon('compass')}Campaign</button><button class="quiet" onclick="dailyMenu()">${icon('mark')}Daily maze</button></div>`;
+  }
+  if (where === 'map') isle(nextChapter());
+  if (where === 'game') {
+    mode = '';
+    inspect = false;
+    render();
+    if (!E.inMaze(E.player()) && running() && !s.hold) finishTurn();
+  }
+}
+function nextChapter() {
+  const n = record.best.findIndex((v) => !v);
+  return n < 0 ? 5 : n;
+}
+const locked = (i) => i > 0 && !record.best[i - 1];
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+const sceneStyle = (i) => `background-position:${(i % 2) * 100}% ${Math.floor(i / 2) * 50}%`;
+function isle(i) {
+  document.querySelectorAll('.pin').forEach((b, j) => {
+    b.classList.toggle('sel', i === j);
+    b.classList.toggle('won', !!record.best[j]);
+    b.innerHTML = locked(j) ? icon('lock', 16) : roman[j];
+    b.setAttribute('aria-label', chapters[j][0] + (locked(j) ? ' · locked' : ''));
+  });
+  const [title, difficulty, rule] = chapters[i];
+  $('.map .launch').innerHTML =
+    `<div class="over">Chapter ${roman[i]} · ${difficulty} ${record.best[i] ? stars(record.best[i]) : ''}</div>
+ <h2>${title}</h2><p>${locked(i) ? 'Clear ' + chapters[i - 1][0] + ' to unlock' : rule}</p>
+ ${locked(i) ? `<button class="quiet" onclick="isle(nextChapter())">${icon('back')}Current chapter</button>` : `<button class="gold" id="sail" onclick="setup(${i})">${record.best[i] ? 'Replay chapter' : 'Set sail'}</button>`}`;
+}
+function collection() {
+  sheet(
+    'Treasures',
+    chapters
+      .map(
+        (c, i) =>
+          `<div class="prize ${record.best[i] ? '' : 'locked'}">${atlas(i + 3, 'treasures')}<div>${record.best[i] ? c[3] : 'Chapter ' + roman[i]}<br><small>${c[0]} · ${stars(record.best[i])}</small></div></div>`,
+      )
+      .join('') +
+      '<h3>Explorer unlocks</h3>' +
+      roles
+        .slice(9)
+        .map(
+          ([name], j) =>
+            `<p>${name} · ${record.best[2 * j] ? 'Unlocked' : 'Clear chapter ' + roman[2 * j]}</p>`,
+        )
+        .join('') +
+      row('Records', 'records()'),
+  );
+}
+function records() {
+  sheet(
+    'Records',
+    `<p>${record.wins} wins · ${record.games} games · ${record.escaped} escaped</p><p>${record.searches} searches · ${Object.keys(record.daily).length} daily wins</p>${record.fastest ? '<p>Fastest win · Round ' + record.fastest + '</p>' : ''}` +
+      awards
+        .map(([title, goal]) => `<p>${record.badges.includes(title) ? '★' : '☆'} ${title} · ${goal}</p>`)
+        .join('') +
+      row('Treasures', 'collection()'),
+  );
+}
+function dailyMenu() {
+  const day = today();
+  sheet(
+    'Daily maze',
+    `<p>${day} · Standard · ${stars(record.daily[day] || 0)}</p><p>Medic, Adventurer and Engineer. One shared maze until local midnight.</p>` +
+      row('Start daily maze', 'newDaily()'),
+  );
+}
+function newDaily() {
+  draft = {
+    difficulty: 'Standard',
+    count: 3,
+    solo: true,
+    chapter: null,
+    daily: today(),
+    party: [1, 3, 4].map((role) => ({ name: roles[role][0], role })),
+  };
+  confirmStart();
+}
+function setup(chapter = null) {
+  if (chapter != null && (!chapters[chapter] || locked(chapter))) return;
+  draft = {
+    chapter,
+    daily: null,
+    difficulty: chapters[chapter]?.[1] || 'Standard',
+    solo: s?.solo ?? true,
+    count: s?.players.length || 3,
+    party: defaultNames.map((name, i) => ({ role: [1, 6, 2, 4][i], name: s?.players[i]?.name || name })),
+  };
+  drawSetup();
+}
+function drawSetup() {
+  const { chapter, count, difficulty, solo, party } = draft,
+    c = chapters[chapter];
+  const opts = (arr, val) => arr.map((x) => `<option ${x == val ? 'selected' : ''}>${x}</option>`).join('');
+  const rules = difficulty === 'Expert' ? E.expertProfile(count) : E.modes[difficulty];
+  const description =
+    chapter === 2
+      ? rules.description.replace('Traps are hidden', 'Traps are visible')
+      : chapter === 3
+        ? rules.description.replace('after round 3', 'after round 2')
+        : rules.description;
+  sheet(
+    c ? c[0] : 'New game',
+    `${c ? `<div class="banner" style="${sceneStyle(chapter)}"><small>Chapter ${roman[chapter]} · ${difficulty}</small></div><p>${c[2]}<br>Reward · ${c[3]}</p>` : ''}
+ <div class="choices">
+ ${c ? '' : `<select id="difficulty" aria-label="Difficulty" onchange="draft.difficulty=this.value;drawSetup()">${opts(Object.keys(E.modes), difficulty)}</select>`}
+ <select id="count" aria-label="Party size" onchange="draft.count=+this.value;drawSetup()">${[2, 3, 4].map((n) => `<option value="${n}" ${count === n ? 'selected' : ''}>${n} players</option>`).join('')}</select>
+ <select aria-label="Play style" onchange="draft.solo=this.value==='Solo'">${opts(['Solo', 'Pass & play'], solo ? 'Solo' : 'Pass & play')}</select></div>
+ <details><summary>${rules.rounds} rounds · Rules</summary><p>${description}</p></details>
+ ${party
+   .slice(0, count)
+   .map(
+     (
+       q,
+       j,
+     ) => `<div class="seat"><img src="${imgs[j]}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value">
+ <select aria-label="Role ${j + 1}" onchange="assign(${j},+this.value)">${roster()
+   .map(([name], r) => `<option value="${r}" ${q.role === r ? 'selected' : ''}>${name}</option>`)
+   .join('')}</select></div></div>`,
+   )
+   .join('')}
+ <div class="choices"><button class="quiet" id="draw-remaining" onclick="randomise()">${icon('hack', 18)} Shuffle</button><button class="quiet" onclick="roleInfo()">Abilities</button></div>
+ <button class="gold" id="start-game" onclick="confirmStart()">${c ? 'Enter chapter' : 'Enter the maze'}</button>`,
+  );
+  $('.sheet').classList.add('setup');
+}
+function assign(i, role) {
+  const other = draft.party.find((q) => q.role === role);
+  if (other) other.role = draft.party[i].role;
+  draft.party[i].role = role;
+  drawSetup();
+}
+function randomise() {
+  const remaining = roster().map((_, i) => i);
+  for (const q of draft.party) q.role = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0];
+  drawSetup();
+}
+function roleInfo() {
+  sheet(
+    'Abilities',
+    row('Back to party', 'drawSetup()') +
+      roster()
+        .map(([name, power]) => `<h3>${name}</h3><p>${power}</p>`)
+        .join(''),
+  );
+}
+function confirmStart() {
+  if (!running()) return startRun();
+  sheet(
+    'Replace this run?',
+    `<p>${labelRun()} · Round ${round()}. Your collection and chapter progress stay saved.</p>` +
+      row('Replace and start', 'startRun()') +
+      row('Keep playing', "show('game')"),
+  );
+}
+function startRun() {
+  const { chapter, daily, difficulty, solo, count } = draft;
+  if (chapter != null && locked(chapter)) return;
+  const stream = configureRun(chapter, daily);
+  s = E.start(
+    difficulty,
+    draft.party.slice(0, count).map(({ role, name }, j) => ({ role, name: name.trim() || defaultNames[j] })),
+  );
+  Object.assign(s, { chapter, daily, solo, stream });
+  trail = [E.player().pos];
+  save();
+  show('game');
+}
+function result() {
+  const i = s.chapter,
+    advance = s.won && i != null && i < 5;
+  sheet(
+    s.won
+      ? i == null
+        ? 'Escaped!'
+        : i === 5
+          ? 'The Isles freed'
+          : 'Chapter cleared'
+      : 'The labyrinth falls',
+    `${i != null ? '<div class="banner" style="' + sceneStyle(i) + '"></div>' : ''}<p>${labelRun()} · ${s.won ? stars(s.stars) : 'Round ' + round()}</p>
+ <p>${s.won ? E.escapeCount() + ' of ' + s.players.length + ' escaped' : esc(s.lost.reason)}</p>
+ ${(s.rewards || []).map((r) => '<p>★ ' + esc(r) + '</p>').join('')}` +
+      (advance ? row('Next chapter', 'setup(' + (i + 1) + ')', chapters[i + 1][0]) : '') +
+      (i != null ? row('The Isles', "show('map')") : '') +
+      row('Play again', 'replay()') +
+      row('Review board', 'closeSheet()') +
+      row('Home', "show('home')"),
+  );
+}
+function replay() {
+  draft = { ...s, difficulty: s.mode, count: s.players.length, party: s.players };
+  startRun();
+}
