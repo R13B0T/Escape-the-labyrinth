@@ -165,7 +165,7 @@ function boardScene(){
 }
 function announce(kind,title,body,details={}){
   if(E.headless){note(`${title} · ${body}`);return;}
-  state.events.push({kind,title,body,scene:boardScene(),...details});
+  state.events.push({kind,title,body,turn:state.turn,scene:boardScene(),...details});
   note(`${title} · ${body}${details.roll?` Roll: ${details.roll}.`:''}`);
 }
 function monsterName(m){return m.id===0?'Large Minotaur':'Roaming Minotaur';}
@@ -212,7 +212,7 @@ function hit(id,amount,kind,source='Minotaur'){
     ?`${p.name} lost ${before-p.hp} health (${p.hp}/5 remaining).`
     :fatal?`${p.name} was already downed and is lost in the labyrinth.`:`${p.name} is already downed.`;
   announce(kind==='trap'?'Trap dodge roll':kind==='collapse'?'Collapse dodge roll':'Minotaur attack',dodged?'Dodged':`${source} hit!`,outcome,{
-    roll,rule:`Dodge on ${dodgeText(avoid)}${p.role===3?' with Adventurer’s bonus':''}. Otherwise take ${amount} damage.${!before&&tune().downedHitLoses?' A downed explorer who is hit is lost.':''}`,icon:dodged?'↗':'✦',focusTile:p.pos
+    targetName:p.name,damage:before-p.hp,roll,rule:`Dodge on ${dodgeText(avoid)}${p.role===3?' with Adventurer’s bonus':''}. Otherwise take ${amount} damage.${!before&&tune().downedHitLoses?' A downed explorer who is hit is lost.':''}`,icon:dodged?'↗':'✦',focusTile:p.pos
   });
   if(fatal){
     p.lost=true;
@@ -296,21 +296,21 @@ function search(p){
   const succeeds=p.role===5?roll>=3:roll%2===0;
   const rule=(p.role===5?'Treasure Hunter finds an item on 3–6.':'Find an item on an even roll (2, 4, or 6).')+(tune().searchOncePerTile?' Each corridor can be searched once.':'');
   if(!succeeds||!state.deck.item.length){
-    announce('Search result','Nothing Found',succeeds?'The search succeeded, but the item deck is empty.':'The search missed. No item card was drawn.',{roll,rule,icon:'◇'});
+    announce('Search result','Nothing Found',succeeds?'The search succeeded, but the item deck is empty.':'The search missed.',{roll,rule,icon:'◇'});
     return;
   }
   const item=draw('item');
   if(item===curse){
     p.curseAP=1;
-    announce('Cursed item card',curse,`The idol clings to ${p.name}. Lose 1 AP at the start of your next turn, to a minimum of 1 AP. Then discard the curse.`,{roll,rule,icon:itemIcon[item],card:true});
+    announce('Cursed item card',curse,`The idol clings to ${p.name}. Lose 1 AP at the start of your next turn, to a minimum of 1 AP. Then discard the curse.`,{roll,rule,icon:itemIcon[item]});
     return;
   }
   state.stats.items++;
   p.items.push(item);
-  announce('Item card',item,`${items[item]} Added to ${p.name}’s inventory.`,{roll,rule,icon:itemIcon[item],card:true});
+  announce('Item card',item,`${items[item]} Added to ${p.name}’s inventory.`,{roll,rule,icon:itemIcon[item]});
 }
 function secureCount(){return state.tiles.filter(t=>t.tokens.length===2).length;}
-function available(id){return 2-state.tiles.filter(t=>t.tokens.includes(id)).length;}
+function available(id){return 2-state.tiles.reduce((n,t)=>n+t.tokens.filter(owner=>owner===id).length,0);}
 function pedestalsLeft(){return state.tiles.filter(t=>t.kind==='pedestal'&&(t.tokens.length===2||!t.collapsed)).length;}
 // Push Minotaurs off a tile to the safest open neighbour: no players, no Minotaur, ideally not a pedestal.
 function disperse(i,targets=monstersAt(i)){
@@ -335,33 +335,22 @@ function place(i,ids){
   note(`${ids.map(id=>state.players[id].name).join(' and ')} placed ${ids.length===2?'tokens':'a token'} at ${at(i)}.`);
   if(tile.tokens.length===2){
     state.stats.pedestals++;
-    const owners=tile.tokens.map(id=>state.players[id].name).join(' and ');
-    announce('Pedestal','Pedestal Secured',`${owners} each locked one token at ${at(i)}. This counts as one secured pedestal. ${secureCount()} of ${state.players.length} secured.`,{image:'pedestal'});
+    const owners=[...new Set(tile.tokens)].map(id=>state.players[id].name).join(' and ');
+    announce('Pedestal','Pedestal Secured',`${owners} secured ${at(i)}. This counts as one secured pedestal. ${secureCount()} of ${state.players.length} secured.`,{image:'pedestal'});
     if(secureCount()===state.players.length&&!state.openTurn){
       state.openTurn=state.turn;
       announce('Escape objective','The Gate Is Open',`Reach ${at(state.gate)} and spend 1 AP per explorer to leave.${tune().enrage?' The large Minotaur is enraged and now moves twice after every turn.':''} The gate stays open.`,{image:'gate'});
     }
   }
 }
-// Check that locking these tokens still leaves a legal way to pair the remaining tokens.
+// Repeated partnerships are legal. Only the final pedestal may use two
+// tokens from one owner, when every other explorer's tokens are locked.
 function feasible(i,ids){
   const fixed=state.tiles[i].tokens.concat(ids);
-  const remaining=state.players.map((_,id)=>2-state.tiles.filter((t,j)=>j!==i&&t.tokens.length===2&&t.tokens.includes(id)).length-Number(fixed.includes(id)));
-  if(remaining.some(n=>n<0))return false;
-  if(fixed.length===1){
-    return remaining.some((n,j)=>n>0&&j!==fixed[0]&&matchRemaining(remaining.map((v,k)=>v-Number(k===j))));
-  }
-  return matchRemaining(remaining);
-}
-function matchRemaining(left){
-  const first=left.findIndex(n=>n>0);
-  if(first<0)return true;
-  for(let j=first+1;j<left.length;j++){
-    if(!left[j])continue;
-    const rest=[...left];rest[first]--;rest[j]--;
-    if(matchRemaining(rest))return true;
-  }
-  return false;
+  if(fixed.length>2||ids.some(id=>available(id)<ids.filter(k=>k===id).length))return false;
+  if(fixed.length<2||fixed[0]!==fixed[1])return true;
+  return secureCount()===state.players.length-1&&
+    !state.tiles.some(t=>t.tokens.length===2&&t.tokens.includes(fixed[0]));
 }
 function recall(id,i){
   state.tiles[i].tokens=[];
@@ -512,6 +501,7 @@ function moveMonster(m,step){
     modeLabel='Movement roll';
     const explorer=player();
     const introHunt=move.edge<0&&!mode().pursuit&&tune().hunt&&inMaze(explorer)&&explorer.hp>0&&dist(from,explorer.pos)===1;
+    if(introHunt)modeLabel='Tracking';
     const to=introHunt?huntStep(from,explorer.pos):move.edge>=0?adjacent[from][move.edge]:-1;
     path=to>=0&&open(to)?[to]:[];
     body=path.length?`${name} ${introHunt?'tracked '+explorer.name:'moved '+move.direction.toLowerCase()} from ${at(from)} to ${at(to)}.`
@@ -642,8 +632,9 @@ function options(b){
     },null,{type:'escape'});
     if(tile.kind==='pedestal'&&tile.tokens.length<2){
       const surcharge=monstersAt(b).length?1:0;
-      if(!surcharge&&!tile.tokens.includes(id)&&available(id)>0&&feasible(b,[id]))add(tile.tokens.length?'Place your token · secure pedestal':'Place your token',1,()=>place(b,[id]),null,{type:'place'});
+      if(!surcharge&&available(id)>0&&feasible(b,[id]))add('Place token',1,()=>place(b,[id]),null,{type:'place'});
       for(const {q,j} of crew){
+        if(tile.tokens.length&&!surcharge)continue;
         const ids=[id,j].filter(k=>!tile.tokens.includes(k));
         if(ids.length+tile.tokens.length!==2||tile.tokens.some(k=>k!==id&&k!==j)||!ids.every(k=>available(k)>0)||!feasible(b,ids))continue;
         add(`Secure with ${q.name}${surcharge?' · clear Minotaur':''}`,ids.length+surcharge,()=>{
@@ -673,7 +664,7 @@ function options(b){
   if(p.role===4&&a===b&&!(state.engineer&&state.engineer.tile===b))add('Shore up · protect this area',0,()=>{state.engineer={player:id,tile:b};note(`${p.name} shored up the tiles around ${at(b)}.`);},null,{type:'shore'});
   if(p.role===8&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,1,()=>{const roll=die();announce('Repellent roll',roll>=3?'Repellent Worked':'Repellent Failed',roll>=3?`${monsterName(m)} must move away.`:`${monsterName(m)} stayed put.`,{roll,rule:'Minotaur Hunter succeeds on 3–6.',icon:'♨',focusTile:m.pos});if(roll>=3)repel(m);},null,{type:'hunter',monster:m.id});
   for(const item of new Set(p.items)){
-    const consume=()=>{p.items.splice(p.items.indexOf(item),1);announce('Item used',item,`${p.name} used ${item}. ${items[item]}`,{icon:itemIcon[item],card:true});};
+    const consume=()=>{p.items.splice(p.items.indexOf(item),1);announce('Item used',item,`${p.name} used ${item}. ${items[item]}`,{icon:itemIcon[item]});};
     if(item==='Pick'&&near&&tile.seen&&blocked(a,b))add('Use Pick · open passage',1,()=>{openPassage(a,b);consume();enter(id,b);},null,{type:'pick'});
     if(item==='Torch'&&!tile.seen)add('Use Torch',1,()=>{
       tile.seen=true;consume();
@@ -701,7 +692,7 @@ function tileType(i,scene){
 }
 
 Object.assign(E,{start,player,round,note,boardScene,announce,monsterName,blocked,floorOpening,monstersAt,open,enter,beginTurn,endTurn,options,
-  secureCount,available,feasible,matchRemaining,inMaze,escapeCount,finishCheck,pedestalsLeft,tileType,straight,pursuitTargets,minotaurRule,minotaurPhaseDue,stars,mode:()=>mode()});
+  secureCount,available,feasible,inMaze,escapeCount,finishCheck,pedestalsLeft,tileType,straight,pursuitTargets,minotaurRule,minotaurPhaseDue,stars,mode:()=>mode()});
 
 if(typeof module!=='undefined'&&module.exports)module.exports=E;else root.LabyrinthEngine=E;
 })(typeof globalThis!=='undefined'?globalThis:this);

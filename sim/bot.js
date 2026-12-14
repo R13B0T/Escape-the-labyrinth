@@ -62,7 +62,6 @@ function makeBot(E){
     const tasks=[];
     if(E.available(id)>0){
       for(const {t,i} of pedestals){
-        if(t.tokens.includes(id))continue;
         if(!E.feasible(i,[id]))continue;
         // Prefer finishing a half-done pedestal; avoid one another player is closer to for a fresh start.
         let c=mine.best[i]+(t.tokens.length?0:3);

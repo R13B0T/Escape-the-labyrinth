@@ -9,8 +9,8 @@ function opening(step=0,firstRun=false){
   const pages=[
     {title:'Find your starting tile',art:'gate',body:`Your numbered portraits stand on the board. The active player is outlined in gold at <strong>${at(p.pos)}</strong>. The green arch at <strong>${at(state.gate)}</strong> is the exit. You control all explorers, one turn at a time.`},
     {title:'Explore beyond the walls',art:'stone',body:`Tap a lit adjacent tile to move (teal) or reveal (gold) for 1 AP. For other actions, switch off Quick taps in Menu. <strong>Move here</strong> along an open corridor, <strong>Reveal tile</strong> to uncover a space behind the wall, or <strong>Force a crossing</strong> for 3 AP through a wall. ${E.trapsHidden()?'<strong>Traps are hidden</strong>: a revealed corridor might be trapped, and you only find out when you step on it. A Torch reveals a tile’s layout, while stepping onto it exposes any trap.':'Red tiles are traps.'} Each corridor can be <strong>searched once</strong> for items.`},
-    {title:'Your tokens and the team’s pedestals',art:'pedestal',diagram:exampleTokens,body:`You start with <strong>2 personal tokens</strong>. A <strong>secured pedestal</strong> holds one token from each of <strong>two different players</strong>. Your two tokens can help secure two different pedestals.`},
-    {title:'Secure pedestals, open the gate',art:'pedestal',body:`Place your token on a revealed pedestal, or meet a teammate there and choose <strong>Secure with [name]</strong>. A lone token can be knocked loose by a Minotaur. In this ${goal}-player game, secure <strong>${goal} pedestals</strong> to open the gate, then move onto the gate and spend <strong>1 AP per explorer</strong> to leave.`},
+    {title:'Your tokens and the team’s pedestals',art:'pedestal',diagram:exampleTokens,body:`You start with <strong>2 personal tokens</strong>. Tap Place token for 1 AP. Two explorers normally contribute one each. If you hold both remaining tokens, you can finish the final pedestal yourself.`},
+    {title:'Secure pedestals, open the gate',art:'pedestal',body:`Place your token on a revealed pedestal, or meet a teammate there and choose <strong>Pair with [name]</strong>. A lone token can be knocked loose by a Minotaur. In this ${goal}-player game, secure <strong>${goal} pedestals</strong> to open the gate, then move onto the gate and spend <strong>1 AP per explorer</strong> to leave.`},
     {title:'The labyrinth is falling',art:'minotaur-token',body:`After every turn, tiles in the gold column rotate. ${m.roundHunt?'Minotaurs hunt after the last explorer in each round.':'Minotaurs move after every turn.'} ${m.charge?'In Expert, Minotaurs charge along clear, revealed corridors at any distance. Otherwise, they track standing explorers <strong>within two steps</strong>, counting across and up or down. Tied explorers are drawn at random.':m.pursuit?'A Minotaur <strong>tracks the nearest standing explorer</strong> within three tiles. Tied explorers are drawn at random.':'On a 5 or 6 it <strong>hunts</strong> the explorer who just finished, if they are one tile away.'} From round <strong>${m.collapseFrom}</strong>, a tremor at the end of each round turns a tile to rubble. At the end of round <strong>${m.rounds}</strong> the labyrinth falls. A downed player who is hit again is lost, while the remaining explorers can still escape.`},
   ];
   const page=pages[step],last=step===pages.length-1;
@@ -62,11 +62,7 @@ function expeditionMenu(){
       try{localStorage.setItem('maze-fast',fast?'on':'off');}catch{}
       expeditionMenu();
     }],
-    ['move',autoAdvance?'Auto-advance events on':'Auto-advance events off','Dismiss event cards automatically. Rotations always continue.',()=>{
-      autoAdvance=!autoAdvance;
-      try{localStorage.setItem(autoAdvanceKey,autoAdvance?'on':'off');}catch{}
-      expeditionMenu();
-    }],
+    ['warp','Dice &amp; movement','Rolls, rules and Minotaur paths',rollHistoryDialog],
     ['sound',soundOn?'Sound on':'Sound off','Dice, footsteps and moving stone',()=>{
       soundOn=!soundOn;
       try{localStorage.setItem(soundKey,soundOn?'on':'off');}catch{}
@@ -89,7 +85,7 @@ function rulesDialog(){
     <ul>
       <li><strong>Goal.</strong> Secure one pedestal per starting player. Each explorer on the open gate spends 1 AP to leave before the end of round ${m.rounds}.</li>
       <li><strong>Turns.</strong> 4 AP while standing (Over Achiever 5), 1 AP while downed. Move 1, reveal 1, force a crossing ${E.breachCost}, search 1 (once per corridor), rescue ${T.rescueCost}. Bank AP toward crossings and joint placements.</li>
-      <li><strong>Pedestals.</strong> One token from each of two different players secures a pedestal. Clearing a Minotaur off a pedestal costs 1 more AP.</li>
+      <li><strong>Pedestals.</strong> Pair two explorers, or use both remaining tokens yourself on the final pedestal. Clearing a Minotaur off a pedestal costs 1 more AP.</li>
       <li><strong>After each turn.</strong> Roll for 1–3 rotations in the gold column (halve a d6, rounding up). ${m.roundHunt?'After the last explorer’s turn, resolve the Minotaur phase before tremors.':'Then move each Minotaur.'} ${E.minotaurRule()} ${m.pursuit?'Draw randomly among equally close explorers.':' '} When the gate opens, the large Minotaur moves twice during its phase.</li>
       <li><strong>Hits.</strong> Dodge a Minotaur on 1 (Adventurer 1–2). A hit costs 1 health. At 0 you are downed. A downed player who is hit again is lost. The rest of the party can keep going.</li>
       <li><strong>Traps.</strong> ${E.trapsHidden()?'Hidden until someone steps on them, then they stay marked and fire on every visit.':'Shown in red once revealed. They fire on every visit.'}</li>
@@ -130,8 +126,9 @@ async function performAction(index){
   if(!action||action.disabled)return;
   const before=E.boardScene();
   action.run();
+  if(action.type==='place'&&state.tiles[action.tile].tokens.length===1)announceTurn('Token placed · 1 of 2');
   if(state.pendingTurn)selected=state.pendingTurn.tile;
-  const after=state.events[0]?.before??state.events[0]?.scene??E.boardScene();
+  const after=E.boardScene();
   const changed=before.seen.some((v,i)=>v!==after.seen[i])||before.players.some((v,i)=>v!==after.players[i])||
     before.monsters.some(m=>after.monsters.find(n=>n.id===m.id)?.pos!==m.pos);
   if(changed){

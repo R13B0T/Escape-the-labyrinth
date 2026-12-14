@@ -4,7 +4,7 @@ A web game for iPhone, iPad and desktop. Lead 2–4 explorers solo or share turn
 
 [Play the web edition](https://r13b0t.github.io/Escape-the-labyrinth/) · [Original playtest](https://r13b0t.github.io/Escape-the-labyrinth/backup/index.html)
 
-Tap an adjacent gold star to reveal a tile or a teal diamond to move. Both cost 1 AP. To inspect first, turn off Quick taps in the menu, or open your pack and choose Inspect a tile. The menu also lets you change handoffs, animation speed and card dismissal independently. Routine rotation events advance automatically.
+Tap an adjacent gold star to reveal a tile or a teal diamond to move. Both cost 1 AP. To inspect first, turn off Quick taps in the menu, or open your pack and choose Inspect a tile. Items go straight into your pack. On pedestals the Search shortcut changes to Place or Pedestal. The end of a turn resolves immediately. Open Menu → Dice & movement for rolls, rules and movement history.
 
 Saves stay in the current browser on the current device. The web edition copies the original save on first use if available, then saves separately. Choose New game to set up another party.
 

@@ -14,9 +14,10 @@ for(const file of fs.readdirSync(path.join(root,'assets'))){
   art[path.basename(file,ext)]=`data:${types[ext]};base64,`+fs.readFileSync(path.join(root,'assets',file)).toString('base64');
 }
 const missing=new Set();
-const css=read('styles.css').replace(/\{\{art:([a-z0-9-]+)\}\}/g,(_,name)=>{
+// CSS and board sprites share the same embedded file, even offline.
+const css=read('styles.css').replace(/url\(\{\{art:([a-z0-9-]+)\}\}\)/g,(_,name)=>{
   if(!art[name]){missing.add(name);return '';}
-  return art[name];
+  return `var(--art-${name})`;
 });
 const uiFiles=fs.readdirSync(path.join(src,'ui')).filter(f=>f.endsWith('.js')).sort();
 const ui="document.addEventListener('DOMContentLoaded',()=>{'use strict';\n"+uiFiles.map(f=>`// ---- ${f}\n`+read('ui/'+f)).join('\n')+"\n});";
@@ -24,7 +25,10 @@ const ui="document.addEventListener('DOMContentLoaded',()=>{'use strict';\n"+uiF
 const html=read('template.html')
   .replace(/\{\{art:([a-z0-9-]+)\}\}/g,(_,name)=>art[name]??'')
   .replace('{{css}}',()=>css)
-  .replace('{{artwork}}',()=>'globalThis.labyrinthArtwork='+JSON.stringify(art)+';')
+  .replace('{{artwork}}',()=>'globalThis.labyrinthArtwork='+JSON.stringify(art)+`;
+for(const [slot,uri] of Object.entries(globalThis.labyrinthArtwork)){
+  document.documentElement.style.setProperty('--art-'+slot,'url("'+uri+'")');
+}`)
   .replace('{{engine}}',()=>read('engine.js'))
   .replace('{{ui}}',()=>ui);
 const out=path.join(root,'Escape-the-Labyrinth.html');

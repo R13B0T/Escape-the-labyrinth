@@ -38,7 +38,7 @@ Explore a shifting, collapsing maze. Secure one pedestal per player and get as m
 
 ## Tokens and pedestals
 
-**Your two tokens are your personal supply. One secured pedestal takes one token from each of two different players.**
+**Your two tokens are your personal supply. A pedestal normally takes one token from each of two different players.**
 
 - **Place one token.** Stand on a pedestal with no Minotaur on it and spend 1 AP. A pedestal with one token stays unsecured.
 - **Finish a pedestal.** A different player stands on it and places their token for 1 AP.
@@ -46,7 +46,7 @@ Explore a shifting, collapsing maze. Secure one pedestal per player and get as m
 - **Clear a Minotaur.** Securing together costs 1 extra AP to drive off any Minotaurs on the tile. A solo placement needs the tile clear.
 - **Loose tokens.** A Minotaur that arrives on a pedestal, however it gets there, knocks a single token back to its owner. You can also recall your own loose token from anywhere for 1 AP.
 
-Secured pedestals survive rotations and tremors. The game only offers placements that still leave a legal way to pair everyone's remaining tokens.
+Secured pedestals survive rotations and tremors. The same pair can secure multiple pedestals. If both remaining tokens belong to one explorer, that explorer can finish the last pedestal alone. Tap Place token once per token for 1 AP each.
 
 ## On your turn
 

@@ -49,7 +49,7 @@ function handoff(){
     E.beginTurn();
     selected=player().pos;
     update();
-    announceTurn(player().name+' · '+roles[player().role][0]+' · '+state.ap+' AP');
+
     return;
   }
   showDialog(`<div class="eyebrow">Round ${round()} of ${E.mode().rounds} · Next explorer</div><h2>${escapeHtml(player().name)}’s turn</h2><div class="active">${portrait(player().role,color(state.active))}<p>${roles[player().role][0]}<br>${roles[player().role][1]}</p></div><div class="buttons"><button class="gold" id="ready" autofocus>Begin turn →</button></div>`);
@@ -249,17 +249,25 @@ function tileAdvice(i){
   if(state.openTurn&&i===state.gate)return 'Stand on the open gate and spend 1 AP to leave.';
   if(state.openTurn&&i!==state.gate)return `Gate open at ${at(state.gate)}. Save 1 AP to leave once you reach it.`;
   if(t.seen&&t.kind==='pedestal'){
-    if(t.tokens.length===2)return 'Secured by two different players. It holds through rotations and tremors.';
-    if(player().pos!==i)return `${t.tokens.length}/2 tokens placed. Each player can add one of their own tokens here.`;
-    if(!E.available(state.active)&&!t.tokens.includes(state.active))return 'You have no tokens left. Recall a loose token, or leave this pedestal to a teammate.';
-    if(t.tokens.length===1)return '1/2 tokens. A different player must add the second, before a Minotaur knocks it loose.';
-    return '0/2 tokens. Place one now, or meet a teammate here and secure it together.';
+    if(t.tokens.length===2)return 'Secured';
+    if(player().pos!==i)return t.tokens.length+'/2 tokens · Stand here to place';
+    if(state.ap===0)return 'Out of AP';
+    const last=E.secureCount()===state.players.length-1;
+    if(E.options(i).some(a=>a.type==='place')){
+      if(t.tokens.length)return '1/2 · Ready to secure';
+      return last&&E.available(state.active)===2?'Final pedestal · Place both, one at a time':'0/2 tokens';
+    }
+    if(actions.some(a=>a.type==='secure'))return 'Secure together';
+    if(E.monstersAt(i).length)return 'Clear the Minotaur or bring a teammate';
+    if(t.tokens.includes(state.active))return 'Your token is here · Another explorer must finish';
+    if(!E.available(state.active))return 'No tokens left · Recall a loose token';
+    return 'Waiting for a teammate';
   }
-  if(!t.seen)return E.trapsHidden()?'Unexplored. Pedestals hide under dark stone, and so do traps you will not see until you step on them.':'Explore dark stone tiles to uncover paths, traps and gold pedestals.';
+  if(!t.seen)return 'Reveal from an open edge';
   if(t.searched&&player().pos===i)return 'This corridor has already been searched.';
   if(player().pos===i&&quick)return '✧ Reveal · ◆ Move · 1 AP';
   if(player().pos===i)return 'Tap a neighbouring tile to move, reveal it, or force a crossing.';
-  return 'Choose one of the actions for this tile.';
+  return '';
 }
 function resultHtml(){
   const n=state.players.length;
@@ -313,12 +321,12 @@ function searchHere(){
 }
 function renderActions(){
   const t=state.tiles[selected];
-  actions=E.options(selected).filter(a=>a.type!=='search');
+  actions=E.options(selected).filter(a=>a.type!=='search'&&a.type!=='place');
   const desc={floor:'Corridor',hidden:'Unexplored tile',collapsed:'Rubble',trap:'Sprung trap',pedestal:'Pedestal',gate:'Gate'}[E.tileType(selected)];
-  const actionButtons=actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}><span class="action-symbol" aria-hidden="true">${glyph(actionIcons[a.type]??'mark')}</span><span class="action-name">${escapeHtml(a.type==='secure'?a.label.replace('Secure with','Place tokens with'):a.label)}</span><small>${a.price||'Free'}</small></button>`).join('');
-  const info=state.control!==null?`Tap a connected tile next to ${escapeHtml(state.players[state.control].name)}.`:searchStatus(t)||tileAdvice(selected);
+  const actionButtons=actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}><span class="action-symbol" aria-hidden="true">${glyph(actionIcons[a.type]??'mark')}</span><span class="action-name">${escapeHtml(a.type==='secure'?a.label.replace('Secure with','Pair with'):a.label)}</span><small>${a.price||'Free'}</small></button>`).join('');
+  const info=state.pendingTurn?'Choose a direction':state.control!==null?`Tap a connected tile next to ${escapeHtml(state.players[state.control].name)}.`:t.kind==='pedestal'&&t.seen?tileAdvice(selected):searchStatus(t)||tileAdvice(selected);
   $('actions').innerHTML=state.won||state.lost?`<div class="finished-action"><strong>${state.won?`${state.escapedCount}/${state.players.length} escaped`:'Expedition ended'}</strong><button class="outline" id="see-result">See result</button></div>`
-    :`<div class="action-heading"><p class="selected-help"><strong>${at(selected)} · ${desc}</strong><span>${info}</span></p><button class="icon-btn" id="action-help" aria-label="Explain actions">${glyph('book')}</button></div>
+    :`<div class="action-heading"><p class="selected-help ${desc==='Pedestal'?'pedestal-help':''}"><strong>${at(selected)} · ${desc}</strong><span>${info}</span></p><button class="icon-btn" id="action-help" aria-label="Explain actions">${glyph('book')}</button></div>
       <div class="action-list">${actionButtons||'<p class="hint"></p>'}</div>
       ${actions.length>2?`<button class="quiet more-actions" id="more-actions">All ${actions.length} actions →</button>`:''}`;
   $('action-help')?.addEventListener('click',()=>fieldGuide('actions',actions.map(a=>a.type)));
@@ -337,6 +345,14 @@ function render(){
   if(state.pendingTurn)selected=state.pendingTurn.tile;
   const p=player(),active=state.active,m=E.mode(),r=round();
   drawBoard();
+  $('turn-summary').textContent=state.turnSummary||'';
+  $('turn-summary').hidden=!state.turnSummary;
+  if(state.turnedTiles?.length){
+    if(!reduceMotion())for(const i of state.turnedTiles){
+      face(i)?.animate([{filter:'brightness(1.85)'},{filter:'brightness(1)'}],{duration:520});
+    }
+    state.turnedTiles=[];
+  }
   const huntClock=$('hunt-clock');
   const remaining=1+state.players.slice(state.active+1).filter(E.inMaze).length;
   huntClock.hidden=!m.roundHunt||state.won||Boolean(state.lost);
@@ -359,7 +375,21 @@ function render(){
       <button id="pack">${glyph('log')} Items · ${p.items.length}</button>
       <button id="roles-help">${glyph('bolt')} Ability</button>
     </div>`;
-  $('search-here').onclick=searchHere;
+  const shortcut=$('search-here');
+  if(state.tiles[p.pos].kind==='pedestal'&&!state.pendingTurn&&state.control===null){
+    const place=E.options(p.pos).find(a=>a.type==='place'&&!a.disabled);
+    shortcut.classList.toggle('available',Boolean(place));
+    shortcut.innerHTML=place?'Place token <small>1 AP</small>':glyph('token')+' Pedestal';
+    shortcut.setAttribute('aria-label',place?'Place token for 1 AP':'Show pedestal actions');
+    shortcut.onclick=()=>{
+      inspectNext=false;
+      inspectTile(p.pos);
+      if(place){
+        actions=E.options(p.pos);
+        performAction(actions.findIndex(a=>a.type==='place'));
+      }
+    };
+  }else shortcut.onclick=searchHere;
   $('search-here').disabled=Boolean(state.won||state.lost||state.hold);
   $('roles-help').onclick=abilityDialog;
   $('pack').onclick=inventoryDialog;
@@ -380,20 +410,18 @@ function render(){
 function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}}
 function update(){
   E.finishCheck();
+  resolveEvents();
+  if(!state.hold&&!state.won&&!state.lost&&!E.inMaze(player())){endTurn();return;}
+  if(state.hold&&state.solo&&!state.won&&!state.lost){handoff();return;}
   save();
   render();
   if(state.introStep!=null)opening(state.introStep,true);
-  else if(state.events.length)eventDialog();
   else if(state.won||state.lost)showResult();
   else if(state.hold)handoff();
-}
-function afterEvents(){
-  if(state.hold&&!state.lost&&!state.won)handoff();
-  else if(!state.won&&!state.lost&&!E.inMaze(player()))endTurn();
-  else{$('dialog').close();render();if(state.won||state.lost)showResult();}
 }
 function endTurn(){
   if(animating)return;
   inspectNext=false;
+  $('stage').querySelector('.board-roll')?.remove();
   if(E.endTurn()){selected=player().pos;update();}
 }

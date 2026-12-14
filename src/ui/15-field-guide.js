@@ -4,7 +4,7 @@ const actionGuide={
  reveal:['reveal','Reveal','1 AP','Uncover the next tile through an exit. Your explorer stays put.'],
  force:['force','Force a crossing','3 AP','Get through a blocked edge once. Bank AP across turns toward the same crossing.'],
  brace:['brace','Brace a passage','1 AP each','Any explorer can start. While a teammate shares your tile, select the blocked adjacent tile and pay 1 AP. A different explorer on either end of that edge can select the other tile and pay 1 AP to finish. Finishing reveals the destination and opens both directions through future rotations. Crossing costs 1 AP. A collapse at either end breaks the passage.'],
- place:['token','Place a token','1 AP','Spend one of your tokens on your current pedestal. It takes two different owners to secure a pedestal.'],
+ place:['token','Place a token','1 AP','Spend one of your tokens on your current pedestal. Use two different owners unless one explorer holds both remaining tokens for the final pedestal.'],
  secure:['secure','Place tokens together','1–3 AP','Stand with a teammate on a pedestal. Pay 1 AP for each token placed and 1 extra AP to clear any Minotaur. You can bank AP for this action.'],
  recall:['recall','Recall a token','1 AP','Recover your own single token from an unsecured pedestal, from anywhere on the board.'],
  search:['search','Search','1 AP','Search your corridor once per game, even if the search fails. Draw on 2, 4, or 6. The Treasure Hunter draws on 3–6.'],
@@ -40,7 +40,7 @@ function searchStatus(tile){
  if(player().pos!==selected)return '';
  if(!player().hp)return 'Revive this explorer to search.';
  if(tile.kind!=='floor')return 'You can search corridor tiles.';
- if(tile.searched)return 'This corridor has already been searched.';
+ if(tile.searched)return 'Searched';
  return '';
 }
 function abilityDialog(){
