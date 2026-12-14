@@ -257,7 +257,7 @@ function tileAdvice(i){
   }
   if(!t.seen)return E.trapsHidden()?'Unexplored. Pedestals hide under dark stone, and so do traps you will not see until you step on them.':'Explore dark stone tiles to uncover paths, traps and gold pedestals.';
   if(t.searched&&player().pos===i)return 'This corridor has already been searched.';
-  if(player().pos===i&&quick)return 'Tap ✧ to reveal or ◆ to move · 1 AP';
+  if(player().pos===i&&quick)return '✧ Reveal · ◆ Move · 1 AP';
   if(player().pos===i)return 'Tap a neighbouring tile to move, reveal it, or force a crossing.';
   return 'Choose one of the actions for this tile.';
 }
@@ -291,15 +291,35 @@ function inspectTile(tile){
   selected=tile;
   renderActions();
 }
+// Search always acts on the explorer's position, even while inspecting another tile.
+function searchHere(){
+  if(animating||state.events.length||state.hold||state.won||state.lost)return;
+  const pos=player().pos;
+  const options=E.options(pos);
+  const index=options.findIndex(a=>a.type==='search');
+  if(index<0||options[index].disabled){
+    const reason=state.pendingTurn?'Finish rotating the tile first.':
+      state.control!==null?'Finish guiding your teammate first.':
+      !player().hp?'Revive this explorer to search.':
+      state.tiles[pos].kind!=='floor'?'Move to a corridor to search.':
+      state.tiles[pos].searched?'Already searched. Try another corridor.':'Search needs 1 AP.';
+    announceTurn(reason);
+    return;
+  }
+  inspectNext=false;
+  selected=pos;
+  actions=options;
+  performAction(index);
+}
 function renderActions(){
   const t=state.tiles[selected];
-  actions=E.options(selected);
+  actions=E.options(selected).filter(a=>a.type!=='search');
   const desc={floor:'Corridor',hidden:'Unexplored tile',collapsed:'Rubble',trap:'Sprung trap',pedestal:'Pedestal',gate:'Gate'}[E.tileType(selected)];
   const actionButtons=actions.map((a,i)=>`<button class="action ${a.type==='force'?'danger':''}" data-action="${i}" ${a.disabled?'disabled':''}><span class="action-symbol" aria-hidden="true">${glyph(actionIcons[a.type]??'mark')}</span><span class="action-name">${escapeHtml(a.type==='secure'?a.label.replace('Secure with','Place tokens with'):a.label)}</span><small>${a.price||'Free'}</small></button>`).join('');
   const info=state.control!==null?`Tap a connected tile next to ${escapeHtml(state.players[state.control].name)}.`:searchStatus(t)||tileAdvice(selected);
   $('actions').innerHTML=state.won||state.lost?`<div class="finished-action"><strong>${state.won?`${state.escapedCount}/${state.players.length} escaped`:'Expedition ended'}</strong><button class="outline" id="see-result">See result</button></div>`
     :`<div class="action-heading"><p class="selected-help"><strong>${at(selected)} · ${desc}</strong><span>${info}</span></p><button class="icon-btn" id="action-help" aria-label="Explain actions">${glyph('book')}</button></div>
-      <div class="action-list">${actionButtons||'<p class="hint">Choose another tile.</p>'}</div>
+      <div class="action-list">${actionButtons||'<p class="hint"></p>'}</div>
       ${actions.length>2?`<button class="quiet more-actions" id="more-actions">All ${actions.length} actions →</button>`:''}`;
   $('action-help')?.addEventListener('click',()=>fieldGuide('actions',actions.map(a=>a.type)));
   $('more-actions')?.addEventListener('click',()=>{
@@ -328,7 +348,19 @@ function render(){
   $('round').classList.toggle('warn',r>=m.rounds-1&&!state.won&&!state.lost);
   const totalAP=p.hp?4+Number(p.role===7):1;
   $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Next explorer':!E.inMaze(p)?'Turn ended':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
-  $('active').innerHTML=`${portrait(p.role,color(active))}<div><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]}${!E.inMaze(p)?'':p.hp?'':' · <strong style="color:var(--red)">Downed</strong>'} · ${at(p.pos)}</p><p>${hearts(p)} ${tokenDots(active)} <span class="token-count">${E.available(active)} tokens</span> <button id="pack" class="item-count" title="${escapeHtml(inventory(p)||'Empty inventory')}">${glyph("party")} ${itemCount(p)}</button></p><p class="role-help">${p.hp?roleDirections[p.role]:`1 AP per turn. A teammate on your tile can rescue you. One more hit and this explorer is lost.`}</p></div><button class="quiet" id="roles-help">Ability</button>`;
+  const search=E.options(p.pos).find(a=>a.type==='search');
+  const canSearch=search&&!search.disabled;
+  $('active').innerHTML=`
+    ${portrait(p.role,color(active))}
+    <div class="identity"><h3>${escapeHtml(p.name)}</h3><p>${roles[p.role][0]} · ${at(p.pos)}${p.hp?'':' · Downed'}</p></div>
+    <div class="vitals">${hearts(p)}<div>${tokenDots(active)}</div></div>
+    <div class="tools">
+      <button id="search-here" class="${canSearch?'available':''}" aria-label="Search for an item at ${at(p.pos)}">${glyph('search')} Search <small>${canSearch?'1 AP':state.tiles[p.pos].searched?'Done':'Info'}</small></button>
+      <button id="pack">${glyph('log')} Items · ${p.items.length}</button>
+      <button id="roles-help">${glyph('bolt')} Ability</button>
+    </div>`;
+  $('search-here').onclick=searchHere;
+  $('search-here').disabled=Boolean(state.won||state.lost||state.hold);
   $('roles-help').onclick=abilityDialog;
   $('pack').onclick=inventoryDialog;
   $('party').innerHTML=state.players.map((q,i)=>`<div class="member ${i===active?'is-active':''}" title="${escapeHtml(roles[q.role][1])}">${portrait(q.role,color(i))}<div><strong>${escapeHtml(q.name)}${i===active&&!state.won&&!state.lost?' · Active':''}</strong><small>${roles[q.role][0]} · ${at(q.pos)} ${tokenDots(i)} · ${itemCount(q)}</small>${q.curseAP?'<small class="curse-status">Clinging Idol · −1 AP next turn</small>':''}${q.items.length?`<small>${inventory(q)}</small>`:''}</div>${hearts(q)}</div>`).join('');

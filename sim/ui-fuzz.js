@@ -34,7 +34,7 @@ const path=require('path');
       const pending=await p.evaluate(()=>Boolean(globalThis.LabyrinthEngine.get().pendingTurn));
       if(!pending)await p.click(`[data-tile="${Math.floor(Math.random()*25)}"]`,{force:true});
       if(await p.$("dialog[open], .trap-reel, body.rotating"))continue;
-      const acts=await p.$$('#actions .action:not([disabled])');
+      const acts=await p.$$('#actions .action:not([disabled]), #search-here.available');
       if(acts.length&&Math.random()<0.8)await acts[Math.floor(Math.random()*acts.length)].click();
       else if(Math.random()<0.25&&!(await p.$('#end[disabled]')))await p.click('#end');
     }

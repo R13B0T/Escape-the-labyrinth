@@ -34,7 +34,9 @@ function inventoryDialog(){
   showDialog(`<div class="sheet-heading"><h2>${escapeHtml(p.name)}’s pack</h2><button class="icon-btn" id="close-pack" aria-label="Close pack">${glyph('close')}</button></div>
     ${cards||'<p>Search a revealed corridor to find supplies.</p>'}
     <p>${E.available(state.active)} personal tokens available</p>
-    <button class="gold" id="inspect-pack">Inspect a tile</button>`);
+    <div class="buttons"><button class="outline" id="inspect-pack">Inspect a tile</button>
+    <button class="gold" id="search-pack">Search at ${at(p.pos)}</button></div>`);
+  $('search-pack').onclick=()=>{$('dialog').close();searchHere();};
   $('close-pack').onclick=()=>$('dialog').close();
   $('inspect-pack').onclick=()=>{$('dialog').close();inspectNext=true;announceTurn('Tap a tile to see available actions');};
 }
