@@ -4,7 +4,7 @@ A web game for iPhone, iPad and desktop. Lead 2–4 explorers solo or share turn
 
 [Play the web edition](https://r13b0t.github.io/Escape-the-labyrinth/) · [Original playtest](https://r13b0t.github.io/Escape-the-labyrinth/backup/index.html)
 
-Tap an adjacent gold star to reveal a tile or a teal diamond to move. Both cost 1 AP. To inspect first, turn off Quick taps in the menu, or open your pack and choose Inspect a tile. Items go straight into your pack. On pedestals the Search shortcut changes to Place or Pedestal. The end of a turn resolves immediately. Open Menu → Dice & movement for rolls, rules and movement history.
+Tap an adjacent gold star to reveal a tile or a teal diamond to move. Both cost 1 AP. To inspect first, turn off Quick taps in the menu, or open your pack and choose Inspect a tile. Items go straight into your pack. On pedestals the Search shortcut changes to Place or Pedestal. At the end of each turn the tiles spin together, then each Minotaur follows its path. One summary follows. Open Menu → Dice & movement for rolls, rules and movement history.
 
 Saves stay in the current browser on the current device. The web edition copies the original save on first use if available, then saves separately. Choose New game to set up another party.
 
@@ -46,3 +46,12 @@ See [`sim/RESULTS.md`](sim/RESULTS.md).
 
 - **Game checks** (`.github/workflows/checks.yml`) runs on every pull request and every push to `main`. It runs the balance gate (`sim/check.js`) and plays random games through the built page (`sim/ui-fuzz.js`). A red cross means a change broke balance or the interface.
 - **Build and publish** (`.github/workflows/publish.yml`) runs when `src/`, `assets/` or `build.js` change on `main`. It rebuilds `Escape-the-Labyrinth.html` and commits it, so GitHub Pages always serves the latest game.
+
+## Expeditions
+
+Open Menu → Expeditions during a saved game or choose Campaign or Daily maze on the title screen. Starting another expedition replaces the active board. The collection and personal records stay in this browser. No account or server is required.
+
+- Clear each chapter to earn its artefact and open the next. Chapters 1, 3 and 5 unlock the Mariner, Oracle and Courier.
+- The daily Standard challenge uses local calendar dates, a fixed party and seeded rolls. Reloading resumes the saved random sequence.
+- Sound in the expedition menu controls the adaptive score and effects. The system reduced motion setting skips automatic movement animations.
+- Run `node sim/pedestals.js` for the A2 repeated-pair and final two-token regression.

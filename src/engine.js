@@ -35,7 +35,10 @@ const roles=[
   ['Treasure Hunter','Find items on a search roll of 3–6.'],
   ['Cursed','Every tile you enter turns 90°, and you choose the direction. Once per turn, sense an adjacent hidden tile through a wall for free.'],
   ['Over Achiever','Get 5 AP per turn while standing.'],
-  ['Minotaur Hunter','Use reusable repellent on a Minotaur on your tile or next to you for 1 AP. Succeeds on 3–6.']
+  ['Minotaur Hunter','Use reusable repellent on a Minotaur on your tile or next to you for 1 AP. Succeeds on 3–6.'],
+  ['Mariner','Begin with a Pick for a permanent crossing.'],
+  ['Oracle','Begin with two Torches to reveal distant tiles.'],
+  ['Courier','Start odd-numbered rounds with one extra AP.']
 ];
 const roleDirections=[
   'Tap a teammate on your tile or next to you. Choose Guide, then tap an open tile next to them.',
@@ -43,10 +46,13 @@ const roleDirections=[
   'Tap your tile or a revealed adjacent tile. Choose Hack and the angle to line up a passage. You can Hack once per turn.',
   'Explore normally. Your dodge bonus is applied automatically and shown on each dodge roll.',
   'Tap your own tile and choose Shore up, usually with your last AP. The braces hold until your next turn starts.',
-  'Tap your own corridor tile and choose Search. Your better odds appear on the roll card.',
+  'Tap your own corridor tile and choose Search. Find an item on 3–6.',
   'Each tile you enter must turn. Choose left or right to open the way you want. Tap a dark tile next to you to sense it for free.',
   'Spend your five AP exploring, securing a pedestal, or helping a teammate before you end your turn.',
-  'Tap a Minotaur on your tile or next to you, then choose Hunter’s repellent.'
+  'Tap a Minotaur on your tile or next to you, then choose Hunter’s repellent.',
+  'Select a revealed neighbouring tile to use your Pick.',
+  'Inspect any unexplored tile to use a Torch.',
+  'Rounds 1, 3, 5 and 7 give you five AP while standing.'
 ];
 // rounds: the labyrinth falls at the end of this round. collapseFrom: first round whose end collapses a tile.
 const modes={
@@ -97,7 +103,10 @@ let state=null;
 E.get=()=>state;
 E.set=s=>{state=s;E.state=s;migrate();return s;};
 
-function mode(){return modes[state.mode];}
+function mode(){
+  const base=modes[state.mode];
+  return E.tuning.collapseFrom?{...base,collapseFrom:E.tuning.collapseFrom}:base;
+}
 function tune(){return E.tuning;}
 function trapsHidden(){return tune().trapsHidden??mode().trapsHidden;}
 E.trapsHidden=trapsHidden;
@@ -121,7 +130,7 @@ function start(modeName,party,teach=false){
   const starts=T.safeStarts?startPool.slice(0,count):party.map(()=>startPool[random(startPool.length)]);
   // Traps go on corridor tiles nobody starts on.
   shuffle(floor.filter(i=>!starts.includes(i))).slice(0,6).forEach(i=>{tiles[i].trap=true;});
-  const players=party.map((p,i)=>({...p,pos:starts[i],hp:5,items:[],projects:{},debt:0,curseAP:0}));
+  const players=party.map((p,i)=>({...p,pos:starts[i],hp:5,items:p.role===9?['Pick']:p.role===10?['Torch','Torch']:[],projects:{},debt:0,curseAP:0}));
   players.forEach(p=>{tiles[p.pos].seen=true;});
   // The large Minotaur starts at least two steps from every player and off the gate.
   const lair=shuffle(cells.filter(i=>i!==gate&&players.every(p=>dist(p.pos,i)>=(T.safeStarts?2:1))));
@@ -279,7 +288,7 @@ function beginTurn(){
   if(!p.started&&state.tiles[p.pos].trap)enter(state.active,p.pos);
   if(!inMaze(p)){state.ap=0;return;}
   p.started=true;
-  const normalAP=p.hp?4+Number(p.role===7)-p.debt:1;
+  const normalAP=p.hp?4+Number(p.role===7||(p.role===11&&round()%2===1))-p.debt:1;
   state.ap=Math.max(1,normalAP-(p.curseAP||0));
   if(p.curseAP){
     announce('Cursed item','The Idol Takes Its Toll',`${p.name} starts with ${state.ap} AP${state.ap<normalAP?' after losing 1 AP to the Clinging Idol':'. The 1 AP minimum protects this turn'}.`,{icon:itemIcon[curse]});

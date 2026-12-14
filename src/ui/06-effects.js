@@ -31,3 +31,22 @@ function foley(type){
 }
 document.addEventListener('pointerdown',enableSound,{passive:true});
 document.addEventListener('keydown',enableSound);
+
+// The pulse shortens as the hunt closes in. Use the existing sound preference.
+let phrase=0;
+function musicPulse(){
+  const ctx=audioContext;
+  if(!soundOn||ctx?.state!=='running'||document.hidden||!state||state.introStep!=null||state.lost||state.won)return;
+  const danger=state.openTurn?2:$('pursuit-warning').hidden?0:1;
+  const notes=[[110,165,220,246.94,329.63,220,165,146.83],[110,116.54,165,220,116.54,110,164.81,146.83],[146.83,220,293.66,349.23,293.66,246.94,220,174.61]][danger];
+  const beat=phrase++%8;
+  if(!danger&&beat%2)return;
+  const tone=ctx.createOscillator(),amp=ctx.createGain(),time=ctx.currentTime;
+  tone.type=danger?'triangle':'sine';
+  tone.frequency.value=notes[beat]*(beat%4===0?.5:1);
+  amp.gain.setValueAtTime(.0001,time);
+  amp.gain.exponentialRampToValueAtTime(.03,time+.045);
+  amp.gain.exponentialRampToValueAtTime(.0001,time+(danger?.56:1.6));
+  tone.connect(amp).connect(ctx.destination);tone.start();tone.stop(time+1.7);
+}
+setInterval(musicPulse,385);

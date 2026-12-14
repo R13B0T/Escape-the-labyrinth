@@ -43,6 +43,7 @@ function inventoryDialog(){
 let inspectNext=false;
 function expeditionMenu(){
   const routes=[
+    ['gate','Expeditions','Campaign, daily maze and collection',()=>expeditionHub()],
     ['mark','New expedition','Choose solo or pass & play',setupDialog],
     ['party',state.solo?'Playing solo':'Playing pass & play',state.solo?'Switch to shared turns':'Control all explorers without handoffs',()=>{
       state.solo=!state.solo;
@@ -63,9 +64,10 @@ function expeditionMenu(){
       expeditionMenu();
     }],
     ['warp','Dice &amp; movement','Rolls, rules and Minotaur paths',rollHistoryDialog],
-    ['sound',soundOn?'Sound on':'Sound off','Dice, footsteps and moving stone',()=>{
+    ['sound',soundOn?'Sound on':'Sound off','Adaptive music and effects',()=>{
       soundOn=!soundOn;
       try{localStorage.setItem(soundKey,soundOn?'on':'off');}catch{}
+      if(!soundOn&&audioContext)audioContext.suspend();
       enableSound();
       expeditionMenu();
     }]
@@ -163,9 +165,10 @@ let saved=null;
 try{saved=JSON.parse(localStorage.getItem(key)??localStorage.getItem('labyrinth-pass-play-4'));}catch{}
 if(saved?.version===4&&saved.tiles?.length===25&&modes[saved.mode]){
   state=E.set(saved);
+  state.stream=configureRun(state.chapter,state.daily,state.stream?.value);
   selected=player().pos;update();
 }else{
-  const firstParty=shuffle(roles.map((_,i)=>i)).slice(0,3).map((role,i)=>({name:`Player ${i+1}`,role}));
+  const firstParty=shuffle(roster().map((_,i)=>i)).slice(0,3).map((role,i)=>({name:`Player ${i+1}`,role}));
   state=E.start("Standard",firstParty,true);
   state.solo=true;
   selected=player().pos;
@@ -179,11 +182,14 @@ function titleScreen(){
     <h2>Escape the <em>Labyrinth</em></h2>
     <p>Secure the pedestals. Outrun the Minotaur.<br>Reach the gate before the maze falls.</p>
     <button class="gold" id="venture" autofocus>Solo expedition →</button>
+    <div class="start-modes"><button class="outline" id="campaign">Campaign</button><button class="outline" id="daily">Daily maze</button></div>
     <button class="outline" id="custom">Choose party &amp; play mode</button>
     <button class="quiet" id="learn">Learn to play</button>
   </section>`);
   $('dialog').oncancel=e=>e.preventDefault();
   $('venture').onclick=()=>{$('dialog').close();start('Standard',firstPartyForSolo());};
+  $('campaign').onclick=()=>expeditionHub();
+  $('daily').onclick=()=>expeditionHub('daily');
   $('custom').onclick=setupDialog;
   $('learn').onclick=()=>opening(0,true);
 }

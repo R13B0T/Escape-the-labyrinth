@@ -5,7 +5,7 @@ const colors=['#e5bb73','#81c7b3','#c799de','#df8c78'];
 const $=id=>document.getElementById(id);
 const art=name=>globalThis.labyrinthArtwork?.[name]??'';
 const escapeHtml=str=>String(str).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const posStyle=id=>`background-position:${id%3*50}% ${Math.floor(id/3)*50}%`;
+const posStyle=id=>id>=9?`background-image:var(--art-treasures);background-position:${(id-9)*50}% 0%`:`background-position:${id%3*50}% ${Math.floor(id/3)*50}%`;
 const portrait=(id,color)=>`<span class="portrait" style="--player:${color};${posStyle(id)}" aria-hidden="true"></span>`;
 const key='labyrinth-web-1';
 let toastTimer;
@@ -29,10 +29,12 @@ const player=()=>E.player();
 const round=()=>E.round();
 const color=id=>colors[id];
 
-function start(mode,party,teach=false,solo=true){
+function start(mode,party,teach=false,solo=true,chapter=null,daily=null){
+  const stream=configureRun(chapter,daily);
   inspectNext=false;
   state=E.start(mode,party,teach);
   state.solo=solo;
+  Object.assign(state,{chapter,daily,stream});
   selected=player().pos;
   update();
 }
@@ -273,20 +275,28 @@ function resultHtml(){
   const n=state.players.length;
   if(state.won){
     const s=state.stars,count=state.escapedCount;
-    return `<div class="result"><img class="result-art victory-art" src="${art('victory')}" alt=""><div class="eyebrow">Escaped</div><h2>${s===3?'Everyone escaped!':count===1?'One explorer escaped':'Survivors escaped!'}</h2>
+    return `<div class="result">${atlas(6)}<div class="eyebrow">Escaped</div><h2>${s===3?'Everyone escaped!':count===1?'One explorer escaped':'Survivors escaped!'}</h2>
       <div class="stars" aria-label="${s} of 3 stars">${'★'.repeat(s)}<span class="off">${'★'.repeat(3-s)}</span></div>
       <dl><dt>Round</dt><dd>${round()} of ${E.mode().rounds}</dd><dt>Escaped</dt><dd>${count} of ${n} explorers</dd><dt>Left behind or lost</dt><dd>${n-count} of ${n}</dd></dl>
       <button class="brass" id="again-result">Play again</button></div>`;
   }
   const L=state.lost;
-  return `<div class="result"><img class="result-art" src="${art('minotaur')}" alt=""><div class="eyebrow">The labyrinth wins</div><h2>So close.</h2><p class="hint">${escapeHtml(L.reason)}</p>
+  return `<div class="result">${atlas(7)}<div class="eyebrow">The labyrinth wins</div><h2>The maze has fallen</h2><p class="hint">${escapeHtml(L.reason)}</p>
     <dl><dt>Pedestals</dt><dd>${L.secured} of ${n} secured</dd><dt>At the gate</dt><dd>${L.atGate} of ${n} players</dd><dt>Survived to</dt><dd>Round ${L.round} of ${E.mode().rounds}</dd><dt>Gate</dt><dd>${state.openTurn?'Opened':'Never opened'}</dd></dl>
     <button class="brass" id="again-result">Try again</button></div>`;
 }
 function showResult(){
   showDialog(`${resultHtml()}<div class="buttons"><button class="quiet" id="review-board" autofocus>Review board</button></div>`);
   $('dialog').classList.add('result-sheet');
-  $('again-result').onclick=setupDialog;
+  const again=$('again-result');
+  if(state.daily){again.textContent='Replay daily maze';again.onclick=()=>startDaily(state.daily);}
+  else if(state.chapter!=null){
+    again.textContent=state.won?'Campaign →':'Retry chapter';
+    again.onclick=()=>state.won?expeditionHub():setupDialog(state.chapter);
+  }else again.onclick=()=>setupDialog();
+  again.insertAdjacentHTML('beforebegin',`<div class="earned">${(state.rewards||[]).map(value=>`<span>✦ ${escapeHtml(value)}</span>`).join('')}</div>`);
+  again.insertAdjacentHTML('afterend','<button class="quiet" id="records">View records</button>');
+  $('records').onclick=()=>expeditionHub('stats');
   $('review-board').onclick=()=>$('dialog').close();
 }
 // Inspection changes only the selected tile and its action panel.
@@ -347,22 +357,19 @@ function render(){
   drawBoard();
   $('turn-summary').textContent=state.turnSummary||'';
   $('turn-summary').hidden=!state.turnSummary;
-  if(state.turnedTiles?.length){
-    if(!reduceMotion())for(const i of state.turnedTiles){
-      face(i)?.animate([{filter:'brightness(1.85)'},{filter:'brightness(1)'}],{duration:520});
-    }
-    state.turnedTiles=[];
-  }
   const huntClock=$('hunt-clock');
   const remaining=1+state.players.slice(state.active+1).filter(E.inMaze).length;
   huntClock.hidden=!m.roundHunt||state.won||Boolean(state.lost);
   huntClock.textContent=remaining===1?'Hunt after this turn':`Hunt in ${remaining} turns`;
   huntClock.classList.toggle('due',remaining===1);
-  $('mode').textContent=state.mode;
+  $('mode').textContent=state.daily?'Daily':state.chapter!=null?'Ch. '+(state.chapter+1):state.mode;
+  document.body.dataset.chapter=state.chapter??'';
+  document.body.classList.toggle('escape-run',Boolean(state.openTurn&&!state.won&&!state.lost));
+  $('stage').style.setProperty('--district',state.chapter!=null?`${state.chapter%3*50}% ${Math.floor(state.chapter/3)*50}%` : '0 0');
   $('mission').textContent=state.openTurn?`Rally at gate ${at(state.gate)}`:`Secure pedestals · ${E.secureCount()}/${state.players.length}`;
   $('round').textContent=`Round ${r} of ${m.rounds}`;
   $('round').classList.toggle('warn',r>=m.rounds-1&&!state.won&&!state.lost);
-  const totalAP=p.hp?4+Number(p.role===7):1;
+  const totalAP=p.hp?4+Number(p.role===7||(p.role===11&&r%2===1)):1;
   $('ap').innerHTML=state.won?'Escaped':state.lost?'Game over':state.hold?'Next explorer':!E.inMaze(p)?'Turn ended':`${Array.from({length:Math.max(totalAP,state.ap)},(_,i)=>`<i class="${i<state.ap?'':'spent'}"></i>`).join('')} <span>${state.ap} AP</span>`;
   const search=E.options(p.pos).find(a=>a.type==='search');
   const canSearch=search&&!search.disabled;
@@ -410,18 +417,37 @@ function render(){
 function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}}
 function update(){
   E.finishCheck();
+  const effects=state.events.slice();
   resolveEvents();
+  finishRecord();
   if(!state.hold&&!state.won&&!state.lost&&!E.inMaze(player())){endTurn();return;}
   if(state.hold&&state.solo&&!state.won&&!state.lost){handoff();return;}
   save();
   render();
+  sceneEffects(effects);
   if(state.introStep!=null)opening(state.introStep,true);
   else if(state.won||state.lost)showResult();
   else if(state.hold)handoff();
 }
-function endTurn(){
+async function endTurn(){
   if(animating)return;
   inspectNext=false;
   $('stage').querySelector('.board-roll')?.remove();
-  if(E.endTurn()){selected=player().pos;update();}
+  if(!E.endTurn())return;
+  animating=true;
+  const controls=document.querySelectorAll('.bar,.table');
+  controls.forEach(el=>el.inert=true);
+  document.body.classList.add('rotating');
+  $('turn-summary').style.visibility='hidden';
+  $('notice').hidden=true;
+  save();
+  try{await animateTurn(state.events);}
+  finally{
+    controls.forEach(el=>el.inert=false);
+    document.body.classList.remove('rotating');
+    $('turn-summary').style.visibility='';
+    animating=false;
+    selected=player().pos;
+    update();
+  }
 }

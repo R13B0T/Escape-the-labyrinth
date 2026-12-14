@@ -35,9 +35,9 @@ function resolveEvents(){
     const parts=[turned.size+(turned.size===1?' tile':' tiles')+' rotated'];
     for(const [id,status] of hunters)parts.push((id?'Roamer':'Minotaur')+' '+status);
     state.turnSummary=parts.join(' · ');
-    state.turnedTiles=[...turned];
+    if(updates.length)state.turnSummary+=' · '+updates.join(' · ');
   }
-  if(updates.length)announceTurn(updates.join(' · '));
+  if(!rotating&&updates.length)announceTurn(updates.join(' · '));
   if(!rotating&&!state.hold&&!state.won&&!state.lost){
     const roll=events.find(e=>e.roll)?.roll;
     if(roll)rollOnBoard(roll);
@@ -61,4 +61,65 @@ function showDialog(content){
   if(!dlg.open)dlg.showModal();
   dlg.scrollTop=0;
   dlg.querySelector('[autofocus]')?.focus({preventScroll:true});
+}
+
+// Roll once in the engine. Animate the resulting rotations together, then follow
+// each hunter's actual path. The final HUD is rendered after the last impact.
+async function animateTurn(events){
+  if(reduceMotion())return;
+  const spins=new Map();
+  for(const e of events)if(e.spin){
+    const {tile,degrees}=e.spin;
+    spins.set(tile,(spins.get(tile)||0)+degrees);
+  }
+  if(spins.size)foley('stone');
+  await Promise.all([...spins].map(async ([tile,degrees])=>{
+    const slab=face(tile).querySelector('.tile-surface');
+    const angle=parseFloat(slab.style.getPropertyValue('--orientation'))||0;
+    // Keep a visible full turn for multiples of 360 on the same tile.
+    const sweep=degrees%360||360;
+    const duration=eventDuration(520+sweep*.45);
+    face(tile).animate([{boxShadow:'inset 0 0 0 3px #ffcd7b'},{boxShadow:'inset 0 0 18px #e9b441'}],{duration});
+    await slab.animate([0,.22,.78,1].map((t,i)=>({
+      transform:`scale(${i===1||i===2?.83:1}) rotateZ(${angle+t*sweep}deg)`
+    })),{duration,easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
+  }));
+  for(const e of events){
+    if(!e.before||!e.scene)continue;
+    if(e.monsterPath?.tiles.length){
+      const charge=e.kind.startsWith('Charge');
+      drawBoard(e.before);
+      foley('danger');
+      const token=$('board').querySelector('[data-piece="m'+e.monsterPath.id+'"] .pawn');
+      if(token)await token.animate([{scale:1},{scale:1.32,filter:'brightness(1.6)'},{scale:1}],{duration:eventDuration(210)}).finished.catch(()=>{});
+      let previous=e.before;
+      for(const pos of e.monsterPath.tiles){
+        const next={...e.scene,monsters:e.scene.monsters.map(m=>m.id===e.monsterPath.id?{...m,pos}:m)};
+        drawBoard(next);
+        await movePieces(previous,next,charge?155:260);
+        previous=next;
+      }
+    }else if(e.kind==='Collapse'&&e.scene.collapsed[e.focusTile]&&!e.before.collapsed[e.focusTile]){
+      await animateBoard(e.before,e.scene,{focusTile:e.focusTile,focusClass:'tremor-target'});
+    }
+  }
+}
+function sceneEffects(events){
+  if(!events.length)return;
+  const opening=events.some(e=>e.kind==='Escape objective');
+  const trap=events.find(e=>e.kind==='Trap triggered');
+  if(opening)foley('gate');
+  if(trap)foley('danger');
+  if(reduceMotion())return;
+  if(trap&&trap.focusTile!=null){
+    face(trap.focusTile)?.animate([{filter:'brightness(2) sepia(1)'},{filter:'brightness(1)'}],{duration:650});
+    $('board').animate([0,-4,4,-2,0].map(x=>({translate:x+'px'})),{duration:225});
+  }
+  if(opening){
+    for(const i of E.cells){
+      const gate=i===state.gate;
+      face(i)?.animate([{filter:'brightness(1)'},{filter:'brightness(2) saturate(1.6)',boxShadow:'0 0 24px #82ffca'},{filter:'brightness(1)'}],
+        {delay:E.dist(i,state.gate)*85,duration:gate?1050:460,iterations:gate?2:1});
+    }
+  }
 }
