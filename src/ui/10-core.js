@@ -187,16 +187,7 @@ async function animateBoard(before,after,{column=before.column??state.column,foc
       return tile.animate([{transform:'translateZ(0)',opacity:1},{transform:'translateZ(4px) rotateZ(2deg)',offset:.2},{transform:'translateZ(-3px) rotateZ(-2deg)',offset:.35},{transform:'translateZ(-90px) rotateX(8deg)',opacity:0}],{duration:eventDuration(900),easing:'ease-in',fill:'forwards'}).finished.catch(()=>{});
     }));
   }
-  if(spin){
-    foley('stone');
-    const surface=face(spin.tile)?.querySelector('.tile-surface');
-    const start=(before.turns?.[spin.tile]??0)*90;
-    const angle=fraction=>`rotateZ(${start+spin.degrees*fraction}deg)`;
-    if(surface)await surface.animate([{transform:angle(0)},
-      {transform:`scale(1.13) ${angle(.15)}`,offset:.2},{transform:`scale(1.13) ${angle(.85)}`,offset:.8},
-      {transform:angle(1)}],
-      {duration:eventDuration(Math.min(720,290+Math.abs(spin.degrees)*.75)),easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
-  }
+  if(spin)await animateSpins([{spin}]);
   if(monsterPath?.tiles.length>1){
     let previous=before;
     for(const pos of monsterPath.tiles){

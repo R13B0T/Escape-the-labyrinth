@@ -75,6 +75,8 @@ function expeditionMenu(){
   showDialog(`<div class="sheet-heading"><h2>Expedition menu</h2><button class="icon-btn" id="close-menu" aria-label="Close menu" autofocus>${glyph('close')}</button></div>
     <div class="expedition-menu">${routes.map(([icon,label,detail],i)=>`<button class="menu-entry" data-expedition="${i}">${glyph(icon)}<span><strong>${label}</strong><small>${detail}</small></span>${glyph('move')}</button>`).join('')}</div>`);
   $('dialog').classList.add('guide-sheet');
+  $('dialog-content').insertAdjacentHTML('beforeend',updateControl());
+  bindUpdate();
   $('close-menu').onclick=()=>$('dialog').close();
   $('dialog-content').querySelectorAll('[data-expedition]').forEach(button=>{
     button.onclick=routes[Number(button.dataset.expedition)][3];
@@ -131,12 +133,13 @@ async function performAction(index){
   if(action.type==='place'&&state.tiles[action.tile].tokens.length===1)announceTurn('Token placed · 1 of 2');
   if(state.pendingTurn)selected=state.pendingTurn.tile;
   const after=E.boardScene();
-  const changed=before.seen.some((v,i)=>v!==after.seen[i])||before.players.some((v,i)=>v!==after.players[i])||
+  const spin=state.events.find(e=>e.spin)?.spin;
+  const changed=spin||before.seen.some((v,i)=>v!==after.seen[i])||before.players.some((v,i)=>v!==after.players[i])||
     before.monsters.some(m=>after.monsters.find(n=>n.id===m.id)?.pos!==m.pos);
   if(changed){
     animating=true;
     document.querySelectorAll('#actions button,#active button,#end,.bar button').forEach(b=>{b.disabled=true;});
-    try{await animateBoard(before,after);}finally{
+    try{await animateBoard(before,after,{spin,focusTile:spin?.tile});}finally{
       animating=false;
       document.querySelectorAll('.bar button').forEach(b=>{b.disabled=false;});
     }
@@ -184,9 +187,10 @@ function titleScreen(){
     <button class="gold" id="venture" autofocus>Solo expedition →</button>
     <div class="start-modes"><button class="outline" id="campaign">Campaign</button><button class="outline" id="daily">Daily maze</button></div>
     <button class="outline" id="custom">Choose party &amp; play mode</button>
-    <button class="quiet" id="learn">Learn to play</button>
+    <button class="quiet" id="learn">Learn to play</button>${updateControl()}
   </section>`);
   $('dialog').oncancel=e=>e.preventDefault();
+  bindUpdate();
   $('venture').onclick=()=>{$('dialog').close();start('Standard',firstPartyForSolo());};
   $('campaign').onclick=()=>expeditionHub();
   $('daily').onclick=()=>expeditionHub('daily');

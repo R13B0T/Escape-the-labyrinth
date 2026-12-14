@@ -55,3 +55,7 @@ Open Menu → Expeditions during a saved game or choose Campaign or Daily maze o
 - The daily Standard challenge uses local calendar dates, a fixed party and seeded rolls. Reloading resumes the saved random sequence.
 - Sound in the expedition menu controls the adaptive score and effects. The system reduced motion setting skips automatic movement animations.
 - Run `node sim/pedestals.js` for the A2 repeated-pair and final two-token regression.
+
+Use **Update game** on the title screen or in Menu to reload the latest web build. The button checks the connection first and preserves the active save. A downloaded HTML file stays a standalone snapshot.
+
+See the [Expert simulation results](sim/EXPERT.md) for the party-size playtest and reproduction commands.

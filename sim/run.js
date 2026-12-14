@@ -77,4 +77,4 @@ if(require.main===module){
   console.log(`preset=${preset} games=${games} per cell`);
   console.table(rows);
 }
-module.exports={run,playGame,presets,E};
+module.exports={mulberry32,run,playGame,presets,E};

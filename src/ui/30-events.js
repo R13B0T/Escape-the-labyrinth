@@ -65,7 +65,7 @@ function showDialog(content){
 
 // Roll once in the engine. Animate the resulting rotations together, then follow
 // each hunter's actual path. The final HUD is rendered after the last impact.
-async function animateTurn(events){
+async function animateSpins(events){
   if(reduceMotion())return;
   const spins=new Map();
   for(const e of events)if(e.spin){
@@ -84,6 +84,10 @@ async function animateTurn(events){
       transform:`scale(${i===1||i===2?.83:1}) rotateZ(${angle+t*sweep}deg)`
     })),{duration,easing:'ease-in-out',fill:'forwards'}).finished.catch(()=>{});
   }));
+}
+async function animateTurn(events){
+  if(reduceMotion())return;
+  await animateSpins(events);
   for(const e of events){
     if(!e.before||!e.scene)continue;
     if(e.monsterPath?.tiles.length){

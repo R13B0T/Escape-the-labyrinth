@@ -139,6 +139,11 @@ function start(modeName,party,teach=false){
     active:0,turn:1,ap:0,column:random(5),openTurn:0,won:false,lost:null,hold:false,engineer:false,rescued:[],pendingTurn:null,sensed:false,control:null,
     deck:Object.fromEntries(Object.entries(decks).map(([k,v])=>[k,shuffle(v)])),log:[],
     stats:{breaches:0,braced:0,downed:0,revived:0,rotation:0,pedestals:0,collapsed:0,trapsSprung:0,searches:0,items:0,hits:0}};
+  if(T.secondHunter){
+    const pos=lair.find(i=>i!==monster);
+    if(pos==null)throw Error('Missing second safe lair');
+    state.monsters.push({id:state.nextMonster++,pos});
+  }
   E.state=state;
   note(`${modeName} game began with ${count} players. The gate is at ${at(gate)}.`);
   if(!teach)beginTurn();
@@ -235,7 +240,12 @@ function hit(id,amount,kind,source='Minotaur'){
     announce('Health','Player downed',`${p.name} gets 1 AP on each turn. A teammate on the same tile can spend ${tune().rescueCost} AP to rescue them. One more hit and they are lost.`,{icon:'♥'});
   }
 }
+// Optional simulation tuning. On equal volume, the most recent sound wins.
+function noise(pos,level){
+  if(tune().noise&&level>=(state.noise?.level??0))state.noise={pos,level};
+}
 function trap(id){
+  noise(state.players[id].pos,2);
   const p=state.players[id], card=draw('trap');
   state.stats.trapsSprung++;
   if(card!=='spawn'){
@@ -280,6 +290,7 @@ function cursedTurn(dir){
   const {tile,player:id}=state.pendingTurn;
   const before=boardScene();
   state.tiles[tile].mask=spin(state.tiles[tile].mask,dir>0?1:3);
+  state.tiles[tile].turns=((state.tiles[tile].turns??0)+dir+4)%4;
   state.pendingTurn=null;
   announce('Character effect','The Curse Turns the Maze',`${state.players[id].name} turned ${at(tile)} 90° ${dir>0?'clockwise':'counterclockwise'} on entry.`,{icon:dir>0?'↷':'↶',before,focusTile:tile,spin:{tile,degrees:dir>0?90:-90}});
 }
@@ -298,6 +309,7 @@ function beginTurn(){
   note(`${p.name} began their turn with ${state.ap} AP.`);
 }
 function search(p){
+  noise(p.pos,1);
   const roll=die();
   state.stats.searches++;
   const t=state.tiles[p.pos];
@@ -339,6 +351,7 @@ function repel(m){
     {image:'minotaur-token',before,focusTile:m.id===0?m.pos:from});
 }
 function place(i,ids){
+  noise(i,2);
   const tile=state.tiles[i];
   tile.tokens.push(...ids);
   note(`${ids.map(id=>state.players[id].name).join(' and ')} placed ${ids.length===2?'tokens':'a token'} at ${at(i)}.`);
@@ -503,6 +516,10 @@ function moveMonster(m,step){
     const moved=path.length;
     const progress=moved?`moved ${moved} ${moved===1?'tile':'tiles'} to ${at(path.at(-1))}`:`could not get closer and stayed at ${at(from)}`;
     body=`${name} spotted ${target.explorer.name} ${target.distance} ${target.distance===1?'tile':'tiles'} away and ${progress}.`;
+  }else if(tune().noise&&state.noise){
+    roll=die();
+    path=pursuitPath(from,state.noise.pos,mode().pursuit[roll-1]);
+    body='Investigated noise';modeLabel='Noise';
   }else{
     roll=die();
     const move=movement[roll-1];
@@ -525,7 +542,7 @@ function moveMonster(m,step){
 }
 function collapseRound(){
   const m=mode();
-  const n=state.openTurn&&m.collapsesOpen?m.collapsesOpen:m.collapses;
+  const n=tune().lateCollapse&&round()>=5?2:state.openTurn&&m.collapsesOpen?m.collapsesOpen:m.collapses;
   for(let k=0;k<n&&!state.lost&&!state.won;k++){
     const before=boardScene();
     const colRolls=die5(),rowRolls=die5();
@@ -565,6 +582,7 @@ function endTurn(){
     for(let s=1;s<=moves&&!state.lost&&!state.won&&state.monsters.includes(m);s++)moveMonster(m,moves>1?s:0);
     if(state.lost||state.won)break;
   }
+  if(tune().noise&&endOfRound)state.noise=null;
   const r=round();
   if(endOfRound&&!state.lost&&!state.won){
     const m=mode();
@@ -620,10 +638,10 @@ function options(b){
   }
   if(near){
     if(tile.seen&&!blocked(a,b))add('Move here',1,()=>enter(id,b),null,{type:'move'});
-    if(!tile.seen&&floorOpening(a,b))add('Reveal tile',1,()=>{tile.seen=true;note(`${p.name} revealed ${at(b)}.`);},null,{type:'reveal'});
+    if(!tile.seen&&floorOpening(a,b))add('Reveal tile',1,()=>{noise(b,1);tile.seen=true;note(`${p.name} revealed ${at(b)}.`);},null,{type:'reveal'});
     // Forcing and bracing only appear when there is no cheaper way through.
     if((tile.seen&&blocked(a,b))||(!tile.seen&&!floorOpening(a,b))){
-      add('Force a crossing',breachCost,()=>{state.stats.breaches++;enter(id,b);},`cross-${a}-${b}`,{type:'force'});
+      add('Force a crossing',breachCost,()=>{state.stats.breaches++;noise(b,2);enter(id,b);},`cross-${a}-${b}`,{type:'force'});
       const link=edge(a,b), prior=state.contributions[link];
       if(prior!==id&&(prior!==undefined||state.players.some((q,j)=>j!==id&&inMaze(q)&&q.pos===a)))add(prior===undefined?'Start bracing passage':'Finish bracing passage',1,()=>{
         if(prior===undefined){state.contributions[link]=id;note(`${p.name} started bracing the passage to ${at(b)}.`);}

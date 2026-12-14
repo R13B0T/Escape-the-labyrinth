@@ -32,6 +32,7 @@ for(const [slot,uri] of Object.entries(globalThis.labyrinthArtwork)){
   .replace('{{engine}}',()=>read('engine.js'))
   .replace('{{ui}}',()=>ui);
 const out=path.join(root,'Escape-the-Labyrinth.html');
-fs.writeFileSync(out,html);
+const buildId=require('node:crypto').createHash('sha256').update(html).digest('hex').slice(0,8);
+fs.writeFileSync(out,html.replace('{{buildId}}',buildId));
 if(missing.size)console.warn('Missing art slots:',[...missing].join(', '));
 console.log(`Built ${path.relative(root,out)} (${(html.length/1024/1024).toFixed(2)} MB, ${Object.keys(art).length} images)`);
