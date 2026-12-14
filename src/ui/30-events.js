@@ -21,7 +21,7 @@ function resolveEvents(){
     }
     if(e.spin&&e.kind.startsWith('Rotation'))turned.add(e.spin.tile);
     if(e.monsterPath){
-      hunters.set(e.monsterPath.id,e.kind.startsWith('Charge')?'charging':e.kind==='Movement roll'?'roaming':'tracking');
+      hunters.set(e.monsterPath.id,e.kind.startsWith('Charge')?'charging':e.kind==='Movement roll'?'roaming':e.kind==='Noise'?'following noise':'tracking');
     }else if(e.kind==='Item card')updates.push('+ '+e.title);
     else if(e.kind==='Item used')updates.push(e.title+' used');
     else if(e.kind==='Cursed item card')updates.push('Cursed · −1 AP next turn');

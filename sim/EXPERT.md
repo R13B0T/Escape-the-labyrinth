@@ -1,6 +1,6 @@
 # Expert playtest
 
-22,002 seeded bot games. The proposed settings are simulation-only. Wins require at least one escape. The small comparison used the same 500 starting seeds per party size in each of eight variants. The scaled check used 3,334 new seeds per size.
+22,002 seeded bot games. New Expert games use the scaled row. The current row is the pre-scaling baseline. Wins require at least one escape. The small comparison used the same 500 starting seeds per party size in each of eight variants. The scaled check used 3,334 new seeds per size.
 
 | Variant | 2 explorers | 3 explorers | 4 explorers | Any escape | All escape | Hits per game |
 |---|---:|---:|---:|---:|---:|---:|
@@ -16,7 +16,7 @@
 
 ## Recommendation
 
-Playtest scaled Expert before changing the live rules. The all-four variant concentrates risk on pairs. The scaled version brings party sizes closer together, but four-explorer runs still lose more party members. Report wins and full-party escapes separately. The bots know how to secure pedestals but do not deliberately bait hunters with noise. These percentages estimate bot performance only. Sampling uncertainty for a scaled party size is about ±1.7 percentage points at 95% confidence.
+Compare human playtests against these bot results. The all-four variant concentrates risk on pairs. The scaled version brings party sizes closer together, but four-explorer runs still lose more party members. Report wins and full-party escapes separately. The bots know how to secure pedestals but do not deliberately bait hunters with noise. These percentages estimate bot performance only. Sampling uncertainty for a scaled party size is about ±1.7 percentage points at 95% confidence.
 
 - **two** starts a second hunter in a different safe lair, retaining the cap of three.
 - **range** extends tracking from two steps to three.

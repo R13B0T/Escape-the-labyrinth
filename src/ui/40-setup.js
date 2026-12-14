@@ -40,8 +40,12 @@ function setupDialog(chapter=null){
     $('start-game').disabled=!ready;
     $('draw-remaining').textContent=ready?'Shuffle roles':'Draw remaining';
   }
-  const description=()=>{$('mode-description').textContent=chapter==null?modes[$('difficulty').value].description:chapters[chapter][2];};
-  $('difficulty').onchange=description;$('count').onchange=()=>{draft.slice(activeSeats().length).forEach(p=>p.role=null);seats();};
+  const description=()=>{
+    const mode=$('difficulty').value;
+    $('mode-description').textContent=mode==='Expert'?E.expertProfile(activeSeats().length).description:
+      chapter==null?modes[mode].description:chapters[chapter][2];
+  };
+  $('difficulty').onchange=description;$('count').onchange=()=>{description();draft.slice(activeSeats().length).forEach(p=>p.role=null);seats();};
   $('seats').oninput=e=>{if(e.target.matches('[data-name]'))draft[Number(e.target.dataset.name)].name=e.target.value;};
   $('seats').onchange=e=>{
     if(!e.target.matches('[data-role]'))return;

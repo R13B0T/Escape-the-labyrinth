@@ -12,7 +12,7 @@ function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 const presets={
   new:{},
   // Approximates the original build: open maze, wandering Minotaur, no collapse or time limit, cheap rescue.
-  legacy:{extraExit:true,corridorDeck:{5:6,3:6,7:6,15:3},pedestalMask:15,rotationCount:'full',searchOncePerTile:false,rescueCost:1,rescueHp:1,
+  legacy:{scaledExpert:false,extraExit:true,corridorDeck:{5:6,3:6,7:6,15:3},pedestalMask:15,rotationCount:'full',searchOncePerTile:false,rescueCost:1,rescueHp:1,
     downedHitLoses:false,hunt:false,safeStarts:false,guideRange:Infinity,collapse:false,roundLimit:false,enrage:false,trapsHidden:false}
 };
 

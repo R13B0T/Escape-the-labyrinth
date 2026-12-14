@@ -402,7 +402,7 @@ function render(){
   $('progress').innerHTML=`<div class="progress-line">${Array.from({length:n},(_,i)=>`<span class="pip ${i<secured?'done':''}"></span>`).join('')}<strong>${secured}/${n} pedestals secured</strong></div>
     <p>${state.openTurn?`<strong style="color:var(--green)">Gate open</strong> at ${at(state.gate)}. ${E.escapeCount()}/${n} escaped`:`Gate sealed at ${at(state.gate)}`} · ${found} pedestals found · ${left-n} spare left</p>
     <div class="doom" style="--n:${m.rounds}">${doom}</div>
-    <p class="doom-legend">Red underline: a tremor collapses a tile at the end of that round${m.collapsesOpen?` (${m.collapsesOpen} once the gate opens)`:''}. ☠ The labyrinth falls.</p>`;
+    <p class="doom-legend">Red underline: a tremor collapses a tile at the end of that round${m.lateCollapse?' (twice from round 5 or gate opening)':m.collapsesOpen?' (twice once the gate opens)':''}. ☠ The labyrinth falls.</p>`;
   $('log').innerHTML=state.log.slice(-6).reverse().map(r=>`<p><strong>Turn ${r.turn}</strong> · ${escapeHtml(r.message)}</p>`).join('');
 }
 function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}}

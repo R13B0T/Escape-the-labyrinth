@@ -24,8 +24,8 @@ Explore a shifting, collapsing maze. Secure one pedestal per player and get as m
    - one gate, which starts revealed;
    - one more pedestal than there are players;
    - six trap tiles among the corridors;
-   - one large Minotaur.
-4. Each player starts on their own revealed corridor tile, at least 2 steps from the gate and never on a trap. The large Minotaur starts at least 2 steps from every player.
+   - one large Minotaur, plus one roaming Minotaur in Expert.
+4. Each player starts on their own revealed corridor tile, at least 2 steps from the gate and never on a trap. Each starting Minotaur is at least 2 steps from every player and occupies a different tile away from the gate.
 5. Each player begins with **5 health**, **2 personal tokens** and an empty inventory.
 
 | Players | Pedestals in the maze | Pedestals needed |
@@ -93,9 +93,11 @@ In **Standard and Expert**, resolve one Minotaur phase after the last explorer�
 |---|---|
 | **Intro** | Roll standard movement. On 5–6, move one tile toward the standing explorer who just finished their turn if they are one tile away. |
 | **Standard** | At exactly 3 tiles, track one tile toward the target without rolling. Within 2 tiles, roll for speed. **1–3** moves 1 tile, **4–5** moves 2, and **6** moves 3. |
-| **Expert** | Charge without rolling along a clear, revealed corridor at any distance. For general tracking, target a standing explorer up to **2 steps away**, counting horizontal and vertical steps, then roll for speed. **1–2** moves 1 tile, **3–4** moves 2, and **5–6** moves 3. |
+| **Expert** | Charge along an open, revealed corridor at any distance. Otherwise track within 2 steps for two explorers or 3 steps for three or four. Pursuit speed on rolls 1–6 is 1, 1, 2, 2, 3, 3 tiles for two or three explorers and 1, 2, 2, 3, 3, 3 for four. |
 
-On Standard and Expert, target the nearest standing explorer within the applicable range. On Expert, a charge takes priority over normal pursuit. A charge follows a straight, revealed corridor with matching exits or braced passages, at any distance. It stops at the first occupied tile in that direction. The board marks potential charge lanes, and the last rotation of the round can change them. For general tracking, one step across and one step up or down counts as two steps. Randomly draw one target from the equally close explorers if there is a tie. If nobody is in range, roll standard movement.
+**Four-explorer Expert** uses the loudest sound this round when a Minotaur has no target. Forced crossings, traps and token placements outrank searches and reveals. The latest sound wins ties. Hunters move toward the sound at pursuit speed. Noise clears after the hunt. Starting party size sets the rules for the whole run.
+
+On Standard and Expert, target the nearest standing explorer within the applicable range. On Expert, a charge takes priority over normal pursuit. A charge follows a straight, revealed corridor with matching exits or braced passages, at any distance. It stops at the first occupied tile in that direction. The board marks potential charge lanes, and the last rotation of the round can change them. For general tracking, one step across and one step up or down counts as two steps. Randomly draw one target from the equally close explorers if there is a tie. If nobody is in range and there is no noise to follow, roll standard movement.
 
 | Standard movement roll | Result |
 |---:|---|
@@ -176,7 +178,7 @@ The gate opens when the team secures the required pedestals, and it stays open. 
 |---|---:|---:|---:|---|---:|---|
 | **Intro** | 1 | 1 | round 6 | 1 | round 13 | hidden |
 | **Standard** | 2 | 3 | round 3 | 1 | round 10 | hidden |
-| **Expert** | 3 | 2 for tracking | round 2 | 1, or 2 once the gate opens | round 8 | hidden |
+| **Expert** | 3 | 2 or 3 for tracking | round 2 | 2 once the gate opens or from round 5 with four explorers, otherwise 1 | round 8 | hidden |
 
 **Stars on a win**
 

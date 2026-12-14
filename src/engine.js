@@ -103,8 +103,16 @@ let state=null;
 E.get=()=>state;
 E.set=s=>{state=s;E.state=s;migrate();return s;};
 
+// Use the original party size throughout a run, including after an escape.
+const expertProfiles=[2,3,4].map(count=>({
+  ...modes.Expert,secondHunter:true,huntRange:count===2?2:3,
+  pursuit:count===4?[1,2,2,3,3,3]:[1,1,2,2,3,3],
+  noise:count===4,lateCollapse:count===4,
+  description:`Two Minotaurs start. They charge along open corridors and track up to ${count===2?2:3} steps. ${count===4?'Faster pursuit, noise tracking and two tremors from round 5. ':''}Escape by round 8.`
+}));
+E.expertProfile=count=>expertProfiles[count-2];
 function mode(){
-  const base=modes[state.mode];
+  const base=state.scaledExpert?E.expertProfile(state.players.length):modes[state.mode];
   return E.tuning.collapseFrom?{...base,collapseFrom:E.tuning.collapseFrom}:base;
 }
 function tune(){return E.tuning;}
@@ -139,7 +147,9 @@ function start(modeName,party,teach=false){
     active:0,turn:1,ap:0,column:random(5),openTurn:0,won:false,lost:null,hold:false,engineer:false,rescued:[],pendingTurn:null,sensed:false,control:null,
     deck:Object.fromEntries(Object.entries(decks).map(([k,v])=>[k,shuffle(v)])),log:[],
     stats:{breaches:0,braced:0,downed:0,revived:0,rotation:0,pedestals:0,collapsed:0,trapsSprung:0,searches:0,items:0,hits:0}};
-  if(T.secondHunter){
+  // Saves made before scaling retain the original rules and monster positions.
+  state.scaledExpert=modeName==='Expert'&&T.scaledExpert!==false;
+  if(T.secondHunter||(state.scaledExpert&&E.expertProfile(count).secondHunter)){
     const pos=lair.find(i=>i!==monster);
     if(pos==null)throw Error('Missing second safe lair');
     state.monsters.push({id:state.nextMonster++,pos});
@@ -240,9 +250,9 @@ function hit(id,amount,kind,source='Minotaur'){
     announce('Health','Player downed',`${p.name} gets 1 AP on each turn. A teammate on the same tile can spend ${tune().rescueCost} AP to rescue them. One more hit and they are lost.`,{icon:'♥'});
   }
 }
-// Optional simulation tuning. On equal volume, the most recent sound wins.
+// On equal volume, the most recent sound wins.
 function noise(pos,level){
-  if(tune().noise&&level>=(state.noise?.level??0))state.noise={pos,level};
+  if((mode().noise||tune().noise)&&level>=(state.noise?.level??0))state.noise={pos,level};
 }
 function trap(id){
   noise(state.players[id].pos,2);
@@ -496,7 +506,10 @@ function pursuitPath(from,target,pace){
   return path;
 }
 function minotaurRule(){
-  if(state.mode==='Expert')return `Charge without rolling along a clear, revealed corridor at any distance. For general tracking, target a standing explorer within 2 steps, counting across and up or down. Pace die: 1–2 → 1, 3–4 → 2, 5–6 → 3 tiles. No target: ${moveKey}.`;
+  if(state.mode==='Expert'){
+    const m=mode();
+    return `Charge along a clear, revealed corridor. Otherwise track within ${m.huntRange} steps. Pace by die face (1–6): ${m.pursuit.join(', ')} tiles. ${m.noise?'Without a target, investigate the loudest sound this round. Forced crossings, traps and token placements outrank searches and reveals. Latest wins ties. ':''}Otherwise: ${moveKey}.`;
+  }
   if(state.mode==='Standard')return `Track one step without rolling at exactly 3 tiles. Within 2 tiles roll for pace: 1–3 → 1, 4–5 → 2, 6 → 3 tiles. No target: ${moveKey}.`;
   return '1 West · 2 North · 3 East · 4 South · 5–6 Hunt the explorer whose turn ended if they are standing one tile away, otherwise stay.';
 }
@@ -519,10 +532,10 @@ function moveMonster(m,step){
     const moved=path.length;
     const progress=moved?`moved ${moved} ${moved===1?'tile':'tiles'} to ${at(path.at(-1))}`:`could not get closer and stayed at ${at(from)}`;
     body=`${name} spotted ${target.explorer.name} ${target.distance} ${target.distance===1?'tile':'tiles'} away and ${progress}.`;
-  }else if(tune().noise&&state.noise){
+  }else if((mode().noise||tune().noise)&&state.noise){
     roll=die();
     path=pursuitPath(from,state.noise.pos,mode().pursuit[roll-1]);
-    body='Investigated noise';modeLabel='Noise';
+    body=`${name} followed noise at ${at(state.noise.pos)} from ${at(from)} to ${at(path.at(-1)??from)}.`;modeLabel='Noise';
   }else{
     roll=die();
     const move=movement[roll-1];
@@ -545,7 +558,7 @@ function moveMonster(m,step){
 }
 function collapseRound(){
   const m=mode();
-  const n=tune().lateCollapse&&round()>=5?2:state.openTurn&&m.collapsesOpen?m.collapsesOpen:m.collapses;
+  const n=(m.lateCollapse||tune().lateCollapse)&&round()>=5?2:state.openTurn&&m.collapsesOpen?m.collapsesOpen:m.collapses;
   for(let k=0;k<n&&!state.lost&&!state.won;k++){
     const before=boardScene();
     const colRolls=die5(),rowRolls=die5();
@@ -585,7 +598,7 @@ function endTurn(){
     for(let s=1;s<=moves&&!state.lost&&!state.won&&state.monsters.includes(m);s++)moveMonster(m,moves>1?s:0);
     if(state.lost||state.won)break;
   }
-  if(tune().noise&&endOfRound)state.noise=null;
+  if((mode().noise||tune().noise)&&endOfRound)state.noise=null;
   const r=round();
   if(endOfRound&&!state.lost&&!state.won){
     const m=mode();
