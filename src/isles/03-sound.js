@@ -13,10 +13,10 @@ function enableSound() {
     if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
   } catch {}
 }
-function foley(type) {
+function foley(type, delay=0) {
   if (!soundOn || audioContext?.state !== 'running') return;
   const audio = audioContext,
-    start = audio.currentTime;
+    start = audio.currentTime+delay;
   const settings = {
     step: [130, 70, 0.07, 0.055],
     die: [290, 105, 0.09, 0.075],

@@ -1,0 +1,14 @@
+{
+  "id": "./Escape-the-Labyrinth.html",
+  "name": "Escape the Labyrinth",
+  "short_name": "Labyrinth",
+  "start_url": "./Escape-the-Labyrinth.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071c20",
+  "theme_color": "#071c20",
+  "icons": [
+    { "src": "assets/isles/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/isles/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

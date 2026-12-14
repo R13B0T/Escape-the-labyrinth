@@ -30,30 +30,6 @@ function progress() {
       row('How to play', 'guide()'),
   );
 }
-function guide() {
-  const description =
-    s?.chapter === 2
-      ? E.mode().description.replace('Traps are hidden', 'Traps are visible')
-      : s?.chapter === 3
-        ? E.mode().description.replace('after round 3', 'after round 2')
-        : s
-          ? E.mode().description
-          : '';
-  const current = s
-    ? `<h3>${labelRun()} · ${E.mode().rounds} rounds</h3><p>${description} ${chapters[s.chapter]?.[2] || ''}</p>`
-    : '';
-  sheet(
-    'How to play',
-    `<p>Secure one pedestal per explorer. Place two different explorers’ tokens on each. Open the gate and spend 1 AP there to escape. Get at least one explorer out before the maze falls.</p>
- <p>Tap a glowing dot to move or an eye to reveal. The red thread shows this turn’s path. Tap your tile for actions. Tap a blocked neighbour to force a crossing.</p>
- <p>Search a corridor once. Open Pack to use items or recall tokens. Tap the round counter to check the party. The scroll holds the rolls.</p>${current}<h3>Action guide</h3>` +
-      Object.values(actionGuide)
-        .map(
-          ([, name, cost, body]) => `<details><summary>${name} · ${cost}</summary><p>${body}</p></details>`,
-        )
-        .join(''),
-  );
-}
 function remember(events) {
   const h = (s.rollHistory ??= []);
   for (const e of events) {
@@ -104,6 +80,7 @@ function menu() {
         row('Dice & movement', 'historySheet()')
       : '') +
       row('How to play', 'guide()') +
+      (hosted && !installedApp() ? row('Add to Home Screen', 'installGuide()') : '') +
       row('Collection', 'collection()') +
       row('Records', 'records()') +
       (web

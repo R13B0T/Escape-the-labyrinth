@@ -35,7 +35,7 @@ const actionGuide = {
     'recall',
     'Recall a token',
     '1 AP',
-    'From Items, recall one of your tokens from anywhere. A secured pedestal becomes unsecured. Its other token stays in place. An open gate stays open.',
+    'From Pack, recall one of your tokens from anywhere. A secured pedestal becomes unsecured. Its other token stays in place. An open gate stays open.',
   ],
   search: [
     'search',

@@ -4,6 +4,8 @@ const $ = (q) => document.querySelector(q),
   imgs = ['@fig1.webp@', '@fig2.webp@', '@fig0.webp@', '@fourth.webp@', '@fig3.webp@'],
   colors = ['#18b5b2', '#ffc239', '#e63717', '#b38ff9'];
 const paths = {
+  book: 'M12 6Q7 2 2 5V20Q7 17 12 21Q17 17 22 20V5Q17 2 12 6V21',
+  share: 'M8 9H4V22H20V9H16M12 15V2M7 7L12 2L17 7',
   menu: 'M3 6H21M3 12H17M3 18H21',
   back: 'M20 12H4L11 5M4 12L11 19',
   scroll:

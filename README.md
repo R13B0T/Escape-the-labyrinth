@@ -8,7 +8,9 @@ A web game for iPhone, iPad and desktop. Lead 2–4 explorers solo or share turn
 
 **New game** starts a standalone Intro, Standard or Expert maze. Pick a party and choose Solo or Pass & play. **Campaign** opens The Isles. Select an island to see its rule and reward. Each chapter has its own scenery. **Daily maze** uses the same seeded maze and party for the day.
 
-Tap a glowing dot to move or an eye to reveal. Both cost 1 AP. The red thread clears at the end of each turn. Tap your tile to see extra actions. On a pedestal the Search shortcut becomes Place token when available. Use Pack for items, token recall and tile inspection. Tap the scroll for dice and movement history. Tap the round counter to check party health, tokens and the next rotation column.
+On mobile, **Add to Home Screen** opens installation help. Dismiss it with the × and reopen it from Menu. The book on Home opens the illustrated quick guide. The hunt briefing appears on new runs and can be reopened by tapping the hunt timer above the maze.
+
+Tap a glowing dot to move or an eye to reveal. Both cost 1 AP. The red thread clears at the end of each turn. On shared tiles a gold ring marks the active explorer. Tap the current tile for names, roles and health, or choose Pack → Inspect a tile before tapping a destination. Tap your tile to see extra actions. On a pedestal the Search shortcut becomes Place token when available. Use Pack for items, token recall and tile inspection. Tap the scroll for dice and movement history. Tap the round counter to check party health, tokens and the next rotation column.
 
 The game copies a compatible existing run and campaign record on first use in the same browser. The new save is separate from the previous web edition. One run is active at a time. Starting a replacement asks for confirmation and keeps earned progress.
 
@@ -23,7 +25,7 @@ The game copies a compatible existing run and campaign record on first use in th
 | `src/engine.js` | All game rules, with no DOM access. Used by the game and by the simulator, so balance numbers come from the same code people play. |
 | `src/isles/*.js` | Current game interface, campaigns, audio and turn animation. Loaded in filename order. |
 | `src/isles/index.html`, `src/isles/styles.css` | Current page and visual design. |
-| `assets/isles/` | Graphics, tile atlas generator, typefaces and licences. |
+| `assets/isles/` | Graphics, typefaces and licences. Blender source in `carve.py` produces the still and rotating tile textures. The earlier flat tile generator is retained for reference. |
 | `classic/index.html` | Previous standalone web game, frozen at commit 8582bd9. The earlier prototype remains at `backup/index.html`. |
 | `src/ui/`, `src/template.html`, `src/styles.css` | Previous edition source, retained for reference. |
 | `build.js` | Inlines the CSS, art and scripts into `Escape-the-Labyrinth.html`. |

@@ -29,66 +29,141 @@ function sparkles(i) {
     ).finished.then(() => a.remove());
   }
 }
-async function walk(node, from, to, monster) {
-  if (!node) return;
+// Animated sprite rows are in party order followed by the Minotaur.
+// Scale and position belong to the entire figure. Only the gait changes pose.
+async function walk(node, from, to, monster, charging = false) {
+  if (!node || from === to) return;
+  const direction = Math.sign(cx(to) - cx(from)) || faces.get(node.id) || 1;
+  const duration = charging ? 245 : monster ? 460 : 330;
+  const start = node.style.transform;
+  const departingGroup = node.classList.contains('shared');
+  node.dataset.square = to;
+  facePawn(node, direction);
+  placeParty(from, node, duration);
+  placeParty(to, node, duration);
+  if (fast) return;
+  const finish = node.style.transform;
+  const arrivalLayer = node.style.zIndex;
+  const gait = document.createElement('span');
+  gait.className = 'gait';
+  gait.style.backgroundPositionY = Number(node.dataset.figure) * 25 + '%';
+  gait.style.transform = 'scaleX(' + direction + ')';
+  node.append(gait);
+  node.classList.add('moving');
   node.style.zIndex = 22;
-  let x = cx(to) - cx(from),
-    y = cy(to) - cy(from);
-  foley(monster ? 'danger' : 'step');
-  await animate(
-    node,
-    [
-      { transform: 'translate(0,0)' },
-      { transform: 'translate(' + x / 2 + 'px,' + (y / 2 - 10) + 'px) scale(1.08)' },
-      { transform: 'translate(' + x + 'px,' + y + 'px)' },
-    ],
-    monster ? 480 : 310,
+  const pose = gait.animate(
+    [5, 0, 1, 2, 3, 4]
+      .map((n, k) => ({
+        backgroundPositionX: n * 20 + '%',
+        offset: k / 6,
+        easing: 'steps(1, end)',
+      }))
+      .concat([{ backgroundPositionX: '80%' }]),
+    { duration, fill: 'forwards' },
   );
-  node.style.left = cx(to) + 'px';
-  node.style.top = cy(to) + 'px';
-  node.getAnimations().forEach((a) => a.cancel());
-  if (monster) {
-    foley('danger');
-    if (!fast)
-      board.animate([{ translate: '2px -3px' }, { translate: '-2px 2px' }, { translate: '0 0' }], 190);
+  const stepping = monster ? 'danger' : 'step';
+  foley(stepping, duration * 0.0003);
+  foley(stepping, duration * 0.00082);
+  const stride = departingGroup || node.classList.contains('shared') ? 0.8 : 1;
+  const halfway = `translate3d(${(cx(from) + cx(to)) / 2}px,${(cy(from) + cy(to)) / 2}px,0) scale(${stride})`;
+  const run = node.animate([{ transform: start }, { transform: halfway }, { transform: finish }], {
+    duration,
+    easing: charging ? 'linear' : 'cubic-bezier(.32,.06,.58,.98)',
+  });
+  try {
+    await run.finished.catch(() => {});
+  } finally {
+    node.style.zIndex = arrivalLayer;
+    pose.cancel();
+    gait.remove();
+    node.classList.remove('moving');
   }
+  if (monster)
+    board.animate(
+      [
+        { transform: 'translateY(1.8px)' },
+        { transform: 'translateY(-.9px)' },
+        { transform: 'translateY(0)' },
+      ],
+      150,
+    );
 }
-// Resolve every spin in the rules engine, then animate each affected tile once.
+
+// One row per starting mask, twelve rendered camera angles per quarter turn.
+// Wrap through adjacent rows so light and shadow stay fixed to the room.
+function angleFrames(mask, degrees) {
+  const frames = [],
+    n = Math.round((Math.abs(degrees) / 90) * 12);
+  for (let k = 0; k <= n; k++) {
+    const step = (k * Math.sign(degrees) + 96) % 48;
+    const row = E.spin(mask, Math.floor(step / 12));
+    frames.push({
+      backgroundPosition: -112 * (step % 12) + 'px ' + -112 * row + 'px',
+      offset: k / n,
+      easing: 'steps(1,end)',
+    });
+  }
+  return frames;
+}
 async function turnTiles(events) {
   const turns = new Map();
-  for (const e of events) {
-    if (!e.spin) continue;
-    const { tile, degrees } = e.spin;
-    turns.set(tile, { degrees: (turns.get(tile)?.degrees || 0) + degrees, scene: e.scene });
+  for (const event of events) {
+    if (!event.spin) continue;
+    const { tile, degrees } = event.spin;
+    const start = turns.get(tile) ?? {
+      mask: event.before.seen[tile] ? event.before.masks[tile] : 0,
+      degrees: 0,
+    };
+    start.degrees += degrees;
+    start.scene = event.scene;
+    turns.set(tile, start);
   }
-  if (turns.size) foley('stone');
+  if (!turns.size || fast) return turns.size;
+  for (const link of board.querySelectorAll('.threshold')) {
+    if (link.dataset.edge.split(' ').some((n) => turns.has(+n))) link.remove();
+  }
+  foley('stone');
   await Promise.all(
-    [...turns].map(async ([i, { degrees, scene }]) => {
-      const a = $('#tile' + i);
-      if (!a) return;
+    [...turns].map(async ([i, { mask, degrees, scene }]) => {
+      const tile = $('#tile' + i);
+      if (!tile) return;
       const d = degrees > 540 ? degrees % 360 || 360 : degrees;
-      a.style.zIndex = 3;
-      await animate(
-        a,
-        [
-          { transform: 'rotate(0deg)' },
-          {
-            transform: 'scale(1.115) rotate(' + d * 0.19 + 'deg)',
-            filter: 'drop-shadow(0 0 6px #ffce61) brightness(1.43)',
-            offset: 0.29,
-          },
-          { transform: 'scale(1.1) rotate(' + d + 'deg)', offset: 0.84 },
-          { transform: 'rotate(' + d + 'deg)' },
-        ],
-        600 + Math.abs(d) * 0.62,
-      );
-      a.style.zIndex = '';
-      a.getAnimations().forEach((f) => f.cancel());
-      a.replaceChildren(stone(i, scene.masks[i], !scene.seen[i]));
+      const duration = 570 + Math.abs(d) * 0.64;
+      const slab = document.createElement('div');
+      slab.className = 'turning stone';
+      tile.replaceChildren(slab);
+      tile.classList.add('raised');
+      const spin = slab.animate(angleFrames(mask, d), {
+        duration: duration * 0.8,
+        delay: duration * 0.1,
+        easing: 'cubic-bezier(.29,.06,.54,.99)',
+        fill: 'both',
+      });
+      try {
+        await animate(
+          tile,
+          [
+            { transform: 'translateY(0)' },
+            { transform: 'translateY(-7px)', offset: 0.18 },
+            { transform: 'translateY(-7px)', offset: 0.77 },
+            { transform: 'translateY(1px)', offset: 0.95 },
+            { transform: 'translateY(0)' },
+          ],
+          duration,
+          'linear',
+        );
+      } finally {
+        spin.cancel();
+        tile.classList.remove('raised');
+        tile.getAnimations().forEach((a) => a.cancel());
+        tile.replaceChildren(stone(i, scene.masks[i], !scene.seen[i]));
+      }
     }),
   );
+  foley('step');
   return turns.size;
 }
+
 async function processEvents() {
   let events = s.events.splice(0);
   remember(events);
@@ -101,6 +176,14 @@ async function processEvents() {
     if (event.damage) msg = esc(event.targetName) + ' −' + event.damage + ' HP';
     if (event.kind === 'Trap triggered' || event.kind === 'Health' || event.kind === 'Repellent roll')
       msg = esc(event.title);
+    if (event.before && event.scene && ['Repellent', 'Teamwork'].includes(event.kind)) {
+      for (const prev of event.before.monsters) {
+        const next = event.scene.monsters.find((m) => m.id === prev.id);
+        const pawn = $('#m' + prev.id);
+        if (next) await walk(pawn, prev.pos, next.pos, true);
+        else if (pawn) await animate(pawn, [{ opacity: 1 }, { opacity: 0 }], 180);
+      }
+    }
     if (event.monsterPath) {
       let { id, tiles } = event.monsterPath;
       hunters.set(
@@ -128,7 +211,7 @@ async function processEvents() {
           310,
         );
       for (let to of tiles) {
-        await walk(node, from, to, true);
+        await walk(node, from, to, true, event.kind.startsWith('Charge'));
         from = to;
       }
     }
@@ -171,8 +254,8 @@ async function act(a) {
     E.finishCheck();
     if (p.pos !== from) trail.push(p.pos);
     save();
-    if (a.type === 'guide-to') await walk($('#p' + guided), prev, s.players[guided].pos, false);
     if (a.type !== 'search') document.querySelectorAll('.cue').forEach((a) => a.remove());
+    if (a.type === 'guide-to') await walk($('#p' + guided), prev, s.players[guided].pos, false);
     if (a.type == 'hack' || a.type == 'rotate-item' || a.type == 'curse') notice('Turning ' + E.at(a.tile));
     if (p.pos != from) {
       await walk($('#p' + s.active), from, p.pos, false);

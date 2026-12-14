@@ -32,22 +32,18 @@ function render() {
     a.id = 'tile' + i;
     a.append(stone(i, t.mask, !t.seen));
     if (t.seen && t.kind === 'pedestal') {
-      el('deco', i, shrine(t.tokens.length == 2)).id = 'deco' + i;
-      if (s.players.some((q) => E.inMaze(q) && q.pos == i))
-        $('#deco' + i).style.cssText +=
-          ';scale:.48;translate:-22px -18px;filter:drop-shadow(0 0 3px #fff2b4)';
-      for (let j = 0; j < 2; j++)
-        el(
-          'deco',
-          i,
-          '<span class="token" style="background:' +
-            (colors[t.tokens[j]] || '#281d0c') +
-            ';left:' +
-            (25 + j * 15) +
-            'px"></span>',
-        ).style.zIndex = 13;
+      el('deco landmark pedestal', i, shrine(t.tokens.length === 2)).id = 'deco' + i;
+      el(
+        'deco sockets',
+        i,
+        '<div>' +
+          [0, 1]
+            .map((j) => '<i class="token" style="background:' + (colors[t.tokens[j]] || '#281d0c') + '"></i>')
+            .join('') +
+          '</div>',
+      );
     }
-    if (t.seen && t.kind === 'gate') el('deco', i, gate());
+    if (t.seen && t.kind === 'gate') el('deco landmark', i, gate()).id = 'deco' + i;
     if (t.searched) el('searched', i, icon('search', 13));
     if (
       s.engineer &&
@@ -58,6 +54,10 @@ function render() {
     direction[i].forEach((to, d) => {
       if (to < 0) return;
       const link = E.edge(i, to);
+      if (d === 2 && t.seen && s.tiles[to].seen && !s.links[link] && !E.blocked(i, to)) {
+        const lintel = el('threshold', i);
+        lintel.dataset.edge = i + ' ' + to;
+      }
       if (s.links[link] || s.contributions[link] != null)
         el('bridge ' + (s.links[link] ? '' : 'partial'), i, '<i></i>').style.rotate = d * 90 + 'deg';
     });
@@ -75,7 +75,7 @@ function render() {
           : icon('sense', 15);
       el(
         'cue' +
-          (t.seen && t.kind == 'pedestal' && !occupied ? ' altarMove' : '') +
+          (t.seen && t.kind == 'pedestal' ? ' altarMove' : '') +
           (occupied || (t.seen && t.kind != 'floor') ? ' lift' : '') +
           (mode ? ' chosen' : ''),
         i,
@@ -86,7 +86,14 @@ function render() {
     b.id = 'tap' + i;
     b.setAttribute(
       'aria-label',
-      E.at(i) + ' ' + E.tileType(i) + (target ? ' · ' + (mode || (t.seen ? 'move' : 'reveal')) : ''),
+      E.at(i) +
+        ' ' +
+        E.tileType(i) +
+        ' ' +
+        occupants(i)
+          .map((q) => q.name)
+          .join(', ') +
+        (target ? ' · ' + (mode || (t.seen ? 'move' : 'reveal')) : ''),
     );
     b.onclick = () => tap(i);
   }
@@ -101,37 +108,7 @@ function render() {
         '" fill="none" stroke="#ff6e39" stroke-width="1.25"/></svg>',
     );
   }
-  let units = s.players
-    .map((q, j) => ({ i: q.pos, id: 'p' + j, img: j, alive: E.inMaze(q) }))
-    .filter((u) => u.alive)
-    .concat(s.monsters.map((m) => ({ i: m.pos, id: 'm' + m.id, img: 4 })));
-  for (let u of units) {
-    let peers = units.filter((y) => y.i == u.i),
-      active = u.img === id;
-    let a = el(
-      'pawn' + (active ? ' active' : '') + (u.img == 4 ? ' bull' : ''),
-      u.i,
-      '<img draggable="false" src="' +
-        imgs[u.img] +
-        '">' +
-        (active
-          ? '<svg class="pointer" width="26" height="19"><path fill="#ffce56" stroke="#fff8b5" stroke-width="1.5" d="M2 3L13 7L24 3L13 16Z"/></svg>'
-          : ''),
-    );
-    a.id = u.id;
-    if (u.img < 4 && !s.players[u.img].hp) a.classList.add('down');
-    if (peers.length > 1) {
-      const k = peers.indexOf(u),
-        cols = peers.length > 4 ? 3 : 2,
-        rows = Math.ceil(peers.length / cols);
-      a.style.translate =
-        ((k % cols) - (cols - 1) / 2) * (cols === 3 ? 23 : 32) +
-        'px ' +
-        (Math.floor(k / cols) - (rows - 1) / 2) * (rows === 3 ? 22 : 28) +
-        'px';
-      a.style.scale = cols === 3 ? 0.35 : rows === 2 ? 0.51 : 0.69;
-    }
-  }
+  renderParty();
   $('.status').innerHTML =
     '<div class="over">' +
     (chapter != null ? roman[chapter] + ' · ' + chapters[chapter][0] : s.daily ? 'Daily maze' : s.mode) +

@@ -18,7 +18,9 @@ const files = {
 const html = read(folder + 'index.html')
   .replace(/@(styles|engine|scripts|licenses)@/g, (_, n) => files[n])
   .replace(/@([a-z0-9-]+\.(webp|ttf|png))@/g, (_, file, ext) => {
-    const dir = ['app-icon.png', 'treasures.webp'].includes(file) ? 'assets/' : 'assets/isles/';
+    const dir = ['app-icon.png', 'treasures.webp', 'minotaur.webp'].includes(file)
+      ? 'assets/'
+      : 'assets/isles/';
     return 'data:' + (ext === 'ttf' ? 'font/ttf' : 'image/' + ext) + ';base64,' + read(dir + file, 'base64');
   });
 const id = crypto.createHash('sha256').update(html).digest('hex').slice(0, 8);

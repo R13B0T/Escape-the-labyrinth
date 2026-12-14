@@ -384,9 +384,8 @@ svg {
   pointer-events: none;
 }
 .tile {
-  filter: drop-shadow(1px 5px 2px #001215cc);
+  filter: drop-shadow(1px 4px 1.5px #000d10bb);
   border-radius: 8px;
-  box-shadow: inset 0 -7px #071e23;
 }
 .stone {
   background: url(@stonework.webp@);
@@ -493,10 +492,9 @@ svg {
   box-shadow: inset 0 0 14px #25ffd0;
 }
 .token {
-  position: absolute;
+  display: block;
   width: 11px;
   height: 11px;
-  bottom: 7px;
   border-radius: 50%;
   border: 1px solid #ffe8a1;
   box-shadow:
@@ -786,7 +784,7 @@ svg {
 .pawn.active img {
   width: 112%;
   height: 112%;
-  left: -11%;
+  left: -6%;
 }
 .pawn.active:after {
   inset: 43% 4% -2%;
@@ -1045,7 +1043,7 @@ summary {
 .actor {
   gap: 11px;
 }
-.pawn.down {
+.pawn.down img {
   filter: saturate(0.1) brightness(0.7);
   rotate: -42deg;
 }
@@ -1187,4 +1185,350 @@ input:focus {
   .sheet {
     animation: none;
   }
+}
+
+.tile.raised {
+  z-index: 3;
+  filter: drop-shadow(0 11px 4px #000b10ee) brightness(1.09);
+}
+.stone.turning,
+.game:before {
+  background-image: url(@spins.webp@);
+}
+.stone.turning {
+  position: absolute;
+  inset: -18px;
+  width: 112px;
+  height: 112px;
+  background-size: 1344px 1792px;
+}
+.threshold {
+  position: absolute;
+  margin: 68px 0 0 20px;
+  width: 36px;
+  height: 16px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #8d552c,
+    #dfac6a 8%,
+    #f1c581 45%,
+    #ecc080 49%,
+    #ab7338 50%,
+    #efc079 53%,
+    #e5b571 93%,
+    #92602e
+  );
+  border-block: 1px solid #ae753b;
+  box-shadow:
+    0 2px 3px #371b0e88,
+    inset 0 2px 0 #ffedba65;
+}
+.landmark.occupied {
+  scale: 0.46;
+  translate: -23px -21px;
+  filter: drop-shadow(0 0 3px #fff2b4);
+}
+.token {
+  box-shadow:
+    0 0 0 1.5px #321e10,
+    0 2px 4px black,
+    inset 0 2px 2px #fff8;
+}
+.pawn img {
+  left: 0;
+}
+.pawn.bull img {
+  left: -8%;
+}
+.pawn.shared:before {
+  inset: 58% 5% -1%;
+  border: 3px solid var(--owner);
+  box-shadow: 0 2px 3px #120d0a;
+  background: #161a1aae;
+}
+.pawn.shared.active:after {
+  inset: 55% 3% -2%;
+  border-width: 4px;
+}
+
+.pawn.moving img,
+.pawn.moving .pointer {
+  visibility: hidden;
+}
+.gait,
+.game:after {
+  background-image: url(@strides.webp@);
+}
+.gait {
+  position: absolute;
+  left: -8%;
+  width: 116%;
+  height: 116%;
+  bottom: 0;
+  background-size: 600% 500%;
+  filter: drop-shadow(1px 3px 1px #21130791);
+}
+.bull .gait {
+  width: 126%;
+  height: 126%;
+  left: -13%;
+}
+.lineup {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 12px 0;
+}
+.member {
+  border: 1px solid #92abaf40;
+  background: #031d25;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  min-width: 0;
+  font-size: 14px;
+}
+.member.current {
+  border-color: #ffcf6f;
+}
+.member small {
+  display: block;
+  font-size: 11px;
+  color: #a8cbc8;
+}
+.member img {
+  width: 32px;
+  height: 40px;
+  object-fit: contain;
+}
+.member div {
+  overflow-wrap: anywhere;
+}
+.game:before,
+.game:after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  width: 1px;
+  height: 1px;
+  opacity: 0.001;
+}
+
+.deco.sockets {
+  z-index: 14;
+  align-items: end;
+  padding-bottom: 2px;
+}
+.sockets div {
+  display: flex;
+  gap: 5px;
+  padding: 2px 4px;
+  border: 1px solid #dbaa5d;
+  background: linear-gradient(#78542d, #28170c);
+  border-radius: 10px;
+  box-shadow: 0 1px 3px #000c;
+}
+.landmark.occupied.pedestal {
+  z-index: 14;
+  scale: 0.36;
+  translate: -24px 24px;
+}
+.cue.lift.altarMove {
+  padding: 0 0 0 52px;
+}
+.pawn.shared.active:before {
+  border-color: #fffaaf;
+  box-shadow:
+    0 0 0 3px #ffb324,
+    0 0 6px 6px #ffcb4688;
+}
+.pawn.shared .pointer {
+  top: -17px;
+  left: 19px;
+  width: 38px;
+  height: 25px;
+}
+.pawn.shared.active img {
+  filter: drop-shadow(0 0 2px #fff8cd) drop-shadow(0 0 5px #ffb021);
+}
+.pawn.shared.active {
+  z-index: 12 !important;
+}
+.pawn.shared.active.moving {
+  z-index: 22 !important;
+}
+
+/* Quick start and the single opening hunt briefing */
+.settings.learn {
+  left: 14px;
+  right: auto;
+}
+#install-tip:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 10px;
+  background: #2a191ac9;
+  border-radius: 24px;
+  color: #fff4d5;
+  border: 1px solid #ffeccaac;
+  box-shadow: 0 2px 6px #44170036;
+}
+#install-tip button {
+  min-height: 43px;
+  font-size: 14px;
+  padding-left: 16px;
+}
+#install-tip button + button {
+  width: 44px;
+  padding: 0;
+}
+#install-tip svg {
+  width: 18px;
+}
+.suggest-install .logo {
+  top: max(3.7%, env(safe-area-inset-top));
+}
+.suggest-install .mark {
+  margin-bottom: 4px;
+}
+.suggest-install .mark svg {
+  width: 32px;
+  height: 32px;
+}
+.install-steps {
+  padding-left: 20px;
+  line-height: 1.45;
+}
+.install-steps li {
+  margin: 16px 0;
+  padding-left: 6px;
+}
+.install-steps li::marker {
+  color: #f2c778;
+}
+.sheet.brief {
+  padding: 0 22px max(12px, env(safe-area-inset-bottom));
+  position: relative;
+  background: #051d22;
+}
+.brief .x {
+  position: absolute;
+  top: 15px;
+  right: 20px;
+  color: #fff;
+  z-index: 1;
+  background: #03111294;
+  border-radius: 50%;
+}
+.brief h2 {
+  position: absolute;
+  left: 22px;
+  top: 91px;
+  color: #ffeabc;
+  font-size: 30px;
+  text-shadow: 0 2px 5px black;
+}
+.hunt-art {
+  margin: 0 -22px 9px;
+  height: 161px;
+  padding: 67px 22px 0;
+  background:
+    linear-gradient(0deg, #051d22 0%, #051d2266 47%, transparent 78%),
+    linear-gradient(90deg, #061c23cc, transparent 68%),
+    url(@minotaur.webp@) 50% 29% / cover;
+}
+.hunt-art .over {
+  color: #ffcf87;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-shadow: 0 1px 3px #000;
+}
+.hunt-art strong {
+  display: block;
+  margin-top: 49px;
+  font-size: 15px;
+  color: white;
+}
+.hunt-lines > div {
+  display: grid;
+  grid-template-columns: 68px 1fr;
+  padding: 11px 0;
+  border-top: 1px solid #eeca7d33;
+  font-size: 15px;
+  line-height: 1.36;
+  color: #e1eae5;
+}
+.hunt-lines strong,
+.lesson strong {
+  color: var(--gold);
+}
+.enrage {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  color: #ffc28a;
+  font-size: 14px;
+  line-height: 1.32;
+  margin: 4px 0 8px;
+}
+.brief .explain {
+  width: 100%;
+  font-size: 14px;
+}
+.sheet.quick-start h2 {
+  margin-bottom: 14px;
+}
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid #eeca7d38;
+}
+.lesson p {
+  margin: 4px 0 0;
+  line-height: 1.37;
+}
+.sample {
+  flex: none;
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#ffe3a326, transparent 70%);
+}
+.learn-route {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.learn-route i {
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid #fff8c3;
+  box-shadow: 0 0 9px #4bffdb;
+  background: #076359;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.learn-route i:empty:after {
+  content: '';
+  border-radius: 50%;
+  background: #affff3;
+  width: 8px;
+  height: 8px;
+}
+.quick-start .tip {
+  font-size: 14px;
+  color: #a3e1d4;
+  margin: 0 0 10px;
+}
+.quick-start .gold {
+  margin-top: 18px;
 }

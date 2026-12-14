@@ -32,9 +32,9 @@ function shrine(full) {
 function gate() {
   return (
     '<svg viewBox="0 0 60 64" width="57" style="filter:drop-shadow(0 3px 2px #221609)"><path fill="#1b292c" stroke="#845620" stroke-width="2" d="M7 53V19L30 5L53 19V53Z"/><path d="M17 52V32A13 13 0 1 1 43 32V52" stroke="#ffce76" stroke-width="3" fill="' +
-    (s.openTurn ? '#87ffff' : '#176463') +
+    (s?.openTurn ? '#87ffff' : '#176463') +
     '"/><path d="M22 51V23M30 51V20M38 51V23" stroke="' +
-    (s.openTurn ? 'none' : '#0a2225') +
+    (s?.openTurn ? 'none' : '#0a2225') +
     '" stroke-width="4"/><path fill="#ffd789" stroke="#885520" stroke-width="2" d="M9 51V22H15V51ZM45 51V22H51V51ZM3 20L30 2L57 20ZM2 56V50H58V56Z"/><path fill="#af3a14" d="M30 6L36 13L30 21L24 13Z"/></svg>'
   );
 }

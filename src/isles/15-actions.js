@@ -90,9 +90,10 @@ function tap(i) {
     return;
   }
   if (mode && arr.length == 1 && !arr[0].disabled) return act(arr[0]);
-  if (!arr.length)
+  const group = mode ? '' : lineup(i);
+  if (!arr.length && !group)
     return notice(
       mode ? 'Choose a glowing tile' : E.at(i) + ' · ' + (s.tiles[i].seen ? E.tileType(i) : 'Unexplored'),
     );
-  sheet(E.at(i) + ' · ' + (mode == 'hack' ? 'Hack' : E.tileType(i)), list(arr));
+  sheet(E.at(i) + ' · ' + (mode == 'hack' ? 'Hack' : E.tileType(i)), group + list(arr));
 }

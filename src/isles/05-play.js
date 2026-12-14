@@ -230,6 +230,7 @@ function startRun() {
   const { chapter, daily, difficulty, solo, count } = draft;
   if (chapter != null && locked(chapter)) return;
   const stream = configureRun(chapter, daily);
+  faces.clear();
   s = E.start(
     difficulty,
     draft.party.slice(0, count).map(({ role, name }, j) => ({ role, name: name.trim() || defaultNames[j] })),
@@ -238,6 +239,7 @@ function startRun() {
   trail = [E.player().pos];
   save();
   show('game');
+  huntBriefing(true);
 }
 function result() {
   const i = s.chapter,
