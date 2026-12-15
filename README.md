@@ -14,7 +14,9 @@ A web game for iPhone, iPad and desktop. Lead 2–4 explorers solo or share turn
 
 On mobile, **Add to Home Screen** opens installation help. Dismiss it with the × and reopen it from Menu. The book on Home opens the illustrated quick guide. The hunt briefing appears on new runs and can be reopened by tapping the hunt timer above the maze.
 
-Tap a glowing dot to move or an eye to reveal. Both cost 1 AP. The red thread clears at the end of each turn. A gold arrow marks the active explorer. Each explorer’s base, portrait and pedestal tokens use their role colour. Tap the current tile for names, roles and health, or choose Pack → Inspect a tile before tapping a destination. Tap your tile to see extra actions. On a pedestal the Search shortcut becomes Place token when available. Search costs 1 AP. The result stays on screen until dismissed. It shows the item and who received it, warns of a curse or confirms nothing was found. Items found this way cost 0 AP to use, even after spending your last AP. The Mariner’s three starting Picks and the Oracle’s two starting Torches still cost 1 AP each. Use Pack for items, token recall and tile inspection. Tap the scroll for dice and movement history. Tap the round counter to check party health, tokens and the next rotation column.
+Tap a glowing dot to move or an eye to reveal. Both cost 1 AP. The red thread clears at the end of each turn. A gold arrow marks the active explorer. Each explorer’s base, portrait and pedestal tokens use their role colour. Tap the current tile for names, roles and health, or choose Pack → Inspect a tile before tapping a destination. Tap your tile to see extra actions. On a pedestal the Search shortcut becomes Place token when available. Search costs 1 AP. The result stays on screen until dismissed. It shows the item and who received it, warns of a curse or confirms nothing was found. Items found this way cost 0 AP to use, even after spending your last AP. The Mariner’s three starting Picks and the Oracle’s three starting Torches still cost 1 AP each. Use Pack for items, token recall and tile inspection. Tap the scroll for dice and movement history. Tap the round counter to check party health, tokens and the next rotation column.
+
+If Repel fails, dismiss **Repel failed** to continue. A successful Repel moves the large Minotaur or removes a roamer. The roll stays in Dice & movement.
 
 The Rogue can permanently disarm one marked trap per turn for 2 AP. Any explorer can use a Trap Disabler found through Search for 0 AP. Both work on your tile or one tile directly beside it.
 
@@ -61,7 +63,7 @@ See [`sim/RESULTS.md`](sim/RESULTS.md).
 
 ## GitHub Actions
 
-- **Game checks** (`.github/workflows/checks.yml`) runs on every pull request and every push to `main`. It runs the balance gate (`sim/check.js`) and plays random games through the built page (`sim/ui-fuzz.js`). A red cross means a change broke balance or the interface.
+- **Game checks** (`.github/workflows/checks.yml`) runs on every pull request and every push to `main`. It runs the balance gate (`sim/check.js`, 400 games per party size, extended to 2,000 within two standard errors of either limit) and plays random games through the built page (`sim/ui-fuzz.js`). A red cross means a change broke balance or the interface.
 - **Build and publish** (`.github/workflows/publish.yml`) runs when `src/`, `assets/` or `build.js` change on `main`. It rebuilds `Escape-the-Labyrinth.html` and commits it, so GitHub Pages always serves the latest game.
 
 ## Expeditions
