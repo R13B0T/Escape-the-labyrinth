@@ -120,7 +120,7 @@ function collection() {
       .join('') +
       '<h3>Explorer unlocks</h3>' +
       roles
-        .slice(9)
+        .slice(9, 12)
         .map(
           ([name], j) =>
             `<p>${name} · ${record.best[2 * j] ? 'Unlocked' : 'Clear chapter ' + roman[2 * j]}</p>`,
@@ -140,7 +140,7 @@ function records() {
   );
 }
 function draftRoles(chapter) {
-  return chapterTeams[chapter] ?? roster().map((_, i) => i);
+  return chapterTeams[chapter] ?? roster();
 }
 function fixedParty(ids) {
   const names = [
@@ -156,6 +156,7 @@ function fixedParty(ids) {
     'Galen',
     'Selene',
     'Orion',
+    'Myra',
   ];
   return ids.map((role) => ({ role, name: names[role] }));
 }
@@ -196,7 +197,7 @@ function drawSetup() {
      (
        q,
        j,
-     ) => `<div class="seat"><img src="${roleArt(q.role)}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value">
+     ) => `<div class="seat" style="--owner:${roleColours[q.role]}"><img src="${roleArt(q.role)}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value">
  <select aria-label="Role ${j + 1}" onchange="assign(${j},+this.value)">${draftRoles(chapter)
    .map((r) => `<option value="${r}" ${q.role === r ? 'selected' : ''}>${roles[r][0]}</option>`)
    .join('')}</select></div></div>`,

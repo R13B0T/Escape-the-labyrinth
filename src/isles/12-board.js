@@ -3,8 +3,9 @@ function render() {
   clearTimeout(toastTimer);
   board.replaceChildren();
   board.inert = !!s.trapResult;
-  const p = E.player(),
-    id = s.active,
+  const p = E.actor(),
+    id = s.control ?? s.active,
+    guiding = s.control != null,
     over = s.lost || s.won;
   const chapter = s.chapter;
   $('.game').classList.toggle('journey', chapter != null);
@@ -24,7 +25,6 @@ function render() {
     $('.game').style.setProperty('--chapter', palette[chapter]);
     $('.game').style.setProperty('--tint', filters[chapter] ?? 'none');
   }
-  if (s.control != null) mode = 'guide-to';
   if (s.pendingTurn) mode = '';
   const direction = E.adjacent;
   options = E.cells.map((i) => (s.trapResult ? [] : E.options(i)));
@@ -41,7 +41,12 @@ function render() {
         i,
         '<div>' +
           [0, 1]
-            .map((j) => '<i class="token" style="background:' + (colors[t.tokens[j]] || '#281d0c') + '"></i>')
+            .map(
+              (j) =>
+                '<i class="token" style="background:' +
+                (t.tokens[j] == null ? '#281d0c' : ownerColour(t.tokens[j])) +
+                '"></i>',
+            )
             .join('') +
           '</div>',
       );
@@ -59,12 +64,7 @@ function render() {
       if (s.links[link] || s.contributions[link] != null)
         el('bridge ' + (s.links[link] ? '' : 'partial'), i, '<i></i>').style.rotate = d * 90 + 'deg';
     });
-    const trap =
-      E.tileType(i) === 'trap' ||
-      (chapter != null &&
-        !t.collapsed &&
-        t.trap &&
-        (!E.trapsHidden() || (E.tuning.field === 'beam' && E.fieldAt(i))));
+    const trap = E.trapVisible(i);
     if (trap) el('deco trap-mark', i, trapEmblem()).id = 'deco' + i;
     let opts = options[i].filter((a) => !a.disabled),
       target = mode
@@ -73,7 +73,16 @@ function render() {
     let occupied = s.players.some((q) => E.inMaze(q) && q.pos == i) || s.monsters.some((m) => m.pos == i);
     if (target && !busy) {
       let label = mode
-        ? icon(mode == 'hack' ? 'hack' : mode == 'heal' ? 'heal' : 'gem', 15)
+        ? icon(
+            ['disarm', 'disable-item'].includes(mode)
+              ? 'key'
+              : mode == 'hack'
+                ? 'hack'
+                : mode == 'heal'
+                  ? 'heal'
+                  : 'gem',
+            15,
+          )
         : t.seen
           ? ''
           : icon('sense', 15);
@@ -122,7 +131,7 @@ function render() {
     );
     b.onclick = () => tap(i);
   }
-  if (trail.length > 1) {
+  if (!guiding && trail.length > 1) {
     let d = trail.map((i, j) => (j ? ' L' : 'M') + (cx(i) + 38) + ' ' + (cy(i) + 43)).join('');
     board.insertAdjacentHTML(
       'beforeend',
@@ -155,7 +164,7 @@ function render() {
   $('.dock').classList.remove('with-team');
   if (s.trapResult) return showTrap(s.trapResult);
   let actor =
-    '<button class="actor" onclick="progress()"><div class="bust"><img src="' +
+    `<button class="actor" style="--owner:${ownerColour(id)}" onclick="progress()"><div class="bust"><img src="` +
     roleArt(p.role) +
     '"></div><div class="who"><h2>' +
     esc(p.name) +
@@ -163,6 +172,7 @@ function render() {
     E.roles[p.role][0] +
     ' · ' +
     E.at(p.pos) +
+    `<span class="pocket" aria-label="${E.available(id)} tokens left">${[0, 1].map((j) => `<i class="${j < E.available(id) ? 'held' : ''}"></i>`).join('')}</span>` +
     '</small></div><div class="vitals"><div class="life">' +
     [0, 1, 2, 3, 4].map((j) => icon('heart', 15, j < p.hp ? 'currentColor' : 'none')).join('') +
     '</div><div class="actions">' +
@@ -178,6 +188,7 @@ function render() {
     4: ['shore', s.engineer ? 'Shored up' : 'Shore up', 'shield'],
     6: ['sense', 'Sense', 'sense'],
     8: ['hunter', 'Repel', 'bull'],
+    12: ['disarm', s.disarmed ? 'Used' : 'Disarm', 'key'],
   }[p.role] || ['role', 'Ability', 'mark'];
   const partners = known.filter((a) => a.type === 'secure');
   const teamAction = !mode && !over && partners.length ? secureButton(partners) : '';
@@ -200,7 +211,9 @@ function render() {
     );
   }
   $('.dock').classList.toggle('with-team', !!teamAction);
-  let end = '<button id="end" class="gold" onclick="finishTurn()">End turn</button>';
+  let end = guiding
+    ? '<button id="cancel-guide" class="gold" onclick="stopTarget()">Cancel</button>'
+    : '<button id="end" class="gold" onclick="finishTurn()">End turn</button>';
   let bar =
     cmd(
       primary,
@@ -208,7 +221,7 @@ function render() {
       primary == 'rescue' ? 'heal' : primary,
     ) +
     cmd('pack', 'Pack', 'pack', p.items.length ? '<b>' + p.items.length + '</b>' : '') +
-    cmd(ability, title, pic) +
+    (guiding ? cmd('brace', 'Brace') : cmd(ability, title, pic)) +
     end;
   if (s.pendingTurn)
     bar =
@@ -250,7 +263,14 @@ function notice(text) {
   bar.classList.remove('alarm');
   const countBadge = s.monsters.length > 1 ? '<b>×' + s.monsters.length + '</b>' : '';
   const effect = s.chapter != null && !mode && !inspect && !s.pendingTurn ? chapterStatus() : '';
-  bar.innerHTML = text || effect + icon('bull', 21) + countBadge + hint;
+  const guidance =
+    s.control != null
+      ? icon('compass', 20) + ' Guiding ' + esc(E.actor().name) + ' · ' + (mode ? hint : 'Choose an action')
+      : '';
+  const disarming = ['disarm', 'disable-item'].includes(mode)
+    ? icon('key', 20) + ' Choose a trap · ' + (mode === 'disarm' ? 2 : 0) + ' AP'
+    : '';
+  bar.innerHTML = text || disarming || guidance || effect + icon('bull', 21) + countBadge + hint;
   bar.setAttribute(
     'aria-label',
     text ? bar.textContent : bar.textContent + ' · Minotaur movement · ' + s.monsters.length + ' on board',

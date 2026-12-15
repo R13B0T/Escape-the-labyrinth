@@ -27,7 +27,7 @@ E.tuning=defaultTuning();
 E.defaultTuning=defaultTuning;
 
 const roles=[
-  ['Control Freak','Guide a teammate on your tile or next to you one legal step for 1 AP.'],
+  ['Control Freak','Spend your AP on one ordinary action for a teammate here or next door. Their role ability is unavailable.'],
   ['Medic','Heal a nearby player by 2, or along a straight connected path by 1. Costs 1 AP. Can revive a downed player.'],
   ['Hacker','Once per turn, rotate your tile or a revealed adjacent tile for 1 AP.'],
   ['Adventurer','Dodge traps, collapses and Minotaur hits on one extra die face.'],
@@ -36,12 +36,13 @@ const roles=[
   ['Cursed','Unprotected tiles you enter turn 90°, and you choose the direction. Once per turn, sense an adjacent hidden tile through a wall for free.'],
   ['Over Achiever','Get 5 AP per turn while standing.'],
   ['Minotaur Hunter','Use reusable repellent on a Minotaur on your tile or next to you for 1 AP. Succeeds on 3–6.'],
-  ['Mariner','Begin with a Pick for a permanent crossing.'],
+  ['Mariner','Start with three Picks. Each opens a permanent crossing for 1 AP.'],
   ['Oracle','Begin with two Torches to reveal distant tiles.'],
-  ['Courier','Start odd-numbered rounds with one extra AP.']
+  ['Courier','Start odd-numbered rounds with one extra AP.'],
+  ['Rogue','Once per turn, spend 2 AP to permanently disable a marked trap on your tile or an adjacent tile.']
 ];
 const roleDirections=[
-  'Tap a teammate on your tile or next to you. Choose Guide, then tap an open tile next to them.',
+  'Choose Guide, pick a nearby teammate, then choose an action. Your AP pays its usual cost.',
   'Tap a wounded teammate’s tile. Heal works on your tile, next door, or down a straight connected corridor.',
   'Tap your tile or a revealed adjacent tile. Choose Hack and the angle to line up a passage. You can Hack once per turn.',
   'Explore normally. Your dodge bonus is applied automatically and shown on each dodge roll.',
@@ -52,7 +53,8 @@ const roleDirections=[
   'Tap a Minotaur on your tile or next to you, then choose Hunter’s repellent.',
   'Select a revealed neighbouring tile to use your Pick.',
   'Inspect any unexplored tile to use a Torch.',
-  'Rounds 1, 3, 5 and 7 give you five AP while standing.'
+  'Rounds 1, 3, 5 and 7 give you five AP while standing.',
+  'Tap Disarm, then a marked trap here or one tile away. Costs 2 AP, once per turn.'
 ];
 // rounds: the labyrinth falls at the end of this round. collapseFrom: first round whose end collapses a tile.
 const modes={
@@ -61,14 +63,15 @@ const modes={
   Expert:{description:'Up to three Minotaurs. They charge along a clear, revealed corridor at any distance. Otherwise they track standing explorers within 2 steps, counting across and up or down and roll for speed. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:2,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true}
 };
 const items={
+  'Trap Disabler':'Permanently remove a marked trap here or on an adjacent tile. Single use.',
   Pick:'Open a permanent passage into an adjacent revealed tile and cross it. The passage stays open through rotations.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
   Medpac:'Heal everyone on your tile by 2. Revives downed players.', 'Rotate Tile':'Rotate your tile or an adjacent tile.'
 };
 const curse='Clinging Idol';
-const itemIcon={Pick:'⛏',Torch:'✦',Repellent:'♨',Medpac:'✚','Rotate Tile':'⟳',[curse]:'◈'};
+const itemIcon={'Trap Disabler':'◇',Pick:'⛏',Torch:'✦',Repellent:'♨',Medpac:'✚','Rotate Tile':'⟳',[curse]:'◈'};
 const decks={
   trap:[...Array(9).fill(1),...Array(9).fill(2),...Array(6).fill('spawn')],
-  item:[...Array(4).fill('Pick'),...Array(4).fill('Torch'),...Array(4).fill('Repellent'),...Array(4).fill('Medpac'),...Array(5).fill('Rotate Tile'),...Array(3).fill(curse)]
+  item:[...Array(4).fill('Pick'),...Array(4).fill('Torch'),...Array(4).fill('Repellent'),...Array(4).fill('Medpac'),...Array(5).fill('Rotate Tile'),...Array(3).fill('Trap Disabler'),...Array(3).fill(curse)]
 };
 const breachCost=3;
 const movement=[
@@ -121,7 +124,7 @@ E.trapsHidden=trapsHidden;
 
 // ---------- Setup ----------
 function startingItems(role){
-  return role===9?['Pick']:role===10?['Torch','Torch']:[];
+  return role===9?['Pick','Pick','Pick']:role===10?['Torch','Torch']:[];
 }
 // Starting gear precedes all search finds. Use the last matching copy first
 // so a free find never spends AP or consumes a role's original equipment.
@@ -181,7 +184,8 @@ function migrate(){
     if(p.starterCount!=null)continue;
     // Older builds spent the first matching copy. Count prior uses so a
     // found replacement for a spent starter is still free after an upgrade.
-    const initial=startingItems(p.role);
+    // The Mariner only had one starting Pick in these untagged saves.
+    const initial=p.role===9?['Pick']:startingItems(p.role);
     p.starterCount=0;
     if(!initial.length)continue;
     const used=(state.log??[]).filter(({turn,message})=>
@@ -196,6 +200,9 @@ function migrate(){
 
 const inMaze=p=>!p.lost&&!p.escaped;
 function player(){return state.players[state.active];}
+// Guiding temporarily changes who acts, never who pays or whose turn it is.
+function actor(){return state.players[state.control??state.active];}
+E.actor=actor;
 function round(){return Math.ceil(state.turn/state.players.length);}
 function note(message){state.log.push({turn:state.turn,message});}
 function boardScene(){
@@ -382,10 +389,10 @@ function beginTurn(){
     state.ap--;
     note(`Rising tide · ${p.name} starts in water at ${at(p.pos)} and loses 1 AP.`);
   }
-  p.debt=0;state.rescued=[];if(state.engineer&&state.engineer.player===state.active)state.engineer=false;state.sensed=false;state.hacked=false;state.control=null;
+  p.debt=0;state.rescued=[];if(state.engineer&&state.engineer.player===state.active)state.engineer=false;state.sensed=false;state.hacked=false;state.disarmed=false;state.control=null;
   note(`${p.name} began their turn with ${state.ap} AP.`);
 }
-function search(p){
+function search(p,guided){
   noise(p.pos,1);
   if(tune().echo){
     for(const i of adjacent[p.pos])if(i>=0&&open(i))state.tiles[i].seen=true;
@@ -395,8 +402,9 @@ function search(p){
   state.stats.searches++;
   const t=state.tiles[p.pos];
   if(tune().searchOncePerTile)t.searched=true;
-  const succeeds=p.role===5?roll>=3:roll%2===0;
-  const rule=(p.role===5?'Treasure Hunter finds an item on 3–6.':'Find an item on an even roll (2, 4, or 6).')+(tune().searchOncePerTile?' Each corridor can be searched once.':'');
+  const bonus=!guided&&p.role===5;
+  const succeeds=bonus?roll>=3:roll%2===0;
+  const rule=(bonus?'Treasure Hunter finds an item on 3–6.':'Find an item on an even roll (2, 4, or 6).')+(tune().searchOncePerTile?' Each corridor can be searched once.':'');
   if(!succeeds||!state.deck.item.length){
     announce('Search result','Nothing Found',succeeds?'The search succeeded, but the item deck is empty.':'The search missed.',{roll,rule,icon:'◇'});
     return;
@@ -711,16 +719,33 @@ function endTurn(){
   return true;
 }
 
+// Use exactly the same visibility check for targeting and drawing. A hidden
+// trap cannot be discovered by probing the action list or opening the pack.
+function trapVisible(i){
+  const t=state.tiles[i];
+  return !t.collapsed&&t.trap&&((t.seen&&t.trapKnown)||!trapsHidden()||(tune().field==='beam'&&fieldAt(i)));
+}
+E.trapVisible=trapVisible;
+function disarm(i,p){
+  const tile=state.tiles[i];
+  tile.trap=false;
+  tile.trapKnown=false;
+  announce('Trap disabled',`Trap disabled · ${at(i)}`,`${p.name} permanently cleared this tile.`,{focusTile:i});
+}
+
 // ---------- Actions ----------
 // options(selected) lists what the active player can do on a tile. Each action carries a type for the bots.
 function options(b){
   const actions=[];
   if(state.won||state.lost||state.hold||!inMaze(player()))return actions;
-  const id=state.active,p=player(),a=p.pos,tile=state.tiles[b];
+  const guided=state.control!=null,id=state.control??state.active,p=actor(),tile=state.tiles[b];
+  if(!p||!inMaze(p))return actions;
+  const a=p.pos,role=guided?null:p.role;
   const add=(label,cost,run,project,meta={})=>{
     const banked=project?Math.min(cost,p.projects[project]||0):0;
     const due=cost-banked;
     actions.push({label,cost:due,banked,price:project&&due>state.ap&&state.ap?`Bank ${state.ap} of ${due} AP`:`${due} AP${banked?` (${banked} banked)`:''}`,disabled:project?due>0&&state.ap===0:due>state.ap,...meta,tile:b,run:()=>{
+      if(guided)state.control=null;
       if(project){
         const pay=Math.min(state.ap,due);state.ap-=pay;
         if(pay<due){p.projects[project]=banked+pay;note(`${p.name} banked ${pay} AP toward ${label.toLowerCase()}.`);return;}
@@ -740,12 +765,6 @@ function options(b){
   if(tile.collapsed)return actions;
   const near=adjacent[a].includes(b);
   const crew=state.players.map((q,j)=>({q,j})).filter(({q,j})=>inMaze(q)&&q.pos===b&&id!==j);
-  if(state.control!==null){
-    const q=state.players[state.control];
-    if(adjacent[q.pos].includes(b)&&tile.seen&&!blocked(q.pos,b))add(`Guide ${q.name} here`,1,()=>{const j=state.control;state.control=null;enter(j,b);},null,{type:'guide-to'});
-    simple('Cancel guidance',()=>{state.control=null;},{type:'cancel'});
-    return actions;
-  }
   if(near){
     if(tile.seen&&!blocked(a,b))add('Move here',1,()=>enter(id,b),null,{type:'move'});
     if(!tile.seen&&floorOpening(a,b))add('Reveal tile',1,()=>{noise(b,1);tile.seen=true;note(`${p.name} revealed ${at(b)}.`);},null,{type:'reveal'});
@@ -766,7 +785,7 @@ function options(b){
         }
       },null,{type:'brace'});
     }
-    if(p.role===6&&p.hp&&!tile.seen&&!state.sensed)add('Second sight · reveal through the wall',0,()=>{tile.seen=true;state.sensed=true;note(`${p.name} sensed ${at(b)}.`);},null,{type:'sense'});
+    if(role===6&&p.hp&&!tile.seen&&!state.sensed)add('Second sight · reveal through the wall',0,()=>{tile.seen=true;state.sensed=true;note(`${p.name} sensed ${at(b)}.`);},null,{type:'sense'});
   }
   if(a===b){
     if(a===state.gate&&state.openTurn)add('Leave the labyrinth',1,()=>{
@@ -789,7 +808,7 @@ function options(b){
       }
     }
     for(const {q,j} of crew)if(!q.hp&&!state.rescued.includes(j))add(`Rescue ${q.name}`,tune().rescueCost,()=>{q.hp=tune().rescueHp;state.rescued.push(j);state.stats.revived++;announce('Teamwork','Player Rescued',`${p.name} restored ${q.name} to ${tune().rescueHp} health.`,{icon:'♥'});},null,{type:'rescue',target:j});
-    if(p.hp&&tile.kind==='floor'&&!(tune().searchOncePerTile&&tile.searched))add('Search for an item',1,()=>search(p),null,{type:'search'});
+    if(p.hp&&tile.kind==='floor'&&!(tune().searchOncePerTile&&tile.searched))add('Search for an item',1,()=>search(p,guided),null,{type:'search'});
   }
   if(tile.tokens.includes(id))add(tile.tokens.length===2?'Recall · unsecure':'Recall token',1,()=>recall(id,b),null,{type:'recall'});
   if(!p.hp)return actions;
@@ -797,17 +816,22 @@ function options(b){
     if(!tile.seen||!(a===b||near)||shored(b))return;
     for(const k of [1,2])add(`${name} · rotate ${k*90}°`,cost,()=>{const before=boardScene();if(!turnTile(b,k))return;consume?.();announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
   };
-  if(p.role===2&&!state.hacked)rotate('Hack',()=>{state.hacked=true;},'hack');
-  if(p.role===1&&(a===b||near||straight(a,b))){
+  if(role===2&&!state.hacked)rotate('Hack',()=>{state.hacked=true;},'hack');
+  if(role===1&&(a===b||near||straight(a,b))){
     for(const {q,j} of [...crew,...(a===b?[{q:p,j:id}]:[])])if(q.hp<5)add(`Heal ${q.name}`,1,()=>{
       const was=q.hp;q.hp=Math.min(5,q.hp+(a===b||near?2:1));
       if(!was){state.stats.revived++;announce('Teamwork','Player Revived',`${p.name} revived ${q.name} to ${q.hp} health.`,{icon:'♥'});}
       else note(`${p.name} healed ${q.name}.`);
     },null,{type:'heal',target:j});
   }
-  if(p.role===0&&(a===b||near))for(const {j,q} of crew)simple(`Guide ${q.name} · choose a destination`,()=>{state.control=j;},{type:'guide',target:j});
-  if(p.role===4&&a===b&&!state.engineer)add('Shore up · protect this area',0,()=>{state.engineer={player:id,tile:b};note(`${p.name} shored up the tiles around ${at(b)}.`);},null,{type:'shore'});
-  if(p.role===8&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,1,()=>{const roll=die();announce('Repellent roll',roll>=3?'Repellent Worked':'Repellent Failed',roll>=3?`${monsterName(m)} must move away.`:`${monsterName(m)} stayed put.`,{roll,rule:'Minotaur Hunter succeeds on 3–6.',icon:'♨',focusTile:m.pos});if(roll>=3)repel(m);},null,{type:'hunter',monster:m.id});
+  if(role===0&&(a===b||near))for(const {j,q} of crew)simple(`Guide ${q.name} · choose an action`,()=>{state.control=j;},{type:'guide',target:j});
+  if(role===4&&a===b&&!state.engineer)add('Shore up · protect this area',0,()=>{state.engineer={player:id,tile:b};note(`${p.name} shored up the tiles around ${at(b)}.`);},null,{type:'shore'});
+  if(role===8&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,1,()=>{const roll=die();announce('Repellent roll',roll>=3?'Repellent Worked':'Repellent Failed',roll>=3?`${monsterName(m)} must move away.`:`${monsterName(m)} stayed put.`,{roll,rule:'Minotaur Hunter succeeds on 3–6.',icon:'♨',focusTile:m.pos});if(roll>=3)repel(m);},null,{type:'hunter',monster:m.id});
+  const marked=(near||a===b)&&trapVisible(b);
+  if(role===12&&marked&&!state.disarmed)add('Disarm trap',2,()=>{
+    state.disarmed=true;
+    disarm(b,p);
+  },null,{type:'disarm'});
   for(const item of new Set(p.items)){
     const cost=itemCost(p,item);
     const consume=()=>{
@@ -815,6 +839,9 @@ function options(b){
       if(cost)p.starterCount--;
       announce('Item used',item,`${p.name} used ${item} for ${cost} AP. ${items[item]}`,{icon:itemIcon[item]});
     };
+    if(item==='Trap Disabler'&&marked)add('Use Trap Disabler',cost,()=>{
+      consume();disarm(b,p);
+    },null,{type:'disable-item'});
     if(item==='Pick'&&near&&tile.seen&&blocked(a,b))add('Use Pick · open passage',cost,()=>{openPassage(a,b);consume();enter(id,b);},null,{type:'pick'});
     if(item==='Torch'&&!tile.seen)add('Use Torch',cost,()=>{
       tile.seen=true;consume();

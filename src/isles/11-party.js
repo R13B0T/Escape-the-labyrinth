@@ -3,7 +3,7 @@
 const rowsByCount = [[], [1], [2], [2, 1], [2, 2], [3, 2], [3, 3], [2, 3, 2]];
 const singleScale = 0.64;
 const faces = new Map();
-const defaultDirection = [-1, 1, 1, -1, -1, ...Array(8).fill(1)];
+const defaultDirection = [-1, 1, 1, -1, -1, ...Array(9).fill(1)];
 function facePawn(node, direction) {
   const base = defaultDirection[+node.dataset.figure];
   node.querySelector('img').style.transform = direction === base ? 'none' : 'scaleX(-1)';
@@ -46,7 +46,7 @@ function renderParty() {
   const units = s.players.flatMap((q, j) => (E.inMaze(q) ? [{ i: q.pos, id: 'p' + j, img: j }] : []));
   for (const m of s.monsters) units.push({ i: m.pos, id: 'm' + m.id, img: 4, roamer: m.id !== 0 });
   for (const u of units) {
-    const active = u.img === s.active,
+    const active = u.img === (s.control ?? s.active),
       bull = u.img === 4;
     const a = el(
       'pawn' + (active ? ' active' : '') + (bull ? ' bull' : ''),
@@ -60,7 +60,7 @@ function renderParty() {
     a.id = u.id;
     a.dataset.figure = figureFor(u.img);
     a.dataset.square = u.i;
-    a.style.setProperty('--owner', bull ? '#e45725' : colors[u.img]);
+    a.style.setProperty('--owner', bull ? '#e45725' : ownerColour(u.img));
     if (!bull && !s.players[u.img].hp) a.classList.add('down');
     facePawn(a, faces.get(u.id) ?? defaultDirection[a.dataset.figure]);
   }
@@ -74,7 +74,7 @@ function occupants(i) {
         img: j,
         name: q.name,
         detail: roles[q.role][0] + ' · ' + (q.hp ? q.hp + ' HP' : 'Down'),
-        active: j === s.active,
+        active: j === (s.control ?? s.active),
       });
   });
   for (const m of s.monsters) if (m.pos === i) list.push({ img: 4, name: E.monsterName(m), detail: E.at(i) });
@@ -88,7 +88,7 @@ function lineup(i) {
     people
       .map(
         (q) =>
-          `<div class="member ${q.active ? 'current' : ''}"><img src="${imgs[figureFor(q.img)]}" alt=""><div>${esc(q.name)}<small>${q.detail}</small></div></div>`,
+          `<div class="member ${q.active ? 'current' : ''}" style="--owner:${q.img === 4 ? '#ff9852' : ownerColour(q.img)}"><img src="${imgs[figureFor(q.img)]}" alt=""><div>${esc(q.name)}<small>${q.detail}</small></div></div>`,
       )
       .join('') +
     '</div>'
@@ -100,7 +100,7 @@ function partyPanel() {
   return `<div class="roster-title"><span class="over">The party</span><span>${s.openTurn ? 'Open gate' : 'Gate'} · ${E.at(s.gate)}</span></div>
     ${s.players
       .map(
-        (q, j) => `<div class="crew-row ${j === s.active ? 'current' : ''}" style="--seat:${colors[j]}">
+        (q, j) => `<div class="crew-row ${j === s.active ? 'current' : ''}" style="--seat:${ownerColour(j)}">
       <img src="${roleArt(q.role)}" alt="">
       <div><strong>${esc(q.name)}</strong><small>${roles[q.role][0]}</small></div>
       <span>${q.escaped ? 'Escaped' : q.lost ? 'Lost' : E.at(q.pos)}</span>

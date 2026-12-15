@@ -1,5 +1,5 @@
 function teamStrip(ids) {
-  return `<div class="fixed-team">${ids.map((id) => `<div><img alt="" src="${roleArt(id)}"><span>${roles[id][0]}</span></div>`).join('')}</div>`;
+  return `<div class="fixed-team">${ids.map((id) => `<div style="--owner:${roleColours[id]}"><img alt="" src="${roleArt(id)}"><span>${roles[id][0]}</span></div>`).join('')}</div>`;
 }
 function ruleLine(i) {
   return `<div class="rule-line" style="--accent:${palette[i]}">${icon(chapterIcons[i], 26)}<div><strong>${chapterEffects[i]}</strong><span>${chapters[i][2]}</span></div></div>`;

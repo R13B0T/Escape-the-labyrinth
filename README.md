@@ -10,7 +10,13 @@ A web game for iPhone, iPad and desktop. Lead 2–4 explorers solo or share turn
 
 On mobile, **Add to Home Screen** opens installation help. Dismiss it with the × and reopen it from Menu. The book on Home opens the illustrated quick guide. The hunt briefing appears on new runs and can be reopened by tapping the hunt timer above the maze.
 
-Tap a glowing dot to move or an eye to reveal. Both cost 1 AP. The red thread clears at the end of each turn. On shared tiles a gold ring marks the active explorer. Tap the current tile for names, roles and health, or choose Pack → Inspect a tile before tapping a destination. Tap your tile to see extra actions. On a pedestal the Search shortcut becomes Place token when available. Search costs 1 AP. Items found this way cost 0 AP to use, even after spending your last AP. The Mariner’s starting Pick and the Oracle’s starting Torches still cost 1 AP each. Use Pack for items, token recall and tile inspection. Tap the scroll for dice and movement history. Tap the round counter to check party health, tokens and the next rotation column.
+Tap a glowing dot to move or an eye to reveal. Both cost 1 AP. The red thread clears at the end of each turn. A gold arrow marks the active explorer. Each explorer’s base, portrait and pedestal tokens use their role colour. Tap the current tile for names, roles and health, or choose Pack → Inspect a tile before tapping a destination. Tap your tile to see extra actions. On a pedestal the Search shortcut becomes Place token when available. Search costs 1 AP. Items found this way cost 0 AP to use, even after spending your last AP. The Mariner’s three starting Picks and the Oracle’s two starting Torches still cost 1 AP each. Use Pack for items, token recall and tile inspection. Tap the scroll for dice and movement history. Tap the round counter to check party health, tokens and the next rotation column.
+
+The Rogue can permanently disarm one marked trap per turn for 2 AP. Any explorer can use a Trap Disabler found through Search for 0 AP. Both work on your tile or one tile directly beside it.
+
+The Control Freak can **Guide** a teammate on the same or an adjacent tile. Choose one ordinary action, including Reveal, Brace, Search or using their Pack. You pay the AP. The teammate uses their own position, inventory and tokens. Their role ability stays locked. Select Guide again for another action.
+
+The illustrated **What’s new** bulletin appears once per update for returning players. Reopen it from the menu.
 
 The game copies a compatible existing run and campaign record on first use in the same browser. The new save is separate from the previous web edition. One run is active at a time. Starting a replacement asks for confirmation and keeps earned progress.
 

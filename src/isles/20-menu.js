@@ -24,7 +24,7 @@ function progress() {
       s.players
         .map(
           (p, j) =>
-            `<h3 style="color:${colors[j]}">${esc(p.name)} · ${p.escaped ? 'Escaped' : E.inMaze(p) ? E.at(p.pos) : 'Lost'}</h3><p>${roles[p.role][0]} · ${p.hp} HP · ${E.available(j)} tokens</p><small>${roles[p.role][1]}</small>`,
+            `<h3 style="color:${ownerColour(j)}">${esc(p.name)} · ${p.escaped ? 'Escaped' : E.inMaze(p) ? E.at(p.pos) : 'Lost'}</h3><p>${roles[p.role][0]} · ${p.hp} HP · ${E.available(j)} tokens</p><small>${roles[p.role][1]}</small>`,
         )
         .join('') +
       row('How to play', 'guide()'),
@@ -83,6 +83,7 @@ function menu() {
       : '') +
       row('How to play', 'guide()') +
       (hosted && !installedApp() ? row('Add to Home Screen', 'installGuide()') : '') +
+      row('What’s new', 'news()') +
       row('Collection', 'collection()') +
       row('Records', 'records()') +
       (web
@@ -139,11 +140,12 @@ async function updateGame(button) {
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || busy || s?.hold) return;
   if ($('#overlay').classList.contains('on')) closeSheet();
-  else if (mode) stopTarget();
+  else if (mode || (s?.control != null && $('.game.on'))) stopTarget();
   else if ($('.game.on')) menu();
   else show('home');
 });
 restore();
 show('home');
 openChallenge();
+updateNews();
 window.addEventListener('hashchange', openChallenge);

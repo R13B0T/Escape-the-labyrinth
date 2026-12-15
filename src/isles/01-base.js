@@ -15,13 +15,31 @@ const $ = (q) => document.querySelector(q),
     '@model5.webp@',
     '@model6.webp@',
     '@model7.webp@',
-  ],
-  colors = ['#18b5b2', '#ffc239', '#e63717', '#b38ff9'];
+    '@rogue.webp@',
+  ];
+// The same colour follows the explorer's outfit regardless of seat or turn.
+const roleColours = [
+  '#e13e89',
+  '#53da7c',
+  '#40caff',
+  '#13cfbe',
+  '#d88947',
+  '#ffd13b',
+  '#d487ff',
+  '#bada3e',
+  '#ff4840',
+  '#b9545a',
+  '#bcdfff',
+  '#9458ee',
+  '#ff7825',
+];
+const ownerColour = (id) => roleColours[s.players[id].role];
 // Indexed by role, independent of turn order and token colour.
-const roleModels = [9, 5, 7, 0, 6, 1, 8, 10, 2, 11, 12, 3];
+const roleModels = [9, 5, 7, 0, 6, 1, 8, 10, 2, 11, 12, 3, 13];
 const roleArt = (role) => imgs[roleModels[role]];
 const figureFor = (seat) => (seat === 4 ? 4 : roleModels[s.players[seat].role]);
 const paths = {
+  key: 'M9 14a6 6 0 1 1 4 2L7 22H2V17L5 14H9ZM16 6a1.6 1.6 0 1 0 .01 3.2A1.6 1.6 0 0 0 16 6Z',
   sun: 'M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.5 6.5M17.5 17.5L19 19M19 5L17.5 6.5M6.5 17.5L5 19M17 12A5 5 0 1 1 7 12A5 5 0 1 1 17 12Z',
   frost:
     'M12 2V22M9 4L12 7L15 4M9 20L12 17L15 20M3 7L21 17M3 17L21 7M3 11L7 9L6 5M18 19L17 15L21 13M3 13L7 15L6 19M18 5L17 9L21 11',

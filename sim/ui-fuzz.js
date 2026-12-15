@@ -115,7 +115,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await p.reload();
     assert.deepEqual(await p.evaluate(() => [record.wins, roster().length, record.best]), [
       16,
-      12,
+      13,
       Array(16).fill(3),
     ]);
     await tap('.home button:has-text("Daily maze")');
@@ -218,6 +218,15 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('#refresh-game');
     await p.waitForURL(/refresh=/);
     await p.waitForSelector('#resume');
+    assert.equal(await p.locator('#overlay.on .news').count(), 0);
+    await p.evaluate(() => localStorage.setItem(newsKey, 'prior'));
+    await p.reload();
+    await p.waitForSelector('#news-close');
+    assert.ok((await p.locator('.news img').count()) >= 3);
+    await tap('#news-close');
+    await p.reload();
+    await p.waitForSelector('#resume');
+    assert.equal(await p.locator('#overlay.on .news').count(), 0);
     // Randomised actions through UI handlers, including role, item and forced actions.
     for (const [i, difficulty] of ['Intro', 'Standard', 'Expert'].entries()) {
       await p.evaluate(() => show('home'));
@@ -257,6 +266,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     for (const [name, role, target] of [
       ['Torch', 10, 0],
       ['Pick', 9, 13],
+      ['Trap Disabler', 1, 13],
       ['Rotate Tile', 2, 12],
       ['Repellent', 8, 12],
       ['Medpac', 1, 12],
@@ -284,6 +294,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
           s.players[0].hp = 3;
           s.ap = 1;
           s.deck.item = [name];
+          if (name === 'Trap Disabler') Object.assign(s.tiles[13], { trap: true, trapKnown: true });
           E.rng = () => 0.6;
           trail = [12];
           render();
@@ -306,7 +317,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         assert.match(await p.locator('.hunt').innerText(), /0 AP/);
         await tap('#angle1');
       }
-      const initial = role === 10 ? ['Torch', 'Torch'] : role === 9 ? ['Pick'] : [];
+      const initial = role === 10 ? ['Torch', 'Torch'] : role === 9 ? ['Pick', 'Pick', 'Pick'] : [];
       assert.deepEqual(await p.evaluate(() => [s.ap, E.player().items]), [0, initial]);
       assert.ok(
         await p.evaluate(
@@ -314,6 +325,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
             ({
               Torch: s.tiles[0].seen,
               Pick: E.player().pos === 13 && s.links['12-13'],
+              'Trap Disabler': !s.tiles[13].trap && !s.tiles[13].trapKnown,
               'Rotate Tile': s.tiles[12].mask === 10,
               Repellent: s.monsters.length === 0,
               Medpac: E.player().hp === 5,
@@ -344,6 +356,102 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     });
     assert.ok(await p.evaluate(() => known.some((a) => a.type === 'torch' && a.cost === 0 && !a.disabled)));
     console.log('Search finds usable at 0 AP, including duplicates and saved items');
+    // A guided explorer owns the action and inventory. The controller pays the AP.
+    await p.evaluate(() => {
+      setup();
+      draft.count = 3;
+      draft.difficulty = 'Standard';
+      draft.party = [
+        { role: 12, name: 'Myra' },
+        { role: 0, name: 'Clio' },
+        { role: 9, name: 'Galen' },
+      ];
+      startRun();
+      closeSheet();
+      s.players.forEach((q, j) => Object.assign(q, { pos: [12, 11, 1][j], started: true }));
+      s.monsters = [];
+      s.gate = 22;
+      s.tiles.forEach((t, i) =>
+        Object.assign(t, {
+          kind: i === 22 ? 'gate' : [6, 7, 17, 21].includes(i) ? 'pedestal' : 'floor',
+          seen: i !== 13,
+          mask: 15,
+          trap: [12, 7, 13].includes(i),
+          trapKnown: i === 12 || i === 7,
+          tokens: i === 6 ? [0, 1] : [],
+          collapsed: false,
+        }),
+      );
+      s.ap = 4;
+      trail = [12];
+      render();
+    });
+    assert.ok(
+      await p.evaluate(() =>
+        [0, 1].every((id) => {
+          const colour = document.createElement('span').style;
+          colour.color = ownerColour(id);
+          return (
+            document.querySelectorAll('.sockets .token')[id].style.backgroundColor === colour.color &&
+            $('#p' + id).style.getPropertyValue('--owner') === ownerColour(id)
+          );
+        }),
+      ),
+    );
+    assert.ok(await p.evaluate(() => !E.options(13).some((a) => a.type === 'disarm')));
+    await tap('#disarm');
+    await tap('#tap12');
+    await p.reload();
+    await tap('#resume');
+    assert.deepEqual(
+      await p.evaluate(() => [
+        s.ap,
+        s.tiles[12].trap,
+        s.tiles[7].trap,
+        s.disarmed,
+        known.some((a) => a.type === 'disarm'),
+      ]),
+      [2, false, true, true, false],
+    );
+    await p.evaluate(() => {
+      s.active = 1;
+      s.turn = 2;
+      E.beginTurn();
+      trail = [11];
+      render();
+    });
+    await tap('#guide');
+    assert.deepEqual(await p.evaluate(() => [s.control, s.ap, known.some((a) => a.type === 'disarm')]), [
+      0,
+      4,
+      false,
+    ]);
+    await tap('#tap13');
+    assert.deepEqual(await p.evaluate(() => [s.control, s.ap, s.tiles[13].seen, s.players[0].pos]), [
+      null,
+      3,
+      true,
+      12,
+    ]);
+    await tap('#guide');
+    await tap('#brace');
+    await tap('#tap11');
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.contributions['11-12']]), [2, 0]);
+    await tap('.brace-link.completing');
+    await tap('.sheet .row');
+    assert.ok(await p.evaluate(() => s.links['11-12']));
+    await p.evaluate(() => {
+      s.deck.item = ['Trap Disabler'];
+      E.rng = () => 0.6;
+    });
+    await tap('#guide');
+    await tap('#search');
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.players[0].items, s.players[1].items]), [
+      0,
+      ['Trap Disabler'],
+      [],
+    ]);
+    console.log('Matching tokens, saved trap disarm, guided Reveal, Brace and Search passed');
     // Make one full party share a pedestal, then fill the same tile with all
     // three monsters. A downed explorer must still be on the correct square.
     await p.evaluate(() => {
@@ -636,7 +744,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       }
       return [teams.size, new Set(roles.map((_, i) => roleArt(i))).size];
     });
-    assert.deepEqual(campaign, [16, 12]);
+    assert.deepEqual(campaign, [16, 13]);
     await p.setViewportSize({ width: 1024, height: 768 });
     await p.waitForSelector('main.wide');
     await p.evaluate(() => {

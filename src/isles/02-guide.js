@@ -52,8 +52,14 @@ const actionGuide = {
   guide: [
     'guide',
     'Guide a teammate',
-    '1 AP',
-    'Control Freak selects a teammate on the same or an adjacent tile, then a connected destination beside them. Pay when they move.',
+    'Action cost',
+    'Choose someone here or next door. Spend your AP on one of their ordinary actions, including Reveal, Brace and using their Pack. Their character ability stays unavailable.',
+  ],
+  disarm: [
+    'key',
+    'Disarm a marked trap',
+    '2 AP',
+    'The Rogue can clear one trap per turn on their tile or an adjacent tile. Any explorer can use a Trap Disabler from Search for 0 AP. The trap is gone permanently.',
   ],
   heal: [
     'heal',

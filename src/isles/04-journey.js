@@ -205,7 +205,8 @@ const awards = [
   ['Beyond the Storm', 'Clear all 16 chapters', () => record.best.every(Boolean)],
 ];
 const unlockedCount = () => [0, 2, 4].filter((i) => record.best[i]).length;
-const roster = () => roles.slice(0, 9 + unlockedCount());
+// The Rogue is a starting role. Keep existing role IDs stable for saves.
+const roster = () => [...Array(9 + unlockedCount()).keys(), 12];
 const atlas = (id, slot = 'chapters') =>
   `<span aria-hidden="true" class="atlas ${slot}" style="background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 50}%"></span>`;
 // AEST stays at UTC+10 even during daylight saving in Sydney.

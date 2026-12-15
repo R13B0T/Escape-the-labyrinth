@@ -285,6 +285,7 @@ async function processEvents() {
         'Item card',
         'Cursed item card',
         'Search result',
+        'Trap disabled',
         'Escape objective',
         'Pedestal',
         'Escape',
@@ -301,23 +302,28 @@ async function act(a) {
   mode = '';
   inspect = false;
   closeSheet();
-  let p = E.player(),
+  let p = E.actor(),
     from = p.pos,
     gateWasOpen = s.openTurn,
     old = E.secureCount();
   try {
-    const guided = s.control,
-      prev = guided == null ? null : s.players[guided].pos;
+    const guided = s.control;
     startClock();
     a.run();
     E.finishCheck();
-    if (p.pos !== from) trail.push(p.pos);
+    if (guided == null && p.pos !== from) trail.push(p.pos);
     save();
     if (a.type !== 'search') document.querySelectorAll('.cue,.brace-link').forEach((a) => a.remove());
-    if (a.type === 'guide-to') await walk($('#p' + guided), prev, s.players[guided].pos, false);
+    if (['disable-item', 'disarm'].includes(a.type)) {
+      const mark = $('#deco' + a.tile + ' .trap-emblem');
+      foley('gate');
+      if (mark)
+        await animate(mark, [{ scale: 1 }, { scale: 1.3, offset: 0.32 }, { scale: 0, opacity: 0 }], 360);
+      burst(a.tile);
+    }
     if (a.type == 'hack' || a.type == 'rotate-item' || a.type == 'curse') notice('Turning ' + E.at(a.tile));
     if (p.pos != from) {
-      await walk($('#p' + s.active), from, p.pos, false);
+      await walk($('#p' + (guided ?? s.active)), from, p.pos, false);
     }
     if (['sense', 'torch', 'reveal'].includes(a.type)) {
       foley('die');
@@ -336,7 +342,7 @@ async function act(a) {
     finishRecord();
     save();
     busy = false;
-    if (!s.trapResult && running() && !E.inMaze(p)) return await finishTurn();
+    if (!s.trapResult && running() && !E.inMaze(E.player())) return await finishTurn();
     render();
     if (['sense', 'torch', 'reveal'].includes(a.type)) {
       busy = true;
