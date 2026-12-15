@@ -40,8 +40,8 @@ function news() {
   sheet(
     'What’s new',
     `
-    <div class="dispatch"><img src="${imgs[4]}" alt=""><div><small class="over">Five new tracks</small>
-      <h3>Music of the Isles</h3><p>Hear the hunt approach and the gate open. Switch music and effects on or off in Menu.</p></div></div>
+    <div class="dispatch"><img src="${imgs[4]}" alt=""><div><small class="over">Soundtrack update</small>
+      <h3>Into the maze</h3><p>Minotaur Hunt now plays from the start of the maze until the gate opens, right through every turn.</p></div></div>
     ${stories
       .map(
         ([art, title, copy]) => `<div class="story"><div class="story-art"><img alt="" src="${art}"></div>

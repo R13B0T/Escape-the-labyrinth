@@ -69,7 +69,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.match(await p.locator('.brief').innerText(), /every explorer/);
     await tap('#begin-hunt');
     assert.equal(await p.evaluate(() => s.chapter), 0);
-    await hear('explore');
+    await hear('hunt');
     assert.equal(await p.evaluate(() => s.race.started), null);
     assert.equal(await p.locator('.race-time').textContent(), '00:00');
     // Known connected corridor and pedestal. Exercise real board controls and reload.
@@ -101,7 +101,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('#pack');
     await tap('.sheet button:has-text("Recall from")');
     assert.deepEqual(await p.evaluate(() => s.tiles[11].tokens), [1]);
+    await hear('hunt');
+    const beforeHunt = await p.evaluateHandle(() => playing.source);
     await tap('#end');
+    assert.ok(await p.evaluate((source) => playing.source === source && !decoding, beforeHunt));
+    await beforeHunt.dispose();
     assert.equal(await p.locator('.thread').count(), 0);
     // Finish each chapter from a controlled last move. Verify unlocks survive reload.
     for (let i = 0; i < 16; i++) {
@@ -203,21 +207,25 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     const layout = () =>
       p.evaluate(() => JSON.stringify([s.tiles, s.gate, s.players, s.monsters, s.deck, s.column]));
     const original = await layout();
-    await p.evaluate(() => {
-      s.active = 2;
-      render();
-    });
     await hear('hunt');
-    await p.evaluate(() => {
-      s.active = 0;
-      render();
-    });
-    await hear('explore');
+    // Enter and leave the final explorer’s turn without restarting the loop.
+    assert.ok(
+      await p.evaluate(() => {
+        const { source } = playing;
+        const active = s.active;
+        s.active = 2;
+        render();
+        const hunting = E.minotaurPhaseDue() && requested === 'hunt' && !decoding;
+        s.active = active;
+        render();
+        return hunting && playing.source === source && !decoding;
+      }),
+    );
     await tap('.game .nav .coin');
     await tap('.sheet .row:has-text("Music")');
     assert.equal(await p.evaluate(() => playing), null);
     await tap('.sheet .x');
-    console.log('All five embedded music loops, gate priority and mute passed');
+    console.log('Continuous Minotaur Hunt through exploration, menu and gate music, and mute passed');
     const started = await p.evaluate(() => s.race.started);
     assert.ok(started);
     await tap('#search');

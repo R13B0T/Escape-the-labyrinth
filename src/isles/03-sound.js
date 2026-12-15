@@ -59,7 +59,6 @@ function foley(type, delay = 0) {
 const score = {
   home: ['@home.mp3@', 84.62],
   isles: ['@isles.mp3@', 82.55],
-  explore: ['@explore.mp3@', 81.28],
   hunt: ['@hunt.mp3@', 81.57],
   gate: ['@gate.mp3@', 81.81],
 };
@@ -72,10 +71,8 @@ function musicScene() {
   if ($('.map.on')) return 'isles';
   if (!$('.game.on') || !s) return 'home';
   if (s.won || s.lost) return s.chapter != null ? 'isles' : 'home';
-  if (s.openTurn) return 'gate';
-  // Intro hunts every turn. Save its cue for the actual hunt.
-  if (s.monsters.length && E.mode().roundHunt && E.minotaurPhaseDue()) return 'hunt';
-  return 'explore';
+  // Player changes and hunts share the same uninterrupted musical phrase.
+  return s.openTurn ? 'gate' : 'hunt';
 }
 function fadeOut(seconds) {
   // Limit memory on phones when players switch scenes in quick succession.
@@ -98,7 +95,7 @@ function fadeOut(seconds) {
 function playMusic(name, buffer) {
   const ctx = audioContext,
     now = ctx.currentTime;
-  const fade = name === 'hunt' ? 0.65 : 1.2;
+  const fade = 1.2;
   const source = ctx.createBufferSource(),
     volume = ctx.createGain();
   source.buffer = buffer;
@@ -125,9 +122,9 @@ function decodeTrack(encoded) {
   for (let i = 0; i < bytes.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
-async function syncMusic(scene = musicScene()) {
+async function syncMusic() {
   if (!audioContext) return;
-  requested = musicOn ? scene : null;
+  requested = musicOn ? musicScene() : null;
   if (!requested) return playing && fadeOut(0.12);
   if (decoding) return;
   decoding = true;
