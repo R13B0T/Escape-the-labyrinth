@@ -33,10 +33,30 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await p.goto('http://127.0.0.1:' + server.address().port + '/');
     await tap('#install-tip [aria-label="Dismiss reminder"]');
     assert.equal(await p.locator('#install-tip').isVisible(), false);
+    const hear = async (name) => {
+      await p.waitForFunction(
+        (name) => audioContext?.state === 'running' && playing?.name === name && !decoding,
+        name,
+      );
+      assert.ok(
+        await p.evaluate(
+          () =>
+            playing.source.loop &&
+            playing.source.loopEnd < playing.source.buffer.duration &&
+            playing.source.loopStart > 0,
+        ),
+      );
+    };
+    await hear('home');
+    await p.evaluate(() => pauseAudio());
+    await p.waitForFunction(() => audioContext.state === 'suspended');
+    await p.evaluate(() => resumeAudio());
+    await hear('home');
     await tap('.home .learn');
     assert.equal(await p.locator('.lesson').count(), 3);
     await tap('#guide-close');
     await tap('#campaign');
+    await hear('isles');
     assert.equal(await p.locator('.pin svg').count(), 5);
     await tap('[aria-label="Next region"]');
     assert.equal(await p.locator('.pin svg').count(), 5);
@@ -49,6 +69,9 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.match(await p.locator('.brief').innerText(), /every explorer/);
     await tap('#begin-hunt');
     assert.equal(await p.evaluate(() => s.chapter), 0);
+    await hear('explore');
+    assert.equal(await p.evaluate(() => s.race.started), null);
+    assert.equal(await p.locator('.race-time').textContent(), '00:00');
     // Known connected corridor and pedestal. Exercise real board controls and reload.
     await p.evaluate(() => {
       s.players[0].pos = 12;
@@ -65,12 +88,15 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       render();
     });
     await tap('#search');
+    const firstAction = await p.evaluate(() => s.race.started);
+    assert.ok(firstAction);
     await tap('#tap11');
     await tap('#place');
     assert.deepEqual(await p.evaluate(() => [s.ap, E.secureCount(), trail]), [1, 1, [12, 11]]);
     await p.reload();
     await tap('#resume');
     assert.equal(await p.locator('.brief').isVisible(), false);
+    assert.equal(await p.evaluate(() => s.race.started), firstAction);
     assert.equal(await p.locator('.thread').count(), 1);
     await tap('#pack');
     await tap('.sheet button:has-text("Recall from")');
@@ -90,8 +116,10 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         s.ap = 1;
         render();
       });
+      if (i === 0) await hear('gate');
       await tap('#escape');
       assert.equal(await p.evaluate(() => s.won), true);
+      assert.ok(await p.evaluate(() => s.personalBest && record.chapterTimes[s.chapter] === s.race.elapsed));
       if (i === 5) {
         // Simulate a profile saved before the map expansion.
         await p.evaluate(() =>
@@ -118,6 +146,56 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       13,
       Array(16).fill(3),
     ]);
+    assert.ok(await p.evaluate(() => Object.keys(record.chapterTimes).length === 16 && !record.times));
+    // New attempts reset the clock. A loss or slower win cannot replace a clear time.
+    await p.evaluate(() => {
+      record.chapterTimes[15] = 60000;
+      replay();
+      closeSheet();
+    });
+    for (const [won, ms, expected] of [
+      [false, 10000, 60000],
+      [true, 67000, 60000],
+      [true, 59000, 59000],
+    ]) {
+      assert.deepEqual(await p.evaluate(() => [s.race.started, s.race.target]), [null, 60000]);
+      await p.evaluate(
+        ([won, ms]) => {
+          s.race.started = Date.now() - ms;
+          s.race.elapsed = ms;
+          s.won = won;
+          s.stars = won ? 2 : 0;
+          s.lost = won ? null : { reason: 'Time expired' };
+          finishRecord();
+          save();
+          render();
+        },
+        [won, ms],
+      );
+      assert.equal(await p.evaluate(() => record.chapterTimes[15]), expected);
+      assert.equal(await p.locator('.share-daily').count(), 0);
+      assert.match(await p.locator('.sheet .target').innerText(), won ? /Clear time/ : /Time/);
+      if (expected === 60000) {
+        await tap('.sheet .row:has-text("Replay chapter")');
+        await tap('#begin-hunt');
+      }
+    }
+    assert.match(await p.locator('.sheet').innerText(), /Previous best/);
+    await p.reload();
+    assert.deepEqual(await p.evaluate(() => [record.chapterTimes[15], record.best[15]]), [59000, 3]);
+    assert.deepEqual(
+      await p.evaluate(() => chapterTeams.flatMap((team, i) => (team.includes(12) ? [i + 1] : []))),
+      [3, 11, 13],
+    );
+    assert.deepEqual(
+      await p.evaluate(() =>
+        [9, 15, 16, 17, 18, 19, 20, 21, 22].map((d) =>
+          dailyTeam('2026-12-' + String(d).padStart(2, '0')).includes(12),
+        ),
+      ),
+      [false, false, true, false, false, true, false, false, false],
+    );
+    console.log('Chapter timers, replay records and Rogue team rotation passed');
     await tap('.home button:has-text("Daily maze")');
     await tap('.sheet button:has-text("Start daily maze")');
     assert.match(await p.locator('.brief').innerText(), /last turn each round/);
@@ -125,6 +203,21 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     const layout = () =>
       p.evaluate(() => JSON.stringify([s.tiles, s.gate, s.players, s.monsters, s.deck, s.column]));
     const original = await layout();
+    await p.evaluate(() => {
+      s.active = 2;
+      render();
+    });
+    await hear('hunt');
+    await p.evaluate(() => {
+      s.active = 0;
+      render();
+    });
+    await hear('explore');
+    await tap('.game .nav .coin');
+    await tap('.sheet .row:has-text("Music")');
+    assert.equal(await p.evaluate(() => playing), null);
+    await tap('.sheet .x');
+    console.log('All five embedded music loops, gate priority and mute passed');
     const started = await p.evaluate(() => s.race.started);
     assert.ok(started);
     await tap('#search');
@@ -135,6 +228,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.locator('.brief').isVisible(), false);
     assert.deepEqual(await p.evaluate(() => [s.stream.value, E.rng()]), [seed, next]);
     assert.equal(await p.evaluate(() => s.race.started), started);
+    assert.equal(await p.evaluate(() => musicOn), false);
     await p.evaluate(() => {
       s.race.started -= 93000;
       s.openTurn = 1;

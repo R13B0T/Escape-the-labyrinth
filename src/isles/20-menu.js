@@ -81,6 +81,8 @@ function menu() {
         row('Daily maze', 'dailyMenu()') +
         row('Dice & movement', 'historySheet()')
       : '') +
+      row('Music', 'toggleAudio(true)', musicOn ? 'On' : 'Off') +
+      row('Sound effects', 'toggleAudio(false)', soundOn ? 'On' : 'Off') +
       row('How to play', 'guide()') +
       (hosted && !installedApp() ? row('Add to Home Screen', 'installGuide()') : '') +
       row('What’s new', 'news()') +
@@ -89,11 +91,6 @@ function menu() {
       (web
         ? `<button class="row" id="refresh-game" onclick="updateGame(this)">Update game<span>Build ${buildId}</span></button>`
         : '') +
-      row(
-        'Sound',
-        'soundOn=!soundOn;preference(soundKey,soundOn);enableSound();menu()',
-        soundOn ? 'On' : 'Off',
-      ) +
       (phoneScreen()
         ? row(icon('lock', 18) + 'Portrait lock', 'togglePortrait()', portraitLock ? 'On' : 'Off')
         : '') +

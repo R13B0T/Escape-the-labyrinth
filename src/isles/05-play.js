@@ -67,6 +67,7 @@ function show(where) {
   document
     .querySelectorAll('section')
     .forEach((sec) => sec.classList.toggle('on', sec.classList.contains(where)));
+  if (where !== 'game') syncMusic();
   if (where === 'home') {
     const canResume = running() || s?.trapResult;
     $('.home .launch').innerHTML =
@@ -79,7 +80,7 @@ function show(where) {
     mode = '';
     inspect = false;
     render();
-    if (s.race && !s.race.started && running()) huntBriefing(true);
+    if (s.daily && s.race && !s.race.started && running()) huntBriefing(true);
     if (!s.trapResult && !E.inMaze(E.player()) && running() && !s.hold) finishTurn();
   }
 }
@@ -107,7 +108,7 @@ function isle(i) {
   $('.map .launch').innerHTML =
     `<div class="over">Chapter ${roman[i]} · ${difficulty} ${record.best[i] ? stars(record.best[i]) : ''}</div>
  <h2>${title}</h2><p>${locked(i) ? 'Clear ' + chapters[i - 1][0] + ' to unlock' : rule}</p>
- ${locked(i) ? `<button class="quiet" onclick="isle(nextChapter())">${icon('back')}Current chapter</button>` : `<button class="gold" id="sail" onclick="setup(${i})">${record.best[i] ? 'Replay chapter' : 'Set sail'}</button>`}`;
+ ${locked(i) ? `<button class="quiet" onclick="isle(nextChapter())">${icon('back')}Current chapter</button>` : `<button class="gold" id="sail" onclick="setup(${i})">${record.chapterTimes[i] != null ? 'Replay · Beat ' + formatTime(record.chapterTimes[i]) : record.best[i] ? 'Replay chapter' : 'Set sail'}</button>`}`;
 }
 function collection() {
   sheet(
@@ -267,7 +268,13 @@ function startRun() {
     s.threadTile = s.tiles.findIndex((t) => t.kind === 'pedestal');
     s.tiles[s.threadTile].seen = true;
   }
-  if (daily) s.race = { started: null, elapsed: null, target: draft.target ?? null };
+  if (daily || chapter != null) {
+    s.race = {
+      started: null,
+      elapsed: null,
+      target: daily ? (draft.target ?? null) : (record.chapterTimes[chapter] ?? null),
+    };
+  }
   trail = [E.player().pos];
   save();
   show('game');
@@ -290,7 +297,11 @@ function result() {
  ${(s.rewards || []).map((r) => '<p>★ ' + esc(r) + '</p>').join('')}` +
       (advance ? row('Next chapter', 'setup(' + (i + 1) + ')', chapters[i + 1][0]) : '') +
       (i != null ? row('The Isles', "show('map')") : '') +
-      row('Play again', 'replay()') +
+      row(
+        i != null ? 'Replay chapter' : 'Play again',
+        'replay()',
+        i != null && record.chapterTimes[i] != null ? 'Best · ' + chapterTime(record.chapterTimes[i]) : '',
+      ) +
       row('Review board', 'closeSheet()') +
       row('Home', "show('home')"),
   );

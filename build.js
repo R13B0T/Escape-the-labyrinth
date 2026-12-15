@@ -17,6 +17,7 @@ const files = {
 };
 const html = read(folder + 'index.html')
   .replace(/@(styles|engine|scripts|licenses)@/g, (_, n) => files[n])
+  .replace(/@([a-z-]+\.mp3)@/g, (_, file) => read('assets/music/' + file, 'base64'))
   .replace(/@([a-z0-9-]+\.(webp|ttf|png))@/g, (_, file, ext) => {
     const dir = ['app-icon.png', 'treasures.webp', 'minotaur.webp'].includes(file)
       ? 'assets/'

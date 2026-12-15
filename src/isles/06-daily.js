@@ -9,11 +9,19 @@ function dailyTeam(day) {
     [7, 2, 4],
     [3, 0, 6],
   ];
+  // Keep already issued challenges intact. The first new team starts at midnight AEST.
+  if (day >= '2026-12-16') {
+    teams[2] = [8, 12, 0];
+    teams[6] = [3, 0, 12];
+  }
   return teams[Math.floor(Date.parse(day + 'T00:00:00Z') / 86400000) % teams.length];
 }
 function formatTime(ms) {
   const sec = Math.floor(ms / 1000);
   return [Math.floor(sec / 60), sec % 60].map((n) => String(n).padStart(2, '0')).join(':');
+}
+function chapterTime(ms) {
+  return formatTime(ms) + '.' + String(ms % 1000).padStart(3, '0');
 }
 function raceTime() {
   if (!s?.race?.started) return 0;
@@ -78,6 +86,12 @@ function newDaily(day = null, target = null) {
 function raceResult() {
   if (s.race?.elapsed == null) return '';
   const { elapsed, target } = s.race;
+  if (s.chapter != null) {
+    const comparison =
+      target == null ? '' : (s.personalBest ? 'Previous best' : 'Best') + ' · ' + chapterTime(target);
+    const message = [s.personalBest ? 'New personal best' : '', comparison].filter(Boolean).join('  ·  ');
+    return `<div class="target">${s.won ? 'Clear time' : 'Time'} <strong>${chapterTime(elapsed)}</strong></div>${message ? '<small>' + message + '</small>' : ''}`;
+  }
   const outcome =
     target == null
       ? ''

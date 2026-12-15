@@ -287,7 +287,7 @@ function sheet(title, body) {
   $('.sheet').scrollTop = 0;
 }
 function closeSheet(begin = true) {
-  if (begin && $('.game.on') && $('#overlay.on')) startClock();
+  if (begin && s?.daily && $('.game.on') && $('#overlay.on')) startClock();
   $('#overlay').classList.remove('on');
 }
 function row(label, action, detail = '', off = false) {

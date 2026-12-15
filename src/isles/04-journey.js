@@ -46,7 +46,7 @@ const chapters = [
 const chapterTeams = [
   [3, 1, 5],
   [9, 4, 0],
-  [6, 1, 8],
+  [6, 12, 8],
   [10, 4, 7],
   [2, 6, 4],
   [8, 11, 1],
@@ -107,7 +107,7 @@ const voyages = [
     'Start among thorns and lose 1 AP. All traps are visible, even on hidden tiles.',
     'Jade horn',
     { field: 'briar', trapsHidden: false, secondHunter: true, collapseFrom: 2 },
-    [6, 7, 9],
+    [12, 7, 9],
     'Thorns',
     'vine',
     '#acff90',
@@ -129,7 +129,7 @@ const voyages = [
     'A beam exposes traps in one column each round. Hunters follow noise if they lose sight of you.',
     'Storm lantern',
     { field: 'beam', noise: true },
-    [10, 8, 3],
+    [10, 8, 12],
     'Beacon sweep',
     'bolt',
     '#b4c7ff',
@@ -184,6 +184,7 @@ let record = {
   escaped: 0,
   searches: 0,
   daily: {},
+  chapterTimes: {},
   badges: [],
   fastest: 0,
 };
@@ -234,10 +235,11 @@ function finishRecord() {
     record.wins++;
     record.fastest = Math.min(record.fastest || Infinity, round());
     if (s.daily) record.daily[s.daily] = Math.max(record.daily[s.daily] || 0, s.stars);
-    if (s.race?.elapsed != null) {
-      const best = (record.times ??= {});
-      s.personalBest = best[s.daily] == null || s.race.elapsed < best[s.daily];
-      if (s.personalBest) best[s.daily] = s.race.elapsed;
+    if (s.race?.elapsed != null && (s.daily || s.chapter != null)) {
+      const best = s.daily ? (record.times ??= {}) : record.chapterTimes;
+      const id = s.daily ?? s.chapter;
+      s.personalBest = best[id] == null || s.race.elapsed < best[id];
+      if (s.personalBest) best[id] = s.race.elapsed;
     }
     const i = s.chapter;
     if (i != null) {

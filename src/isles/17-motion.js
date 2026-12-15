@@ -379,6 +379,7 @@ async function finishTurn() {
   busy = true;
   try {
     startClock();
+    if (!s.openTurn && !E.mode().roundHunt && s.monsters.length && !fast) syncMusic('hunt');
     if (!E.endTurn()) return;
     trail = [E.player().pos];
     save();

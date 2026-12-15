@@ -1,5 +1,6 @@
 let options, known;
 function render() {
+  syncMusic();
   clearTimeout(toastTimer);
   board.replaceChildren();
   board.inert = !!s.trapResult;
@@ -157,6 +158,7 @@ function render() {
     E.round() +
     ' / ' +
     E.mode().rounds +
+    (chapter != null && s.race ? ` · <span class="race-time">${formatTime(raceTime())}</span>` : '') +
     '</div><div class="flair"><div class="gems">' +
     s.players.map((_, j) => '<i class="gem ' + (j < E.secureCount() ? 'lit' : '') + '"></i>').join('') +
     '</div></div>';

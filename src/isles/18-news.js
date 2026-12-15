@@ -22,29 +22,29 @@ function updateNews() {
 function news() {
   const stories = [
     [
-      trapEmblem(),
-      'Trap Disabler',
-      'Find one through Search. Clear a marked trap here or next door for 0 AP.',
+      roleArt(12),
+      'The Rogue joins the Isles',
+      'Disarm traps in Cursed Catacombs, Briar Maze and Storm Watch.',
     ],
-    [roleArt(9), 'Three Picks', 'The Mariner now starts with three Picks. Each crossing costs 1 AP.'],
     [
       roleArt(0),
-      'Guide a teammate',
-      'Spend your AP on their ordinary actions, including Reveal and Brace. Role abilities stay with their owner.',
+      'Daily teams',
+      'Look for the Rogue on Wednesdays and Saturdays. Everyone plays the same maze and team.',
     ],
-    [roleArt(1), 'Matching tokens', 'Your portrait, base and pedestal tokens share your explorer’s colour.'],
+    [
+      roleArt(9),
+      'Chapter records',
+      'Beat your best escape time on each island. The clock starts with your first action.',
+    ],
   ];
   sheet(
     'What’s new',
     `
-    <div class="dispatch"><img src="${roleArt(12)}" alt=""><div><small class="over">New explorer</small>
-      <h3>The Rogue</h3><p>Permanently clear a marked trap here or next door for 2 AP, once per turn.</p></div></div>
+    <div class="dispatch"><img src="${imgs[4]}" alt=""><div><small class="over">Five new tracks</small>
+      <h3>Music of the Isles</h3><p>Hear the hunt approach and the gate open. Switch music and effects on or off in Menu.</p></div></div>
     ${stories
       .map(
-        (
-          [art, title, copy],
-          j,
-        ) => `<div class="story"><div class="story-art">${j === 0 ? art : '<img alt="" src="' + art + '">'}</div>
+        ([art, title, copy]) => `<div class="story"><div class="story-art"><img alt="" src="${art}"></div>
        <div><strong>${title}</strong><p>${copy}</p></div></div>`,
       )
       .join('')}

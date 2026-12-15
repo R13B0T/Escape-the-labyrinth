@@ -2406,6 +2406,11 @@ input:focus {
   color: var(--cyan);
   font-variant-numeric: tabular-nums;
 }
+.chapter-setup .chapter-clock {
+  font-size: 13px;
+  color: #c1d9d7;
+  margin: 8px 0 12px;
+}
 .race-time {
   color: var(--cyan);
   font-variant-numeric: tabular-nums;
