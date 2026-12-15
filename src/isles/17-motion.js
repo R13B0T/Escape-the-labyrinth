@@ -222,7 +222,8 @@ async function processEvents() {
   let { spins, stopped } = await turnTiles(events),
     hunt = '',
     collapse = '',
-    msg = '';
+    msg = '',
+    searchResult;
   const hunters = new Map();
   for (let event of events) {
     if (event.damage) msg = esc(event.targetName) + ' −' + event.damage + ' HP';
@@ -280,21 +281,11 @@ async function processEvents() {
       collapse = E.at(event.focusTile) + ' fell';
       await animate($('#tile' + event.focusTile), [{ scale: 1 }, { scale: 0.4, opacity: 0 }], 360);
     }
-    if (
-      [
-        'Item card',
-        'Cursed item card',
-        'Search result',
-        'Trap disabled',
-        'Escape objective',
-        'Pedestal',
-        'Escape',
-        'Teamwork',
-      ].includes(event.kind)
-    )
-      msg = event.kind == 'Item card' ? event.title + ' added to pack · 0 AP to use' : event.title;
+    if (['Item card', 'Cursed item card', 'Search result'].includes(event.kind)) searchResult = event;
+    if (['Trap disabled', 'Escape objective', 'Pedestal', 'Escape', 'Teamwork'].includes(event.kind))
+      msg = event.title;
   }
-  return { spins, stopped, hunt, collapse, msg };
+  return { spins, stopped, hunt, collapse, msg, searchResult };
 }
 async function act(a) {
   if (!a || busy || a.disabled || !known.includes(a) || s.hold || s.trapResult || !running()) return;
@@ -334,7 +325,7 @@ async function act(a) {
       burst(a.tile);
       await wait(320);
     }
-    let { msg, stopped } = await processEvents();
+    let { msg, stopped, searchResult } = await processEvents();
     if (stopped) msg = 'Shore Up stopped the curse';
     if (a.type === 'shore') msg = 'Shore Up · Protected until your next turn';
     if (a.type === 'secure' && s.tiles[a.tile].tokens.length < 2)
@@ -369,7 +360,8 @@ async function act(a) {
       }
       msg = 'Gate open · ' + E.at(s.gate);
     }
-    if (!s.trapResult && msg) notice(msg);
+    if (searchResult && running() && !s.trapResult) showSearchResult(searchResult, p);
+    else if (!s.trapResult && msg) notice(msg);
   } finally {
     busy = false;
   }

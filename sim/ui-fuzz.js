@@ -88,6 +88,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       render();
     });
     await tap('#search');
+    await tap('#search-continue');
     const firstAction = await p.evaluate(() => s.race.started);
     assert.ok(firstAction);
     await tap('#tap11');
@@ -229,6 +230,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     const started = await p.evaluate(() => s.race.started);
     assert.ok(started);
     await tap('#search');
+    assert.ok(await p.locator('#overlay.on .search-result').isVisible());
     const seed = await p.evaluate(() => s.stream.value);
     const next = await p.evaluate(() => E.rng());
     await p.reload();
@@ -356,6 +358,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
           const pick = legal[Math.floor(Math.random() * legal.length)];
           if (pick && (s.pendingTurn || s.control != null || Math.random() < 0.84)) await act(pick);
           else await finishTurn();
+          $('#overlay.on #search-continue')?.click();
           if (s.ap < 0 || busy || s.events.length) throw Error('Turn did not settle');
         }
         return [s.mode, s.players.length, Boolean(s.won || s.lost), s.turn];
@@ -405,7 +408,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       );
       await tap('#search');
       assert.equal(await p.evaluate(() => s.ap), 0);
-      assert.match(await p.locator('.hunt').innerText(), /0 AP/);
+      const result = p.locator('#overlay.on .search-result.found');
+      assert.ok((await result.locator('h2').textContent()).includes(name));
+      assert.match(await result.innerText(), /0 AP to use/);
+      await tap('#search-continue');
+      assert.equal(await result.isVisible(), false);
       if (name === 'Torch') {
         await p.reload();
         await tap('#resume');
@@ -440,6 +447,33 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
           await p.evaluate(() => known.some((a) => a.type === 'torch' && a.cost === 1 && a.disabled)),
         );
       }
+    }
+    // A miss, an empty deck and a curse must never look like usable loot.
+    for (const outcome of ['miss', 'empty', 'idol']) {
+      await p.evaluate((outcome) => {
+        const actor = E.player();
+        actor.items = [];
+        actor.curseAP = 0;
+        s.tiles[actor.pos].searched = false;
+        s.deck.item = outcome === 'empty' ? [] : ['Clinging Idol'];
+        E.rng = () => (outcome === 'miss' ? 0 : 0.6);
+        s.ap = 2;
+        render();
+      }, outcome);
+      await tap('#search');
+      const result = p.locator('#overlay.on .search-result');
+      assert.match(
+        await result.innerText(),
+        outcome === 'idol' ? /Clinging Idol[\s\S]*1 AP next turn/i : /Nothing found/i,
+      );
+      if (outcome === 'empty') assert.match(await result.innerText(), /No items left/);
+      assert.equal(await result.locator('.find-pack').count(), 0);
+      await tap('#search-continue');
+      assert.deepEqual(await p.evaluate(() => [s.ap, E.player().items, E.player().curseAP]), [
+        1,
+        [],
+        outcome === 'idol' ? 1 : 0,
+      ]);
     }
     // An older Oracle save may already have spent both starting Torches
     // before finding another, so the remaining Torch must be free.
@@ -548,6 +582,8 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     });
     await tap('#guide');
     await tap('#search');
+    assert.match(await p.locator('.find-pack').innerText(), /Myra’s pack/);
+    await tap('#search-continue');
     assert.deepEqual(await p.evaluate(() => [s.ap, s.players[0].items, s.players[1].items]), [
       0,
       ['Trap Disabler'],

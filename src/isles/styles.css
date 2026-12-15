@@ -3084,3 +3084,96 @@ input:focus {
   height: 104px;
   object-fit: contain;
 }
+
+/* Search results sit over the board and wait for a single acknowledgement. */
+#overlay .sheet.search-result {
+  --accent: var(--gold);
+  position: relative;
+  align-self: center;
+  margin: auto;
+  width: min(352px, 90%);
+  padding: 24px;
+  text-align: center;
+  border: 1px solid #c89a56;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at top, #245056, #0b2931 52%, #04171c);
+  box-shadow:
+    0 15px 55px #000b,
+    inset 0 0 0 4px #061d24,
+    inset 0 0 0 5px #d9b36940;
+}
+#overlay .sheet.search-result.cursed {
+  --accent: #ffa682;
+  background: radial-gradient(ellipse at top, #642c27, #321c20 55%, #170f15);
+}
+.search-result .x {
+  position: absolute;
+  right: 18px;
+  top: 16px;
+}
+.search-result h2 {
+  font-size: 26px;
+}
+.search-result .over {
+  font:
+    12px Sans,
+    sans-serif;
+  letter-spacing: 2px;
+  color: var(--accent);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 0 5px;
+}
+.search-result .over:before,
+.search-result .over:after {
+  content: '';
+  width: 32px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+.find-art {
+  display: grid;
+  place-items: center;
+  width: 94px;
+  height: 94px;
+  margin: auto;
+  border-radius: 50%;
+  overflow: hidden;
+  color: var(--accent);
+  background: #0b2124;
+  border: 2px solid var(--accent);
+  box-shadow:
+    0 0 0 3px #071b20,
+    0 0 0 4px #d1a46585,
+    0 4px 22px #0008;
+}
+.find-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.find-pack {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  font-size: 14px;
+  margin: 15px 0 7px;
+  padding: 10px 0;
+  border-block: 1px solid #ebc68540;
+  color: var(--gold);
+}
+.find-pack strong {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--cyan);
+}
+.search-result.miss .gold {
+  margin-top: 20px;
+}
+.game.still ~ #overlay .search-result {
+  animation: none;
+}

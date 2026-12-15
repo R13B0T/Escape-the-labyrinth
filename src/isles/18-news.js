@@ -40,8 +40,8 @@ function news() {
   sheet(
     'What’s new',
     `
-    <div class="dispatch"><img src="${imgs[4]}" alt=""><div><small class="over">Soundtrack update</small>
-      <h3>Into the maze</h3><p>Minotaur Hunt now plays from the start of the maze until the gate opens, right through every turn.</p></div></div>
+    <div class="dispatch"><img src="${roleArt(5)}" alt=""><div><small class="over">Search results</small>
+      <h3>What did you find?</h3><p>See your find, a curse or an empty search before returning to the maze.</p></div></div>
     ${stories
       .map(
         ([art, title, copy]) => `<div class="story"><div class="story-art"><img alt="" src="${art}"></div>
