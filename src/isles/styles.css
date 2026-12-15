@@ -3085,8 +3085,8 @@ input:focus {
   object-fit: contain;
 }
 
-/* Search results sit over the board and wait for a single acknowledgement. */
-#overlay .sheet.search-result {
+/* Action results sit over the board and wait for a single acknowledgement. */
+#overlay .sheet.action-result {
   --accent: var(--gold);
   position: relative;
   align-self: center;
@@ -3102,19 +3102,20 @@ input:focus {
     inset 0 0 0 4px #061d24,
     inset 0 0 0 5px #d9b36940;
 }
-#overlay .sheet.search-result.cursed {
+#overlay .sheet.action-result.cursed,
+#overlay .sheet.action-result.repel-failed {
   --accent: #ffa682;
   background: radial-gradient(ellipse at top, #642c27, #321c20 55%, #170f15);
 }
-.search-result .x {
+.action-result .x {
   position: absolute;
   right: 18px;
   top: 16px;
 }
-.search-result h2 {
+.action-result h2 {
   font-size: 26px;
 }
-.search-result .over {
+.action-result .over {
   font:
     12px Sans,
     sans-serif;
@@ -3126,8 +3127,8 @@ input:focus {
   gap: 10px;
   margin: 16px 0 5px;
 }
-.search-result .over:before,
-.search-result .over:after {
+.action-result .over:before,
+.action-result .over:after {
   content: '';
   width: 32px;
   height: 1px;
@@ -3171,9 +3172,16 @@ input:focus {
   white-space: nowrap;
   color: var(--cyan);
 }
-.search-result.miss .gold {
+.repel-failed .find-art {
+  margin-bottom: 18px;
+}
+.repel-failed .find-art img {
+  object-fit: contain;
+}
+.action-result.miss .gold,
+.action-result.repel-failed .gold {
   margin-top: 20px;
 }
-.game.still ~ #overlay .search-result {
+.game.still ~ #overlay .action-result {
   animation: none;
 }

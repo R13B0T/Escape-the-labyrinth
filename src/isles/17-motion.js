@@ -224,10 +224,11 @@ async function processEvents() {
     collapse = '',
     msg = '',
     searchResult;
+  const repelFailed = events.some((event) => event.repelFailed);
   const hunters = new Map();
   for (let event of events) {
     if (event.damage) msg = esc(event.targetName) + ' −' + event.damage + ' HP';
-    if (event.kind === 'Health' || event.kind === 'Repellent roll') msg = esc(event.title);
+    if (event.kind === 'Health') msg = esc(event.title);
     if (event.before && event.scene && ['Repellent', 'Teamwork'].includes(event.kind)) {
       for (const prev of event.before.monsters) {
         const next = event.scene.monsters.find((m) => m.id === prev.id);
@@ -285,7 +286,7 @@ async function processEvents() {
     if (['Trap disabled', 'Escape objective', 'Pedestal', 'Escape', 'Teamwork'].includes(event.kind))
       msg = event.title;
   }
-  return { spins, stopped, hunt, collapse, msg, searchResult };
+  return { spins, stopped, hunt, collapse, msg, searchResult, repelFailed };
 }
 async function act(a) {
   if (!a || busy || a.disabled || !known.includes(a) || s.hold || s.trapResult || !running()) return;
@@ -325,7 +326,7 @@ async function act(a) {
       burst(a.tile);
       await wait(320);
     }
-    let { msg, stopped, searchResult } = await processEvents();
+    let { msg, stopped, searchResult, repelFailed } = await processEvents();
     if (stopped) msg = 'Shore Up stopped the curse';
     if (a.type === 'shore') msg = 'Shore Up · Protected until your next turn';
     if (a.type === 'secure' && s.tiles[a.tile].tokens.length < 2)
@@ -361,6 +362,7 @@ async function act(a) {
       msg = 'Gate open · ' + E.at(s.gate);
     }
     if (searchResult && running() && !s.trapResult) showSearchResult(searchResult, p);
+    else if (repelFailed && running() && !s.trapResult) showRepelFailed();
     else if (!s.trapResult && msg) notice(msg);
   } finally {
     busy = false;

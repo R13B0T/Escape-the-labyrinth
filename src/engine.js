@@ -37,7 +37,7 @@ const roles=[
   ['Over Achiever','Get 5 AP per turn while standing.'],
   ['Minotaur Hunter','Use reusable repellent on a Minotaur on your tile or next to you for 1 AP. Succeeds on 3–6.'],
   ['Mariner','Start with three Picks. Each opens a permanent crossing for 1 AP.'],
-  ['Oracle','Begin with two Torches to reveal distant tiles.'],
+  ['Oracle','Start with three Torches. Each reveals any hidden tile for 1 AP.'],
   ['Courier','Start odd-numbered rounds with one extra AP.'],
   ['Rogue','Once per turn, spend 2 AP to permanently disable a marked trap on your tile or an adjacent tile.']
 ];
@@ -124,7 +124,7 @@ E.trapsHidden=trapsHidden;
 
 // ---------- Setup ----------
 function startingItems(role){
-  return role===9?['Pick','Pick','Pick']:role===10?['Torch','Torch']:[];
+  return role===9?['Pick','Pick','Pick']:role===10?['Torch','Torch','Torch']:[];
 }
 // Starting gear precedes all search finds. Use the last matching copy first
 // so a free find never spends AP or consumes a role's original equipment.
@@ -184,8 +184,8 @@ function migrate(){
     if(p.starterCount!=null)continue;
     // Older builds spent the first matching copy. Count prior uses so a
     // found replacement for a spent starter is still free after an upgrade.
-    // The Mariner only had one starting Pick in these untagged saves.
-    const initial=p.role===9?['Pick']:startingItems(p.role);
+    // Untagged saves predate the third Torch and extra Picks.
+    const initial=p.role===9?['Pick']:p.role===10?['Torch','Torch']:[];
     p.starterCount=0;
     if(!initial.length)continue;
     const used=(state.log??[]).filter(({turn,message})=>
@@ -431,9 +431,20 @@ function disperse(i,targets=monstersAt(i)){
   targets.forEach(m=>{m.pos=safe;monsterArrives(m,safe);});
   return true;
 }
-function repel(m){
-  const before=boardScene();
+function repel(m,roll=null){
   const from=m.pos;
+  const missed=roll!==null&&roll<3;
+  const trapped=m.id===0&&!adjacent[from].some(j=>j>=0&&open(j));
+  const details={focusTile:from,icon:'♨'};
+  if(roll!==null)Object.assign(details,{roll,rule:'Minotaur Hunter succeeds on 3–6.'});
+  if(missed||trapped){
+    announce(roll===null?'Repellent':'Repellent roll','Repel failed',
+      missed?`${monsterName(m)} stayed put.`:'The large Minotaur has nowhere to move.',
+      {...details,repelFailed:true});
+    return;
+  }
+  if(roll!==null)announce('Repellent roll','Repellent Worked',`${monsterName(m)} must move away.`,details);
+  const before=boardScene();
   if(m.id===0)disperse(m.pos,[m]);
   else state.monsters=state.monsters.filter(other=>other.id!==m.id);
   announce('Repellent','Minotaur Driven Off',m.id===0?`The large Minotaur was driven from ${at(from)} to ${at(m.pos)}.`:'A roaming Minotaur fled the maze.',
@@ -826,7 +837,7 @@ function options(b){
   }
   if(role===0&&(a===b||near))for(const {j,q} of crew)simple(`Guide ${q.name} · choose an action`,()=>{state.control=j;},{type:'guide',target:j});
   if(role===4&&a===b&&!state.engineer)add('Shore up · protect this area',0,()=>{state.engineer={player:id,tile:b};note(`${p.name} shored up the tiles around ${at(b)}.`);},null,{type:'shore'});
-  if(role===8&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,1,()=>{const roll=die();announce('Repellent roll',roll>=3?'Repellent Worked':'Repellent Failed',roll>=3?`${monsterName(m)} must move away.`:`${monsterName(m)} stayed put.`,{roll,rule:'Minotaur Hunter succeeds on 3–6.',icon:'♨',focusTile:m.pos});if(roll>=3)repel(m);},null,{type:'hunter',monster:m.id});
+  if(role===8&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,1,()=>repel(m,die()),null,{type:'hunter',monster:m.id});
   const marked=(near||a===b)&&trapVisible(b);
   if(role===12&&marked&&!state.disarmed)add('Disarm trap',2,()=>{
     state.disarmed=true;

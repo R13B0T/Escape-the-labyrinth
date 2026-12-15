@@ -358,7 +358,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
           const pick = legal[Math.floor(Math.random() * legal.length)];
           if (pick && (s.pendingTurn || s.control != null || Math.random() < 0.84)) await act(pick);
           else await finishTurn();
-          $('#overlay.on #search-continue')?.click();
+          $('#overlay.on .action-result .gold')?.click();
           if (s.ap < 0 || busy || s.events.length) throw Error('Turn did not settle');
         }
         return [s.mode, s.players.length, Boolean(s.won || s.lost), s.turn];
@@ -366,6 +366,59 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       console.log(summary);
       assert.deepEqual(summary.slice(0, 3), [difficulty, 2 + i, true]);
     }
+    // A missed Repel spends one AP. Success is communicated by movement alone.
+    await p.evaluate(() => {
+      setup();
+      draft.count = 3;
+      draft.difficulty = 'Standard';
+      draft.party[0].role = 8;
+      startRun();
+      closeSheet();
+      s.players.forEach((q, i) => (q.pos = 12 - i));
+      s.tiles.forEach((t, i) =>
+        Object.assign(t, {
+          seen: true,
+          collapsed: false,
+          trap: false,
+          kind: i === 22 ? 'gate' : 'floor',
+          mask: 15,
+        }),
+      );
+      s.gate = 22;
+      s.ap = 4;
+      s.monsters = [{ id: 0, pos: 13 }];
+      trail = [12];
+      render();
+    });
+    for (const roll of [1, 2, 3, 6]) {
+      await p.evaluate((roll) => {
+        s.monsters = [{ id: roll === 6 ? 1 : 0, pos: 13 }];
+        E.rng = () => (roll - 0.5) / 6;
+        render();
+      }, roll);
+      const ap = await p.evaluate(() => s.ap);
+      await tap('#hunter');
+      assert.equal(await p.locator('#overlay.on .repel-failed').count(), roll <= 2 ? 1 : 0);
+      if (roll <= 2) {
+        assert.equal(await p.locator('.repel-failed h2').textContent(), 'Repel failed');
+        assert.equal(await p.evaluate(() => s.monsters[0].pos), 13);
+        await tap('#repel-continue');
+      } else {
+        assert.equal(await p.locator('#overlay.on').count(), 0);
+        assert.ok(await p.evaluate(() => !s.monsters.some((m) => m.pos === 13)));
+      }
+      assert.equal(await p.evaluate(() => s.ap), ap - 1);
+    }
+    await p.evaluate(() => {
+      s.ap = 1;
+      s.monsters = [{ id: 0, pos: 12 }];
+      for (const j of E.adjacent[12]) s.tiles[j].collapsed = true;
+      render();
+    });
+    await tap('#hunter');
+    await tap('#repel-continue');
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.monsters[0].pos]), [0, 12]);
+    console.log('Missed, blocked and successful Repel outcomes passed');
     // Search with the last AP, reload and use the result from Pack. Starting
     // equipment of the same kind stays in the pack and keeps its original cost.
     for (const [name, role, target] of [
@@ -426,7 +479,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         assert.match(await p.locator('.hunt').innerText(), /0 AP/);
         await tap('#angle1');
       }
-      const initial = role === 10 ? ['Torch', 'Torch'] : role === 9 ? ['Pick', 'Pick', 'Pick'] : [];
+      const initial = role === 10 ? ['Torch', 'Torch', 'Torch'] : role === 9 ? ['Pick', 'Pick', 'Pick'] : [];
       assert.deepEqual(await p.evaluate(() => [s.ap, E.player().items]), [0, initial]);
       assert.ok(
         await p.evaluate(
@@ -446,6 +499,22 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         assert.ok(
           await p.evaluate(() => known.some((a) => a.type === 'torch' && a.cost === 1 && a.disabled)),
         );
+        await p.evaluate(() => {
+          s.ap = 3;
+          for (const i of [1, 2, 3]) s.tiles[i].seen = false;
+          render();
+        });
+        for (const i of [1, 2, 3]) {
+          await tap('#pack');
+          await tap('.sheet .row:has-text("Torch")');
+          if (await p.evaluate(() => Boolean(mode))) await tap('#tap' + i);
+          assert.deepEqual(await p.evaluate((i) => [s.tiles[i].seen, s.ap, E.player().starterCount], i), [
+            true,
+            3 - i,
+            3 - i,
+          ]);
+        }
+        assert.equal(await p.evaluate(() => E.player().items.length), 0);
       }
     }
     // A miss, an empty deck and a curse must never look like usable loot.

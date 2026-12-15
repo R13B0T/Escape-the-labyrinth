@@ -52,7 +52,7 @@ function summarise(results,count){
   const close=losses.filter(r=>r.openRound||r.secured>=count-1).length;
   const stars=[1,2,3].map(k=>won.filter(r=>r.stars===k).length);
   return {
-    win:pct(won.length),winRounds:avg(won,r=>r.rounds),allRounds:avg(results,r=>r.rounds),
+    wins:won.length,win:pct(won.length),winRounds:avg(won,r=>r.rounds),allRounds:avg(results,r=>r.rounds),
     stars:stars.map(x=>pct(x)).join('/'),
     closeLoss:losses.length?(100*close/losses.length).toFixed(0)+'%':'–',
     downedPerGame:avg(results,r=>r.downed),collapsedPerGame:avg(results,r=>r.collapsed),

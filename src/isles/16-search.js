@@ -29,7 +29,18 @@ function showSearchResult({ kind, title }, explorer) {
     <button id="search-continue" class="gold" onclick="closeSheet()">Continue</button>`,
   );
   const panel = $('.sheet');
-  panel.classList.add('search-result', missed ? 'miss' : cursed ? 'cursed' : 'found');
+  panel.classList.add('action-result', 'search-result', missed ? 'miss' : cursed ? 'cursed' : 'found');
   panel.setAttribute('aria-label', label + ' · ' + name);
   $('#search-continue').focus({ preventScroll: true });
+}
+
+function showRepelFailed() {
+  sheet(
+    `<span class="find-art" aria-hidden="true"><img alt="" src="${imgs[4]}"></span>Repel failed`,
+    '<button id="repel-continue" class="gold" onclick="closeSheet()">Continue</button>',
+  );
+  const panel = $('.sheet');
+  panel.classList.add('action-result', 'repel-failed');
+  panel.setAttribute('aria-label', 'Repel failed');
+  $('#repel-continue').focus({ preventScroll: true });
 }
