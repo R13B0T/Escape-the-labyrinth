@@ -10,9 +10,9 @@ function pack() {
   let items = [...new Set(p.items)]
     .map((name) => {
       let type = m[name],
-        ok = known.some((a) => a.type == type && !a.disabled);
+        action = known.find((a) => a.type == type && !a.disabled);
       return (
-        row(name, "chooseAction('" + type + "')", ok ? '1 AP' : 'Unavailable', !ok) +
+        row(name, "chooseAction('" + type + "')", action ? action.price : 'Unavailable', !action) +
         '<p>' +
         E.items[name] +
         '</p>'
@@ -114,7 +114,7 @@ function tap(i) {
             '°</button>',
         )
         .join('');
-    notice('Rotate ' + E.at(i) + ' · 1 AP');
+    notice('Rotate ' + E.at(i) + ' · ' + arr[0].price);
     return;
   }
   if (mode && arr.length == 1 && !arr[0].disabled) return act(arr[0]);

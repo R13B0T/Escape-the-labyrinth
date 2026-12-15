@@ -291,7 +291,7 @@ async function processEvents() {
         'Teamwork',
       ].includes(event.kind)
     )
-      msg = event.kind == 'Item card' ? event.title + ' added to pack' : event.title;
+      msg = event.kind == 'Item card' ? event.title + ' added to pack · 0 AP to use' : event.title;
   }
   return { spins, stopped, hunt, collapse, msg };
 }

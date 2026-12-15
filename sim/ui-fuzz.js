@@ -252,6 +252,98 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       console.log(summary);
       assert.deepEqual(summary.slice(0, 3), [difficulty, 2 + i, true]);
     }
+    // Search with the last AP, reload and use the result from Pack. Starting
+    // equipment of the same kind stays in the pack and keeps its original cost.
+    for (const [name, role, target] of [
+      ['Torch', 10, 0],
+      ['Pick', 9, 13],
+      ['Rotate Tile', 2, 12],
+      ['Repellent', 8, 12],
+      ['Medpac', 1, 12],
+    ]) {
+      await p.evaluate(
+        ([name, role]) => {
+          setup();
+          draft.count = 3;
+          draft.difficulty = 'Standard';
+          draft.party[0].role = role;
+          startRun();
+          closeSheet();
+          s.players.forEach((q, j) => (q.pos = 12 - j));
+          s.gate = 22;
+          s.monsters = name === 'Repellent' ? [{ id: 1, pos: 12 }] : [];
+          s.tiles.forEach((t, i) =>
+            Object.assign(t, {
+              kind: i === 22 ? 'gate' : 'floor',
+              seen: i !== 0 && i !== 1,
+              mask: 5,
+              trap: false,
+              searched: false,
+            }),
+          );
+          s.players[0].hp = 3;
+          s.ap = 1;
+          s.deck.item = [name];
+          E.rng = () => 0.6;
+          trail = [12];
+          render();
+        },
+        [name, role],
+      );
+      await tap('#search');
+      assert.equal(await p.evaluate(() => s.ap), 0);
+      assert.match(await p.locator('.hunt').innerText(), /0 AP/);
+      if (name === 'Torch') {
+        await p.reload();
+        await tap('#resume');
+      }
+      await tap('#pack');
+      const item = '.sheet .row:has-text("' + name + '")';
+      assert.match(await p.locator(item).innerText(), /0 AP/);
+      await tap(item);
+      if (await p.evaluate(() => Boolean(mode))) await tap('#tap' + target);
+      if (name === 'Rotate Tile') {
+        assert.match(await p.locator('.hunt').innerText(), /0 AP/);
+        await tap('#angle1');
+      }
+      const initial = role === 10 ? ['Torch', 'Torch'] : role === 9 ? ['Pick'] : [];
+      assert.deepEqual(await p.evaluate(() => [s.ap, E.player().items]), [0, initial]);
+      assert.ok(
+        await p.evaluate(
+          (name) =>
+            ({
+              Torch: s.tiles[0].seen,
+              Pick: E.player().pos === 13 && s.links['12-13'],
+              'Rotate Tile': s.tiles[12].mask === 10,
+              Repellent: s.monsters.length === 0,
+              Medpac: E.player().hp === 5,
+            })[name],
+          name,
+        ),
+      );
+      if (role === 10) {
+        assert.ok(
+          await p.evaluate(() => known.some((a) => a.type === 'torch' && a.cost === 1 && a.disabled)),
+        );
+      }
+    }
+    // An older Oracle save may already have spent both starting Torches
+    // before finding another, so the remaining Torch must be free.
+    await p.evaluate(() => {
+      const old = JSON.parse(JSON.stringify(s));
+      const hero = old.players[0];
+      Object.assign(hero, { role: 10, items: ['Torch'] });
+      delete hero.starterCount;
+      for (const turn of [1, 4])
+        old.log.push({
+          turn,
+          message: `Torch · ${hero.name} used Torch. Reveal any hidden tile without moving.`,
+        });
+      s = E.set(old);
+      render();
+    });
+    assert.ok(await p.evaluate(() => known.some((a) => a.type === 'torch' && a.cost === 0 && !a.disabled)));
+    console.log('Search finds usable at 0 AP, including duplicates and saved items');
     // Make one full party share a pedestal, then fill the same tile with all
     // three monsters. A downed explorer must still be on the correct square.
     await p.evaluate(() => {

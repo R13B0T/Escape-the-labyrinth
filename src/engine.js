@@ -61,7 +61,7 @@ const modes={
   Expert:{description:'Up to three Minotaurs. They charge along a clear, revealed corridor at any distance. Otherwise they track standing explorers within 2 steps, counting across and up or down and roll for speed. Traps are hidden. The maze collapses from round 2, twice a round once the gate opens, and falls after round 8.',cap:3,rounds:8,collapseFrom:2,collapses:1,collapsesOpen:2,huntRange:2,roundHunt:true,charge:true,pursuit:[1,1,2,2,3,3],trapsHidden:true}
 };
 const items={
-  Pick:'Open a permanent passage into an adjacent revealed tile and cross it for 1 AP. The passage stays open through rotations.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
+  Pick:'Open a permanent passage into an adjacent revealed tile and cross it. The passage stays open through rotations.', Torch:'Reveal any hidden tile without moving. Traps stay hidden until stepped on.', Repellent:'Repel a Minotaur on your tile or next to you.',
   Medpac:'Heal everyone on your tile by 2. Revives downed players.', 'Rotate Tile':'Rotate your tile or an adjacent tile.'
 };
 const curse='Clinging Idol';
@@ -120,6 +120,12 @@ function trapsHidden(){return tune().trapsHidden??mode().trapsHidden;}
 E.trapsHidden=trapsHidden;
 
 // ---------- Setup ----------
+function startingItems(role){
+  return role===9?['Pick']:role===10?['Torch','Torch']:[];
+}
+// Starting gear precedes all search finds. Use the last matching copy first
+// so a free find never spends AP or consumes a role's original equipment.
+function itemCost(p,item){return p.items.lastIndexOf(item)<p.starterCount?1:0;}
 function start(modeName,party,teach=false){
   const T=tune(), count=party.length;
   const order=shuffle(cells), gate=order[0];
@@ -138,7 +144,10 @@ function start(modeName,party,teach=false){
   const starts=T.safeStarts?startPool.slice(0,count):party.map(()=>startPool[random(startPool.length)]);
   // Traps go on corridor tiles nobody starts on.
   shuffle(floor.filter(i=>!starts.includes(i))).slice(0,6).forEach(i=>{tiles[i].trap=true;});
-  const players=party.map((p,i)=>({...p,pos:starts[i],hp:5,items:p.role===9?['Pick']:p.role===10?['Torch','Torch']:[],projects:{},debt:0,curseAP:0}));
+  const players=party.map((p,i)=>{
+    const items=startingItems(p.role);
+    return {...p,pos:starts[i],hp:5,items,starterCount:items.length,projects:{},debt:0,curseAP:0};
+  });
   players.forEach(p=>{tiles[p.pos].seen=true;});
   // The large Minotaur starts at least two steps from every player and off the gate.
   const lair=shuffle(cells.filter(i=>i!==gate&&players.every(p=>dist(p.pos,i)>=(T.safeStarts?2:1))));
@@ -168,6 +177,18 @@ function migrate(){
   }
   if(!state)return;
   state.events??=[];
+  for(const [id,p] of state.players.entries()){
+    if(p.starterCount!=null)continue;
+    // Older builds spent the first matching copy. Count prior uses so a
+    // found replacement for a spent starter is still free after an upgrade.
+    const initial=startingItems(p.role);
+    p.starterCount=0;
+    if(!initial.length)continue;
+    const used=(state.log??[]).filter(({turn,message})=>
+      (turn-1)%state.players.length===id&&message.startsWith(`${initial[0]} · ${p.name} used ${initial[0]}.`)
+    ).length;
+    while(p.starterCount<initial.length-used&&p.items[p.starterCount]===initial[0])p.starterCount++;
+  }
   state.tiles.forEach(t=>{t.trap??=t.kind==='trap';if(t.kind==='trap'){t.kind='floor';t.trapKnown=true;}t.trapKnown??=false;t.searched??=false;t.collapsed??=false;});
   state.lost??=null;state.pendingTurn??=null;state.control??=null;state.sensed??=false;
   state.stats={collapsed:0,trapsSprung:0,searches:0,items:0,hits:0,...state.stats};
@@ -388,7 +409,7 @@ function search(p){
   }
   state.stats.items++;
   p.items.push(item);
-  announce('Item card',item,`${items[item]} Added to ${p.name}’s inventory.`,{roll,rule,icon:itemIcon[item]});
+  announce('Item card',item,`${items[item]} Added to ${p.name}’s inventory. Costs 0 AP to use.`,{roll,rule,icon:itemIcon[item]});
 }
 function secureCount(){return state.tiles.filter(t=>t.tokens.length===2).length;}
 function available(id){return 2-state.tiles.reduce((n,t)=>n+t.tokens.filter(owner=>owner===id).length,0);}
@@ -772,9 +793,9 @@ function options(b){
   }
   if(tile.tokens.includes(id))add(tile.tokens.length===2?'Recall · unsecure':'Recall token',1,()=>recall(id,b),null,{type:'recall'});
   if(!p.hp)return actions;
-  const rotate=(name,consume,type)=>{
+  const rotate=(name,consume,type,cost=1)=>{
     if(!tile.seen||!(a===b||near)||shored(b))return;
-    for(const k of [1,2])add(`${name} · rotate ${k*90}°`,1,()=>{const before=boardScene();if(!turnTile(b,k))return;consume?.();announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
+    for(const k of [1,2])add(`${name} · rotate ${k*90}°`,cost,()=>{const before=boardScene();if(!turnTile(b,k))return;consume?.();announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
   };
   if(p.role===2&&!state.hacked)rotate('Hack',()=>{state.hacked=true;},'hack');
   if(p.role===1&&(a===b||near||straight(a,b))){
@@ -788,14 +809,19 @@ function options(b){
   if(p.role===4&&a===b&&!state.engineer)add('Shore up · protect this area',0,()=>{state.engineer={player:id,tile:b};note(`${p.name} shored up the tiles around ${at(b)}.`);},null,{type:'shore'});
   if(p.role===8&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,1,()=>{const roll=die();announce('Repellent roll',roll>=3?'Repellent Worked':'Repellent Failed',roll>=3?`${monsterName(m)} must move away.`:`${monsterName(m)} stayed put.`,{roll,rule:'Minotaur Hunter succeeds on 3–6.',icon:'♨',focusTile:m.pos});if(roll>=3)repel(m);},null,{type:'hunter',monster:m.id});
   for(const item of new Set(p.items)){
-    const consume=()=>{p.items.splice(p.items.indexOf(item),1);announce('Item used',item,`${p.name} used ${item}. ${items[item]}`,{icon:itemIcon[item]});};
-    if(item==='Pick'&&near&&tile.seen&&blocked(a,b))add('Use Pick · open passage',1,()=>{openPassage(a,b);consume();enter(id,b);},null,{type:'pick'});
-    if(item==='Torch'&&!tile.seen)add('Use Torch',1,()=>{
+    const cost=itemCost(p,item);
+    const consume=()=>{
+      p.items.splice(p.items.lastIndexOf(item),1);
+      if(cost)p.starterCount--;
+      announce('Item used',item,`${p.name} used ${item} for ${cost} AP. ${items[item]}`,{icon:itemIcon[item]});
+    };
+    if(item==='Pick'&&near&&tile.seen&&blocked(a,b))add('Use Pick · open passage',cost,()=>{openPassage(a,b);consume();enter(id,b);},null,{type:'pick'});
+    if(item==='Torch'&&!tile.seen)add('Use Torch',cost,()=>{
       tile.seen=true;consume();
     },null,{type:'torch'});
-    if(item==='Rotate Tile')rotate('Use Rotate Tile',consume,'rotate-item');
-    if(item==='Medpac'&&a===b)add('Use Medpac',1,()=>{consume();state.players.filter(q=>inMaze(q)&&q.pos===a).forEach(q=>{if(!q.hp)state.stats.revived++;q.hp=Math.min(5,q.hp+2);});},null,{type:'medpac'});
-    if(item==='Repellent'&&(near||a===b))for(const m of monstersAt(b))add(`Use Repellent · ${m.id?'roaming':'large'}`,1,()=>{consume();repel(m);},null,{type:'repellent',monster:m.id});
+    if(item==='Rotate Tile')rotate('Use Rotate Tile',consume,'rotate-item',cost);
+    if(item==='Medpac'&&a===b)add('Use Medpac',cost,()=>{consume();state.players.filter(q=>inMaze(q)&&q.pos===a).forEach(q=>{if(!q.hp)state.stats.revived++;q.hp=Math.min(5,q.hp+2);});},null,{type:'medpac'});
+    if(item==='Repellent'&&(near||a===b))for(const m of monstersAt(b))add(`Use Repellent · ${m.id?'roaming':'large'}`,cost,()=>{consume();repel(m);},null,{type:'repellent',monster:m.id});
   }
   return actions;
 }

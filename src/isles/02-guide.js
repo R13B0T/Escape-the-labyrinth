@@ -41,7 +41,7 @@ const actionGuide = {
     'search',
     'Search',
     '1 AP',
-    'Search your corridor once per game, even if the search fails. Draw on 2, 4, or 6. The Treasure Hunter draws on 3–6.',
+    'Search each corridor once. Items you find cost 0 AP to use. Starting gear costs 1 AP. Draw on 2, 4, or 6. The Treasure Hunter draws on 3–6.',
   ],
   rescue: [
     'heal',
