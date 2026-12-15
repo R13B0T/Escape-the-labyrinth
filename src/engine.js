@@ -312,18 +312,51 @@ function cursedTurn(dir){
 }
 function tideRow(){return 4-((round()-1)%5);}
 E.tideRow=tideRow;
+// The board and the rules use the same coordinates, including after a reload.
+function fieldAt(i){
+  const x=i%5,y=Math.floor(i/5);
+  switch(tune().field){
+    case 'spring':return x+y===4;
+    case 'sun':case 'beam':return x===(round()-1)%5;
+    case 'ice':return y===tideRow();
+    case 'briar':return x===y||x+y===4;
+    case 'moon':return state.players.some(p=>inMaze(p)&&p.pos===i);
+    case 'eclipse':return x===2||y===2;
+    default:return false;
+  }
+}
+E.fieldAt=fieldAt;
+function fieldAP(p){
+  const on=fieldAt(p.pos),field=tune().field;
+  if(!p.hp)return;
+  const paired=field==='moon'&&state.players.some(q=>q!==p&&inMaze(q)&&p.pos===q.pos);
+  if((field==='sun'&&on)||paired){
+    state.ap++;
+    note(`${paired?'Moon bond':'Sunbeam'} · ${p.name} gains 1 AP.`);
+  }
+  if(state.ap>1&&((field==='briar'&&on)||(field==='eclipse'&&round()%2===0&&!on))){
+    state.ap--;
+    note(`${field==='briar'?'Thorns':'Eclipse'} · ${p.name} loses 1 AP.`);
+  }
+}
 E.chargeTargets=chargeTargets;
 function beginTurn(){
   const p=player();
   if(!p.started&&state.tiles[p.pos].trap)enter(state.active,p.pos);
   if(!inMaze(p)){state.ap=0;return;}
   p.started=true;
+  // Heal before calculating AP so a spring can revive a downed explorer.
+  if(tune().field==='spring'&&fieldAt(p.pos)&&p.hp<5){
+    p.hp++;
+    note(`Spring at ${at(p.pos)} · ${p.name} regains 1 HP.`);
+  }
   const normalAP=p.hp?4+Number(p.role===7||(p.role===11&&round()%2===1))-p.debt:1;
   state.ap=Math.max(1,normalAP-(p.curseAP||0));
   if(p.curseAP){
     announce('Cursed item','The Idol Takes Its Toll',`${p.name} starts with ${state.ap} AP${state.ap<normalAP?' after losing 1 AP to the Clinging Idol':'. The 1 AP minimum protects this turn'}.`,{icon:itemIcon[curse]});
     p.curseAP=0;
   }
+  if(tune().field)fieldAP(p);
   if(tune().tide&&Math.floor(p.pos/5)===tideRow()&&state.ap>1){
     state.ap--;
     note(`Rising tide · ${p.name} starts in water at ${at(p.pos)} and loses 1 AP.`);
@@ -333,6 +366,10 @@ function beginTurn(){
 }
 function search(p){
   noise(p.pos,1);
+  if(tune().echo){
+    for(const i of adjacent[p.pos])if(i>=0&&open(i))state.tiles[i].seen=true;
+    note(`Echo · corridors around ${at(p.pos)} revealed.`);
+  }
   const roll=die();
   state.stats.searches++;
   const t=state.tiles[p.pos];
@@ -380,6 +417,10 @@ function place(i,ids){
   note(`${ids.map(id=>state.players[id].name).join(' and ')} placed ${ids.length===2?'tokens':'a token'} at ${at(i)}.`);
   if(tile.tokens.length===2){
     state.stats.pedestals++;
+    if(tune().forge){
+      for(const j of adjacent[i])if(j>=0&&open(j))openPassage(i,j);
+      note(`Forge · passages around ${at(i)} opened permanently.`);
+    }
     const owners=[...new Set(tile.tokens)].map(id=>state.players[id].name).join(' and ');
     announce('Pedestal','Pedestal Secured',`${owners} secured ${at(i)}. This counts as one secured pedestal. ${secureCount()} of ${state.players.length} secured.`,{image:'pedestal'});
     if(secureCount()===state.players.length&&!state.openTurn){
@@ -528,11 +569,12 @@ function pursuitPath(from,target,pace){
   return path;
 }
 function minotaurRule(){
+  const sound=(mode().noise||tune().noise)?'Without a target, investigate the loudest sound this round. Forced crossings, traps and token placements outrank searches and reveals. Latest wins ties. ':'';
   if(state.mode==='Expert'){
     const m=mode();
-    return `Charge along a clear, revealed corridor. Otherwise track within ${m.huntRange} steps. Pace by die face (1–6): ${m.pursuit.join(', ')} tiles. ${m.noise?'Without a target, investigate the loudest sound this round. Forced crossings, traps and token placements outrank searches and reveals. Latest wins ties. ':''}Otherwise: ${moveKey}.`;
+    return `Charge along a clear, revealed corridor. Otherwise track within ${m.huntRange} steps. Pace by die face (1–6): ${m.pursuit.join(', ')} tiles. ${sound}Otherwise: ${moveKey}.`;
   }
-  if(state.mode==='Standard')return `Track one step without rolling at exactly 3 tiles. Within 2 tiles roll for pace: 1–3 → 1, 4–5 → 2, 6 → 3 tiles. No target: ${moveKey}.`;
+  if(state.mode==='Standard')return `Track one step without rolling at exactly 3 tiles. Within 2 tiles roll for pace: 1–3 → 1, 4–5 → 2, 6 → 3 tiles. ${sound}Otherwise: ${moveKey}.`;
   return '1 West · 2 North · 3 East · 4 South · 5–6 Hunt the explorer whose turn ended if they are standing one tile away, otherwise stay.';
 }
 function moveMonster(m,step){
@@ -687,7 +729,7 @@ function options(b){
     if(tile.seen&&!blocked(a,b))add('Move here',1,()=>enter(id,b),null,{type:'move'});
     if(!tile.seen&&floorOpening(a,b))add('Reveal tile',1,()=>{noise(b,1);tile.seen=true;note(`${p.name} revealed ${at(b)}.`);},null,{type:'reveal'});
     const obstructed=tile.seen?blocked(a,b):!floorOpening(a,b);
-    if(obstructed)add('Force a crossing',breachCost,()=>{state.stats.breaches++;noise(b,2);enter(id,b);},`cross-${a}-${b}`,{type:'force'});
+    if(obstructed)add('Force a crossing',tune().field==='ice'&&fieldAt(a)?2:breachCost,()=>{state.stats.breaches++;noise(b,2);enter(id,b);},`cross-${a}-${b}`,{type:'force'});
     // Opposite ends can also reinforce an open passage before the maze turns.
     const link=edge(a,b),prior=state.contributions[link];
     const together=obstructed&&state.players.some((q,j)=>j!==id&&inMaze(q)&&q.pos===a);
@@ -769,7 +811,7 @@ function tileType(i,scene){
   const collapsed=scene?scene.collapsed?.[i]:t.collapsed, seen=scene?scene.seen[i]:t.seen, known=scene?scene.trapKnown?.[i]:t.trapKnown;
   if(collapsed)return 'collapsed';
   if(!seen)return 'hidden';
-  if(t.kind==='floor'&&t.trap&&(known||!trapsHidden()))return 'trap';
+  if(t.kind==='floor'&&t.trap&&(known||!trapsHidden()||(tune().field==='beam'&&fieldAt(i))))return 'trap';
   return t.kind;
 }
 

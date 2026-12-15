@@ -17,7 +17,7 @@ function huntBriefing(opening = false) {
       ],
       [
         'Roam',
-        rules.noise
+        rules.noise || E.tuning.noise
           ? 'No target? It follows the loudest noise this round, or roams if all is quiet.'
           : 'With no target in range, it roams or stays put.',
       ],
@@ -26,7 +26,12 @@ function huntBriefing(opening = false) {
     lines = [
       ['Track', 'If the nearest standing explorer is 3 tiles away, it moves one step closer.'],
       ['Pursue', 'Within 2 tiles, it moves 1–3 steps. Walls won’t stop it.'],
-      ['Roam', 'With no target in range, it roams or stays put.'],
+      [
+        'Roam',
+        E.tuning.noise
+          ? 'With no target in range, hunters follow the loudest noise this round.'
+          : 'With no target in range, it roams or stays put.',
+      ],
     ];
   } else {
     lines = [
@@ -40,7 +45,7 @@ function huntBriefing(opening = false) {
  ${opening ? '' : `<div class="hunt-locations">${s.monsters.map((m) => `<span>${m.id ? '<i class="roamer-mark"></i>' : icon('bull', 17)}${m.id ? 'Roamer' : 'Large'} · ${E.at(m.pos)}</span>`).join('')}</div>`}
  ${s.chapter != null ? ruleLine(s.chapter) : ''}
  <div class="hunt-lines">${lines.map(([name, body]) => `<div><strong>${name}</strong><span>${body}</span></div>`).join('')}</div>
- <div class="enrage">${icon('bull', 21)}${s.chapter === 5 ? 'Break their line of sight before the hunt.' : 'Once the gate opens, the large Minotaur moves twice per hunt.'}</div>
+ <div class="enrage">${icon('bull', 21)}${E.tuning.packEnrage ? 'Once the gate opens, every Minotaur moves twice per hunt.' : 'Once the gate opens, the large Minotaur moves twice per hunt.'}</div>
  <button class="gold" id="begin-hunt" onclick="closeSheet()">${opening ? 'Begin turn' : 'Back to board'}</button>
  <button class="quiet explain" onclick="guide()">How to play</button>`,
   );
@@ -85,7 +90,8 @@ function actionReference() {
       current +
       Object.values(actionGuide)
         .map(
-          ([, name, cost, body]) => `<details><summary>${name} · ${cost}</summary><p>${body}</p></details>`,
+          ([id, name, cost, body]) =>
+            `<details><summary>${name} · ${playing && id === 'force' && E.tuning.field === 'ice' ? '2 AP from ice, otherwise 3 AP' : cost}</summary><p>${body}</p></details>`,
         )
         .join(''),
   );

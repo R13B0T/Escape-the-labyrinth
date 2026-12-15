@@ -22,7 +22,7 @@ function render() {
       'hue-rotate(153deg)',
     ];
     $('.game').style.setProperty('--chapter', palette[chapter]);
-    $('.game').style.setProperty('--tint', filters[chapter]);
+    $('.game').style.setProperty('--tint', filters[chapter] ?? 'none');
   }
   if (s.control != null) mode = 'guide-to';
   if (s.pendingTurn) mode = '';
@@ -59,7 +59,12 @@ function render() {
       if (s.links[link] || s.contributions[link] != null)
         el('bridge ' + (s.links[link] ? '' : 'partial'), i, '<i></i>').style.rotate = d * 90 + 'deg';
     });
-    const trap = E.tileType(i) === 'trap' || (chapter === 2 && t.trap);
+    const trap =
+      E.tileType(i) === 'trap' ||
+      (chapter != null &&
+        !t.collapsed &&
+        t.trap &&
+        (!E.trapsHidden() || (E.tuning.field === 'beam' && E.fieldAt(i))));
     if (trap) el('deco trap-mark', i, trapEmblem()).id = 'deco' + i;
     let opts = options[i].filter((a) => !a.disabled),
       target = mode

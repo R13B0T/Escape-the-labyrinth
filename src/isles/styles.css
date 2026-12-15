@@ -876,8 +876,8 @@ svg {
 }
 .vista,
 .banner {
-  background-image: url(@vistas.webp@);
-  background-size: 200% 300%;
+  background-image: var(--landscape, url(@vistas.webp@));
+  background-size: var(--grid, 200% 300%);
 }
 .vista {
   position: absolute;
@@ -1794,8 +1794,7 @@ input:focus {
   height: 75%;
   bottom: 9%;
   gap: 12px;
-  background-image: url(@vistas.webp@);
-  background-size: 200% 300%;
+  background-color: #021619;
   border-radius: 12px;
   isolation: isolate;
   overflow: hidden;
@@ -1806,8 +1805,12 @@ input:focus {
 .wide .map .launch:before {
   content: '';
   position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent, #02161944 27%, #021619eb 54%, #021619);
+  inset: 0 0 auto;
+  aspect-ratio: 5/3;
+  background-image: var(--landscape, url(@vistas.webp@));
+  background-size: var(--grid, 200% 300%);
+  background-position: inherit;
+  mask-image: linear-gradient(#000 55%, transparent);
   z-index: -1;
 }
 .wide .map .launch h2 {
@@ -2785,4 +2788,148 @@ input:focus {
 }
 .with-team .who h2 {
   font-size: 17px;
+}
+
+/* Three sea charts and their chapter illustrations. */
+:root {
+  --horizons: url(@horizons.webp@);
+}
+.map .nav h2 {
+  display: flex;
+  align-items: center;
+  text-align: center;
+  justify-content: space-between;
+  width: 234px;
+  margin: 0;
+  font-size: 19px;
+}
+.map .nav h2 button {
+  color: #ffda9d;
+  width: 40px;
+  height: 44px;
+}
+.map .nav h2 button:disabled {
+  opacity: 0.26;
+}
+.map .nav h2 small {
+  display: block;
+  font: 12px Title;
+  letter-spacing: 2px;
+}
+.map .nav h2 span {
+  flex: 1;
+}
+.map .nav h2 button:first-child svg {
+  transform: rotate(180deg);
+}
+.island-map:not([data-region='0']) .art {
+  background-image: url(@archipelago.webp@);
+  background-size: 200% 100%;
+  background-position: left center;
+}
+.island-map[data-region='2'] .art {
+  background-position: right center;
+}
+.map .nav {
+  z-index: 1;
+}
+.map .nav h2 {
+  text-shadow:
+    0 1px 4px #00191a,
+    0 1px 12px #00191a;
+}
+.map .nav:before {
+  content: '';
+  position: absolute;
+  inset: -24px -22px -25px;
+  background: linear-gradient(#011a22e8, #011a2277, transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+.island-map:not([data-region='0']) .pin {
+  font-size: 15px;
+  width: 43px;
+  height: 43px;
+}
+.pin.sel.won {
+  background: #a54027;
+}
+.atlas.relic {
+  display: grid;
+  place-items: center;
+  color: var(--metal);
+  border: 2px solid #b29158;
+  background: radial-gradient(#26414a, #001317 60%, #bb8b46 62%, #3a2512 70%);
+  box-shadow:
+    inset 0 0 8px #000,
+    0 2px 4px #0007;
+}
+.journey .status .over {
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.field {
+  --glow: color-mix(in srgb, var(--chapter) 56%, transparent);
+  border: 1.5px solid var(--chapter);
+  box-shadow: inset 0 0 13px var(--glow);
+  place-items: end start;
+  padding: 3px;
+  background: linear-gradient(45deg, var(--glow), transparent 38%);
+}
+.field svg {
+  color: #fff8da;
+  filter: drop-shadow(0 1px 2px #001015) drop-shadow(0 0 2px #001015);
+}
+.field.spring,
+.field.moon,
+.field.sound-ring,
+.field.echo {
+  border-radius: 45%;
+  transform: scale(0.89);
+  animation: glimmer 1.7s ease-in-out alternate infinite;
+}
+.field.moon {
+  border-style: dashed;
+}
+.field.ice {
+  background: repeating-linear-gradient(125deg, #80dfff1c 0 10px, #cdf6ff4a 11px 12px);
+}
+.field.briar {
+  border: 3px double var(--chapter);
+  background: linear-gradient(0deg, #3b780d88, transparent 32%);
+}
+.field.sun,
+.field.beam,
+.field.totality {
+  background: linear-gradient(115deg, transparent 27%, var(--glow), transparent 73%);
+  background-size: 230% 100%;
+  animation: glint 2s ease-in-out alternate infinite;
+}
+.field.eclipse:not(.totality) {
+  opacity: 0.5;
+  border-style: dashed;
+}
+.field.totality {
+  box-shadow:
+    inset 0 0 18px #ff9900a8,
+    0 0 6px #ffb045;
+}
+.field.sound-ring {
+  border: 3px double #ffca64;
+  place-items: start start;
+}
+@keyframes glimmer {
+  to {
+    box-shadow:
+      inset 0 0 19px var(--glow),
+      0 0 8px var(--glow);
+  }
+}
+@keyframes glint {
+  to {
+    background-position: 100% 0;
+  }
+}
+.still .chapter-mark.field {
+  animation: none;
 }

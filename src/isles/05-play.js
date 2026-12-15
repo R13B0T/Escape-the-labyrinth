@@ -85,13 +85,18 @@ function show(where) {
 }
 function nextChapter() {
   const n = record.best.findIndex((v) => !v);
-  return n < 0 ? 5 : n;
+  return n < 0 ? lastChapter : n;
 }
 const locked = (i) => i > 0 && !record.best[i - 1];
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
-const sceneStyle = (i) => `background-position:${(i % 2) * 100}% ${Math.floor(i / 2) * 50}%`;
+const sceneStyle = (i) =>
+  i < 6
+    ? `background-position:${(i % 2) * 100}% ${Math.floor(i / 2) * 50}%`
+    : `--landscape:var(--horizons);--grid:200% 500%;background-position:${(i % 2) * 100}% ${Math.floor((i - 6) / 2) * 25}%`;
 function isle(i) {
-  document.querySelectorAll('.pin').forEach((b, j) => {
+  drawRegion(regions.findIndex((r) => i >= r.start && i < r.start + r.stops.length));
+  document.querySelectorAll('.pin').forEach((b) => {
+    const j = Number(b.dataset.chapter);
     b.classList.toggle('sel', i === j);
     b.classList.toggle('won', !!record.best[j]);
     b.innerHTML = locked(j) ? icon('lock', 16) : roman[j];
@@ -110,7 +115,7 @@ function collection() {
     chapters
       .map(
         (c, i) =>
-          `<div class="prize ${record.best[i] ? '' : 'locked'}">${atlas(i + 3, 'treasures')}<div>${record.best[i] ? c[3] : 'Chapter ' + roman[i]}<br><small>${c[0]} · ${stars(record.best[i])}</small></div></div>`,
+          `<div class="prize ${record.best[i] ? '' : 'locked'}">${i < 6 ? atlas(i + 3, 'treasures') : `<span class="atlas relic" style="--metal:${palette[i]}">${icon(chapterIcons[i], 29)}</span>`}<div>${record.best[i] ? c[3] : 'Chapter ' + roman[i]}<br><small>${c[0]} · ${stars(record.best[i])}</small></div></div>`,
       )
       .join('') +
       '<h3>Explorer unlocks</h3>' +
@@ -269,12 +274,12 @@ function startRun() {
 }
 function result() {
   const i = s.chapter,
-    advance = s.won && i != null && i < 5;
+    advance = s.won && i != null && i < lastChapter;
   sheet(
     s.won
       ? i == null
         ? 'Escaped!'
-        : i === 5
+        : i === lastChapter
           ? 'The Isles freed'
           : 'Chapter cleared'
       : 'The labyrinth falls',

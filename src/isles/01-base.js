@@ -22,6 +22,12 @@ const roleModels = [9, 5, 7, 0, 6, 1, 8, 10, 2, 11, 12, 3];
 const roleArt = (role) => imgs[roleModels[role]];
 const figureFor = (seat) => (seat === 4 ? 4 : roleModels[s.players[seat].role]);
 const paths = {
+  sun: 'M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6.5 6.5M17.5 17.5L19 19M19 5L17.5 6.5M6.5 17.5L5 19M17 12A5 5 0 1 1 7 12A5 5 0 1 1 17 12Z',
+  frost:
+    'M12 2V22M9 4L12 7L15 4M9 20L12 17L15 20M3 7L21 17M3 17L21 7M3 11L7 9L6 5M18 19L17 15L21 13M3 13L7 15L6 19M18 5L17 9L21 11',
+  vine: 'M3 21L18 6M6 18Q1 5 21 3Q20 22 6 18ZM11 13V9M11 13H16',
+  bolt: 'M14 2L4 14H11L9 22L20 9H13Z',
+  moon: 'M20 15A9 9 0 1 1 9 3Q6 17 20 15Z',
   waves: 'M2 6Q5 2 9 6T16 6T22 6M2 12Q5 8 9 12T16 12T22 12M2 18Q5 14 9 18T16 18T22 18',
   fire: 'M12 22C2 21 3 11 7 8Q7 12 10 13Q8 7 14 2Q13 6 18 10C23 17 18 22 12 22ZM12 21Q8 19 13 14Q18 21 12 21Z',
   shield: 'M12 2L21 5V11Q21 18 12 22Q3 18 3 11V5ZM8 11L11 14L16 8',
@@ -157,41 +163,97 @@ for (let s of document.querySelectorAll('section'))
       ).join('') +
       '</div>',
   );
-const points = [
-    [28, 68],
-    [73, 56],
-    [24, 43],
-    [77, 35],
-    [33, 24],
-    [63, 12],
-  ],
-  roman = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const roman = [
+  'I',
+  'II',
+  'III',
+  'IV',
+  'V',
+  'VI',
+  'VII',
+  'VIII',
+  'IX',
+  'X',
+  'XI',
+  'XII',
+  'XIII',
+  'XIV',
+  'XV',
+  'XVI',
+];
 const islandMap = document.createElement('div');
 islandMap.className = 'island-map';
 $('.map').prepend(islandMap);
 islandMap.append($('.map .art'));
-islandMap.insertAdjacentHTML(
-  'beforeend',
-  '<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M28 68C51 70 43 56 73 56C82 49 25 56 24 43C23 34 76 43 77 35C80 27 25 37 33 24C39 17 66 22 63 12" fill="none" stroke="#ffda98" stroke-width="1.05"/><path d="M28 68C51 70 43 56 73 56C82 49 25 56 24 43C23 34 76 43 77 35C80 27 25 37 33 24C39 17 66 22 63 12" fill="none" stroke="#c84220" stroke-width=".62"/></svg>' +
-    points
-      .map(
-        ([x, y], j) =>
-          '<button class="pin" aria-label="' +
-          roman[j] +
-          '" style="left:' +
-          x +
-          '%;--latitude:' +
-          y +
-          '%;top:' +
-          (6 + y * 0.8) +
-          '%" onclick="isle(' +
-          j +
-          ')">' +
-          roman[j] +
-          '</button>',
-      )
-      .join(''),
-);
+// Percentage coordinates on each hand-placed route.
+const regions = [
+  {
+    name: 'Crete',
+    start: 0,
+    stops: [
+      [28, 68],
+      [73, 56],
+      [24, 43],
+      [77, 35],
+      [33, 24],
+      [63, 12],
+    ],
+  },
+  {
+    name: 'Wild Isles',
+    start: 6,
+    stops: [
+      [70, 64],
+      [32, 50],
+      [73, 39],
+      [24, 26],
+      [60, 15],
+    ],
+  },
+  {
+    name: 'Outer Sea',
+    start: 11,
+    stops: [
+      [29, 65],
+      [71, 51],
+      [29, 38],
+      [79, 27],
+      [45, 15],
+    ],
+  },
+];
+function browseRegion(index) {
+  const { start, stops } = regions[index];
+  isle(Math.max(start, Math.min(nextChapter(), start + stops.length - 1)));
+}
+function drawRegion(index) {
+  const region = regions[index];
+  const { stops } = region;
+  const end = region.start + stops.length;
+  if (islandMap.dataset.region === String(index)) return;
+  islandMap.dataset.region = index;
+  let path = 'M' + stops[0].join(' ');
+  for (let j = 1; j < stops.length; j++) {
+    const [x, y] = stops[j],
+      [u, v] = stops[j - 1];
+    path += `C${u} ${(y + v) / 2} ${x} ${(y + v) / 2} ${x} ${y}`;
+  }
+  islandMap.querySelectorAll('.pin,.route').forEach((node) => node.remove());
+  islandMap.insertAdjacentHTML(
+    'beforeend',
+    `<svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" fill="none" stroke="#ffda98" stroke-width="1.05"/><path d="${path}" fill="none" stroke="#c84220" stroke-width=".62"/></svg>` +
+      stops
+        .map(
+          ([x, y], j) =>
+            `<button class="pin" data-chapter="${j + region.start}" style="left:${x}%;--latitude:${y}%;top:${6 + y * 0.8}%" onclick="isle(${j + region.start})"></button>`,
+        )
+        .join(''),
+  );
+  $('.map .nav h2').innerHTML =
+    `<button aria-label="Previous region" ${index ? '' : 'disabled'} onclick="browseRegion(${index - 1})">${icon('forward', 20)}</button>
+    <span>${region.name}<small>${roman[region.start]} – ${roman[end - 1]}</small></span>
+    <button aria-label="Next region" ${index === regions.length - 1 ? 'disabled' : ''} onclick="browseRegion(${index + 1})">${icon('forward', 20)}</button>`;
+}
 function sheet(title, body) {
   if (busy) return;
   let o = $('#overlay');

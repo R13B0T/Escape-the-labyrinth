@@ -38,6 +38,12 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('#guide-close');
     await tap('#campaign');
     assert.equal(await p.locator('.pin svg').count(), 5);
+    await tap('[aria-label="Next region"]');
+    assert.equal(await p.locator('.pin svg').count(), 5);
+    await tap('[aria-label="Next region"]');
+    await tap('[data-chapter="15"]');
+    assert.equal(await p.locator('#sail').count(), 0);
+    await tap('.map .launch .quiet');
     await tap('#sail');
     await tap('#start-game');
     assert.match(await p.locator('.brief').innerText(), /every explorer/);
@@ -72,7 +78,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('#end');
     assert.equal(await p.locator('.thread').count(), 0);
     // Finish each chapter from a controlled last move. Verify unlocks survive reload.
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 16; i++) {
       assert.equal(await p.evaluate(() => s.chapter), i);
       await p.evaluate(() => {
         s.openTurn = s.turn;
@@ -86,17 +92,31 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       });
       await tap('#escape');
       assert.equal(await p.evaluate(() => s.won), true);
-      if (i < 5) {
+      if (i === 5) {
+        // Simulate a profile saved before the map expansion.
+        await p.evaluate(() =>
+          localStorage.setItem(profileKey, JSON.stringify({ ...record, best: record.best.slice(0, 6) })),
+        );
+        await p.reload();
+        await tap('#campaign');
+        assert.equal(await p.locator('.pin.sel').getAttribute('data-chapter'), '6');
+        assert.equal(await p.evaluate(() => locked(7)), true);
+        await tap('#sail');
+        await tap('#start-game');
+        await tap('#begin-hunt');
+      } else if (i < 15) {
         await tap('.sheet button:has-text("Next chapter")');
         await tap('#start-game');
         await tap('#begin-hunt');
       }
     }
+    assert.equal(await p.locator('.sheet button:has-text("Next chapter")').count(), 0);
+    assert.equal(await p.evaluate(() => record.badges.includes('Beyond the Storm')), true);
     await p.reload();
     assert.deepEqual(await p.evaluate(() => [record.wins, roster().length, record.best]), [
-      6,
+      16,
       12,
-      [3, 3, 3, 3, 3, 3],
+      Array(16).fill(3),
     ]);
     await tap('.home button:has-text("Daily maze")');
     await tap('.sheet button:has-text("Start daily maze")');
@@ -439,11 +459,92 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
           E.endTurn();
           if (s.events.filter((e) => e.monsterPath).length !== 4) throw Error('Missing second moves');
         }
+        if (i >= 6) {
+          s.players.forEach((q, j) => Object.assign(q, { started: true, pos: j ? 10 + j : 12 }));
+          const p = E.player();
+          if (i === 6) {
+            p.hp = 2;
+            E.beginTurn();
+            if (p.hp !== 3 || !$('.spring')) throw Error('Healing spring');
+          }
+          if (i === 7) {
+            p.pos = 10;
+            E.beginTurn();
+            if (s.ap !== 5 || !$('.sun')) throw Error('Solar AP');
+            s.turn = 4;
+            E.beginTurn();
+            if (s.ap !== 4 || !E.fieldAt(11)) throw Error('Sunbeam did not move');
+          }
+          if (i === 8) {
+            Object.assign(s.tiles[12], { kind: 'floor', searched: false, seen: true });
+            for (const j of E.adjacent[12]) s.tiles[j].seen = false;
+            E.options(12)
+              .find((a) => a.type === 'search')
+              .run();
+            if (s.noise?.pos !== 12 || !E.adjacent[12].every((j) => s.tiles[j].seen))
+              throw Error('Echo search');
+          }
+          if (i === 9) {
+            p.pos = 20;
+            s.tiles[20].mask = 1;
+            const cost = () => E.options(21).find((a) => a.type === 'force').cost;
+            if (cost() !== 2 || !$('.ice')) throw Error('Ice cost');
+            s.turn = 4;
+            if (cost() !== 3) throw Error('Ice moved');
+          }
+          if (i === 10) {
+            E.beginTurn();
+            if (s.ap !== 3 || document.querySelectorAll('.trap-mark').length !== 6)
+              throw Error('Briar field');
+          }
+          if (i === 11) {
+            Object.assign(s.tiles[12], { kind: 'pedestal', seen: true, tokens: [1] });
+            s.monsters = [];
+            E.options(12)
+              .find((a) => a.type === 'place')
+              .run();
+            if (!E.adjacent[12].every((j) => s.links[E.edge(12, j)] && s.tiles[j].seen))
+              throw Error('Forge passages');
+          }
+          if (i === 12) {
+            Object.assign(s.tiles[10], { trap: true, seen: false });
+            render();
+            if (!$('#deco10.trap-mark')) throw Error('No storm warning');
+            s.turn = 4;
+            render();
+            if ($('#deco10.trap-mark')) throw Error('Beacon did not move');
+          }
+          if (i === 13) {
+            s.turn = 15;
+            s.active = 2;
+            s.monsters = [];
+            s.forecast = { tile: 8 };
+            E.endTurn();
+            const quakes = s.events.filter((e) => e.kind === 'Collapse');
+            if (quakes.length !== 2 || quakes[0].focusTile !== 8) throw Error('Aftershock');
+          }
+          if (i === 14) {
+            s.players[1].pos = 12;
+            E.beginTurn();
+            if (s.ap !== 5 || !$('.moon')) throw Error('Moon bond');
+          }
+          if (i === 15) {
+            s.turn = 4;
+            p.pos = 0;
+            E.beginTurn();
+            if (s.ap !== 3) throw Error('Eclipse penalty');
+            p.pos = 12;
+            E.beginTurn();
+            render();
+            if (s.ap !== 4 || document.querySelectorAll('.totality').length !== 9)
+              throw Error('Eclipse shelter');
+          }
+        }
         teams.add(expected);
       }
       return [teams.size, new Set(roles.map((_, i) => roleArt(i))).size];
     });
-    assert.deepEqual(campaign, [6, 12]);
+    assert.deepEqual(campaign, [16, 12]);
     await p.setViewportSize({ width: 1024, height: 768 });
     await p.waitForSelector('main.wide');
     await p.evaluate(() => {

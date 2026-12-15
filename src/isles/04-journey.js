@@ -55,9 +55,130 @@ const chapterEffects = ['Golden thread', 'Rising tide', 'Trap sight', 'Firefall'
 const chapterIcons = ['place', 'waves', 'sense', 'fire', 'hack', 'bull'];
 const palette = ['#ffd289', '#64f9ef', '#e9b8ff', '#ffac65', '#fff1ac', '#ff9288'];
 
+// Beyond Crete, each entry also defines its locked team and visual identity.
+const voyages = [
+  [
+    'Olive Springs',
+    'Standard',
+    'Start on a spring to heal 1 HP. Two Minotaurs guard the grove.',
+    'Olive wreath',
+    { field: 'spring', secondHunter: true },
+    [9, 3, 2],
+    'Healing springs',
+    'heal',
+    '#82ffdb',
+  ],
+  [
+    'Sun Court',
+    'Standard',
+    'Start in the sunlit column for +1 AP. It shifts east each round. The maze rolls 1–6 rotations.',
+    'Winged sundial',
+    { field: 'sun', rotationCount: 'full', secondHunter: true },
+    [0, 6, 1],
+    'Sunbeam',
+    'sun',
+    '#ffe28b',
+  ],
+  [
+    'Echo Caverns',
+    'Standard',
+    'Search to reveal all adjacent tiles. Hunters follow noise when no explorer is in range.',
+    'Echo crystal',
+    { echo: true, noise: true, secondHunter: true },
+    [5, 8, 4],
+    'Crystal echo',
+    'sense',
+    '#e2aaff',
+  ],
+  [
+    'Frost Keep',
+    'Standard',
+    'Force a crossing from ice for 2 AP. The frozen row moves north each round. Tremors start in round 2.',
+    'Shard of winter',
+    { field: 'ice', secondHunter: true, collapseFrom: 2 },
+    [3, 10, 0],
+    'Thin ice',
+    'frost',
+    '#a2e2ff',
+  ],
+  [
+    'Briar Maze',
+    'Standard',
+    'Start among thorns and lose 1 AP. All traps are visible, even on hidden tiles.',
+    'Jade horn',
+    { field: 'briar', trapsHidden: false, secondHunter: true, collapseFrom: 2 },
+    [6, 7, 9],
+    'Thorns',
+    'vine',
+    '#acff90',
+  ],
+  [
+    'Bronze Forge',
+    'Expert',
+    'Securing a pedestal opens permanent passages to its neighbours. The maze rolls 1–6 rotations.',
+    'Bronze anvil',
+    { forge: true, rotationCount: 'full' },
+    [4, 5, 11],
+    'Molten paths',
+    'hack',
+    '#ffbf72',
+  ],
+  [
+    'Storm Watch',
+    'Expert',
+    'A beam exposes traps in one column each round. Hunters follow noise if they lose sight of you.',
+    'Storm lantern',
+    { field: 'beam', noise: true },
+    [10, 8, 3],
+    'Beacon sweep',
+    'bolt',
+    '#b4c7ff',
+  ],
+  [
+    'Ashen Peak',
+    'Expert',
+    'The first tremor is marked. A second hits without warning from round 5 or once the gate opens.',
+    'Heart of ash',
+    { forecast: true, lateCollapse: true },
+    [4, 9, 1],
+    'Aftershock',
+    'fire',
+    '#ff8763',
+  ],
+  [
+    'Moon Strait',
+    'Expert',
+    'Start on a teammate’s tile for +1 AP. Red paths warn of charges. Both hunters rage when the gate opens.',
+    'Silver crescent',
+    { field: 'moon', packEnrage: true },
+    [0, 8, 2],
+    'Moon bond',
+    'moon',
+    '#ccd5ff',
+  ],
+  [
+    'Last Eclipse',
+    'Expert',
+    'Even rounds cost 1 AP outside the cross. Expect 1–6 rotations and double hunts once the gate opens.',
+    'Eclipse crown',
+    { field: 'eclipse', packEnrage: true, rotationCount: 'full' },
+    [11, 4, 8],
+    'Eclipse',
+    'sun',
+    '#ffbf5b',
+  ],
+];
+for (const [title, difficulty, rule, relic, settings, team, effect, symbol, colour] of voyages) {
+  chapters.push([title, difficulty, rule, relic, settings]);
+  chapterTeams.push(team);
+  chapterEffects.push(effect);
+  chapterIcons.push(symbol);
+  palette.push(colour);
+}
+const lastChapter = chapters.length - 1;
 const profileKey = 'labyrinth-isles-profile-1';
 let record = {
-  best: [0, 0, 0, 0, 0, 0],
+  best: [],
   games: 0,
   wins: 0,
   escaped: 0,
@@ -72,13 +193,16 @@ try {
     JSON.parse(localStorage.getItem(profileKey) ?? localStorage.getItem('labyrinth-campaign-1')),
   );
 } catch {}
+// Pad existing six-chapter saves before testing locks or completion.
+record.best = chapters.map((_, i) => record.best?.[i] || 0);
 const awards = [
   ['First light', 'Escape the maze', () => s.won],
   ['No one behind', 'Escape with everyone', () => s.clean],
   ['Untouched', 'Win without taking a hit', () => s.won && !s.stats.hits],
   ['Pathfinder', 'Reveal the entire board', () => s.tiles.every((t) => t.seen)],
   ['Daybreak', 'Win a daily maze', () => s.daily && s.won],
-  ['Master of Crete', 'Clear all six chapters', () => record.best.every(Boolean)],
+  ['Master of Crete', 'Clear the first six chapters', () => record.best.slice(0, 6).every(Boolean)],
+  ['Beyond the Storm', 'Clear all 16 chapters', () => record.best.every(Boolean)],
 ];
 const unlockedCount = () => [0, 2, 4].filter((i) => record.best[i]).length;
 const roster = () => roles.slice(0, 9 + unlockedCount());
@@ -118,7 +242,7 @@ function finishRecord() {
     if (i != null) {
       if (!record.best[i]) {
         rewards.push(chapters[i][3]);
-        if (i % 2 === 0) rewards.push(roles[9 + i / 2][0] + ' unlocked');
+        if ([0, 2, 4].includes(i)) rewards.push(roles[9 + i / 2][0] + ' unlocked');
       }
       record.best[i] = Math.max(record.best[i], s.stars);
     }

@@ -28,6 +28,16 @@ function chapterStatus() {
     s.forecast ? 'Tremor · ' + E.at(s.forecast.tile) : 'Tremors R2',
     'Column ' + String.fromCharCode(65 + s.column) + ' · 1–6',
     s.openTurn ? 'Enraged' : board.querySelector('.charge-risk') ? 'Charge risk' : 'Blood hunt',
+    'Spring +1 HP',
+    'Sun +1 AP',
+    s.noise ? 'Noise · ' + E.at(s.noise.pos) : 'Echo search',
+    'Ice · row ' + (E.tideRow() + 1),
+    'Thorns −1 AP',
+    'Forge · 1–6',
+    s.noise ? 'Noise · ' + E.at(s.noise.pos) : 'Beam · ' + String.fromCharCode(65 + ((E.round() - 1) % 5)),
+    s.forecast ? E.at(s.forecast.tile) + (E.round() >= 5 || s.openTurn ? ' + 1' : ' · tremor') : 'Tremors R2',
+    'Pair +1 AP',
+    E.round() % 2 === 0 ? 'Eclipse −1 AP' : 'Eclipse next',
   ][i];
   return `<span class="effect-label">${icon(chapterIcons[i], 16)}${marker}</span>`;
 }
@@ -56,9 +66,24 @@ function drawChapter(i) {
     }
   }
   if (i === 1) for (let x = 0; x < 5; x++) mark(E.tideRow() * 5 + x, 'flood', icon('waves', 17));
-  if (i === 3 && s.forecast) mark(s.forecast.tile, 'firefall', icon('fire', 22));
-  if (i === 4) for (let y = 0; y < 5; y++) mark(s.column + 5 * y, 'turn-column');
-  if (i === 5) {
+  if (E.tuning.forecast && s.forecast) mark(s.forecast.tile, 'firefall', icon('fire', 22));
+  if (E.tuning.rotationCount === 'full' && !E.tuning.field)
+    for (let y = 0; y < 5; y++) mark(s.column + 5 * y, 'turn-column');
+  if (E.tuning.field) {
+    for (const tile of E.cells.filter(E.fieldAt)) {
+      const active = E.tuning.field === 'eclipse' && E.round() % 2 === 0;
+      mark(tile, 'field ' + E.tuning.field + (active ? ' totality' : ''), icon(chapterIcons[i], 16));
+    }
+  }
+  if (E.tuning.echo) {
+    const here = E.player().pos;
+    if (options[here].some((a) => a.type === 'search' && !a.disabled)) {
+      for (const tile of E.adjacent[here])
+        if (tile >= 0 && !s.tiles[tile].seen) mark(tile, 'field echo', icon('sense', 17));
+    }
+  }
+  if (E.tuning.noise && s.noise) mark(s.noise.pos, 'field sound-ring', icon('waves', 18));
+  if (i === 5 || E.tuning.field === 'moon') {
     const risk = new Set(s.monsters.flatMap((m) => E.chargeTargets(m).flatMap((t) => t.path)));
     for (const tile of risk) mark(tile, 'charge-risk');
   }
