@@ -10,7 +10,7 @@ A web game for iPhone, iPad and desktop. Lead 2–4 explorers solo or share turn
 
 **Chapter times** start on the first action and continue when you leave. Each chapter keeps its fastest winning time locally, separately from stars and Daily records. Replaying a chapter generates a fresh maze with its locked team. The Rogue joins Cursed Catacombs, Briar Maze and Storm Watch, and Wednesday and Saturday Daily teams from 16 December 2026 AEST.
 
-**Music** starts after your first tap. Menu has separate Music and Sound effects switches. Five stereo loops travel with the offline game. Home uses Main Menu 1, The Isles uses Main Menu 2, and gameplay moves between Exploration 1, Minotaur Hunt 2 and Gate Opened 2. Opening the gate takes priority over the hunt.
+**Music** starts after your first tap. Menu has separate Music and Sound effects switches. Four stereo loops travel with the offline game. Home uses Main Menu 1 and The Isles uses Main Menu 2. Minotaur Hunt 2 plays continuously through exploration, player changes and hunts. Gate Opened 2 takes over for the final escape.
 
 On mobile, **Add to Home Screen** opens installation help. Dismiss it with the × and reopen it from Menu. The book on Home opens the illustrated quick guide. The hunt briefing appears on new runs and can be reopened by tapping the hunt timer above the maze.
 
