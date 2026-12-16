@@ -21,6 +21,7 @@ function updateNews() {
 }
 function news() {
   const stories = [
+    [roleArt(5), 'Search results', 'See your find, a curse or an empty search before returning to the maze.'],
     [
       roleArt(12),
       'The Rogue joins the Isles',
@@ -31,17 +32,14 @@ function news() {
       'Daily teams',
       'Look for the Rogue on Wednesdays and Saturdays. Everyone plays the same maze and team.',
     ],
-    [
-      roleArt(9),
-      'Chapter records',
-      'Beat your best escape time on each island. The clock starts with your first action.',
-    ],
   ];
   sheet(
     'What’s new',
     `
-    <div class="dispatch"><img src="${roleArt(5)}" alt=""><div><small class="over">Search results</small>
-      <h3>What did you find?</h3><p>See your find, a curse or an empty search before returning to the maze.</p></div></div>
+    <div class="dispatch"><div class="mini-ring" aria-hidden="true"><span></span>
+      <i style="left:4px;top:2px">${icon('fist', 18)}</i><i class="parent" style="left:44px;top:10px">${icon('hack', 18)}</i><i style="left:58px;top:50px">${icon('brace', 18)}</i></div>
+      <div><small class="over">Tile actions</small>
+      <h3>Tap, then choose</h3><p>Tap a tile and its actions ring around it: move, force, brace, hack and items. Gold buttons open more choices.</p></div></div>
     ${stories
       .map(
         ([art, title, copy]) => `<div class="story"><div class="story-art"><img alt="" src="${art}"></div>

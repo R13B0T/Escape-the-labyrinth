@@ -3,6 +3,7 @@ function render() {
   syncMusic();
   clearTimeout(toastTimer);
   board.replaceChildren();
+  board.classList.remove('ringing');
   board.inert = !!s.trapResult;
   const p = E.actor(),
     id = s.control ?? s.active,
@@ -103,18 +104,7 @@ function render() {
       const link = el('brace-link' + (prior != null ? ' completing' : ''), i, icon('brace', 18), 'button');
       link.style.translate = `${(cx(p.pos) - cx(i)) / 2 + 22}px ${(cy(p.pos) - cy(i)) / 2 + 22}px`;
       link.setAttribute('aria-label', brace.label + ' · ' + E.at(i));
-      link.onclick = () => {
-        if (busy) return;
-        sheet(
-          'Brace ' + E.at(p.pos) + ' – ' + E.at(i),
-          list([brace]) +
-            '<p>' +
-            (prior != null
-              ? 'Keep this passage open through rotations.'
-              : 'A teammate finishes from either side for 1 AP.') +
-            '</p>',
-        );
-      };
+      link.onclick = () => ringOpen(i, 'brace');
     }
     let b = el('tap', i, '', 'button');
     b.id = 'tap' + i;

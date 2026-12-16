@@ -92,6 +92,8 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     const firstAction = await p.evaluate(() => s.race.started);
     assert.ok(firstAction);
     await tap('#tap11');
+    // A teammate already on the pedestal adds Brace, which opens the ring.
+    if (await p.locator('.ring').count()) await tap('.ring .opt:has-text("Move")');
     await tap('#place');
     assert.deepEqual(await p.evaluate(() => [s.ap, E.secureCount(), trail]), [1, 1, [12, 11]]);
     await p.reload();
@@ -643,7 +645,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('#tap11');
     assert.deepEqual(await p.evaluate(() => [s.ap, s.contributions['11-12']]), [2, 0]);
     await tap('.brace-link.completing');
-    await tap('.sheet .row');
+    await tap('.ring .opt:has-text("Brace")');
     assert.ok(await p.evaluate(() => s.links['11-12']));
     await p.evaluate(() => {
       s.deck.item = ['Trap Disabler'];
@@ -682,12 +684,24 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       trail = [12];
       render();
     });
+    // Move and Brace are both offered, so the tile opens the ring.
     await tap('#tap11');
+    await tap('.ring .opt:has-text("Move")');
     await tap('#place');
-    await tap('#tap11');
-    assert.equal(await p.locator('.lineup .member').count(), 4);
-    assert.equal(await p.locator('.lineup .current').count(), 1);
-    await tap('.sheet .x');
+    const crowd = async () => {
+      await tap('#tap11');
+      if (await p.locator('.ring .opt:has-text("On tile")').count())
+        await tap('.ring .opt:has-text("On tile")');
+      const people = [
+        await p.locator('.ring .person').count(),
+        await p.locator('.ring .person.current').count(),
+      ];
+      await tap('.ring .hub');
+      if (await p.locator('.ring').count()) await tap('.ring .hub');
+      assert.equal(await p.locator('.ring').count(), 0);
+      return people;
+    };
+    assert.deepEqual(await crowd(), [4, 1]);
     await p.evaluate(() => {
       s.monsters = [0, 1, 2].map((id) => ({ id, pos: 11 }));
       render();
@@ -706,9 +720,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       ];
     });
     assert.deepEqual(cluster, [7, true, 2, 2]);
-    await tap('#tap11');
-    assert.equal(await p.locator('.lineup .member').count(), 7);
-    await tap('.sheet .x');
+    assert.deepEqual(await crowd(), [7, 1]);
     // Check the animated path and orientation for a negative quarter turn.
     await p.evaluate(async () => {
       s.monsters = [{ id: 0, pos: 8 }];
@@ -728,6 +740,62 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       [12, 12, 0],
     );
     console.log('Shared pedestal, crowded tile and movement checks passed');
+    // Radial menu: one tap only for a lone Move or Reveal with Quick taps on.
+    await p.evaluate(() => {
+      setup();
+      draft.count = 2;
+      draft.party[0].role = 2;
+      startRun();
+      closeSheet();
+      s.players.forEach((q, i) => (q.pos = i ? 0 : 12));
+      s.monsters = [{ id: 0, pos: 4 }];
+      s.ap = 4;
+      for (const i of [11, 12, 13])
+        Object.assign(s.tiles[i], {
+          seen: true,
+          mask: 15,
+          trap: false,
+          kind: 'floor',
+          tokens: [],
+        });
+      s.tiles[13].kind = 'pedestal';
+      s.tiles[13].tokens = [0];
+      s.hacked = true;
+      quick = true;
+      trail = [12];
+      render();
+    });
+    await tap('#tap11');
+    assert.deepEqual(await p.evaluate(() => [E.player().pos, !!$('.ring')]), [11, false]);
+    await p.evaluate(() => {
+      E.player().pos = 12;
+      quick = false;
+      render();
+    });
+    await tap('#tap11');
+    assert.equal(await p.locator('.ring .opt').count(), 1);
+    await tap('.ring .opt:has-text("Move")');
+    assert.equal(await p.evaluate(() => E.player().pos), 11);
+    await p.evaluate(() => {
+      E.player().pos = 13;
+      quick = true;
+      render();
+    });
+    await tap('#tap13');
+    assert.match(await p.locator('.ring').innerText(), /recall/i);
+    assert.deepEqual(await p.evaluate(() => s.tiles[13].tokens), [0]);
+    await tap('.ring .hub');
+    await p.evaluate(() => {
+      s.hacked = false;
+      render();
+    });
+    await tap('#tap12');
+    if (await p.locator('.ring .opt.parent:has-text("Hack")').count())
+      await tap('.ring .opt.parent:has-text("Hack")');
+    assert.equal(await p.locator('.ring .opt:has-text("180°")').count(), 1);
+    await tap('.ring .opt:has-text("90°")');
+    assert.deepEqual(await p.evaluate(() => [s.hacked, !!$('.ring')]), [true, false]);
+    console.log('Radial tile menu, Quick taps and Hack choices passed');
     // Standard game, C3 to a hidden trap at D3. Force the draw and any rolls.
     const trigger = async (card, rolls, capped = false) => {
       await p.evaluate(
@@ -883,7 +951,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
             if (s.ap !== 4 || !E.fieldAt(11)) throw Error('Sunbeam did not move');
           }
           if (i === 8) {
-            Object.assign(s.tiles[12], { kind: 'floor', searched: false, seen: true });
+            Object.assign(s.tiles[12], {
+              kind: 'floor',
+              searched: false,
+              seen: true,
+            });
             for (const j of E.adjacent[12]) s.tiles[j].seen = false;
             E.options(12)
               .find((a) => a.type === 'search')
@@ -905,7 +977,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
               throw Error('Briar field');
           }
           if (i === 11) {
-            Object.assign(s.tiles[12], { kind: 'pedestal', seen: true, tokens: [1] });
+            Object.assign(s.tiles[12], {
+              kind: 'pedestal',
+              seen: true,
+              tokens: [1],
+            });
             s.monsters = [];
             E.options(12)
               .find((a) => a.type === 'place')
@@ -964,7 +1040,12 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       closeSheet();
       s.players.forEach((q, i) => (q.pos = 11 + i));
       for (const i of [11, 12])
-        Object.assign(s.tiles[i], { kind: 'floor', mask: 5, seen: true, trap: false });
+        Object.assign(s.tiles[i], {
+          kind: 'floor',
+          mask: 5,
+          seen: true,
+          trap: false,
+        });
       s.gate = 14;
       Object.assign(s.tiles[14], { kind: 'gate', seen: true });
       s.ap = 4;
@@ -977,7 +1058,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     );
     assert.equal(overlap, false);
     await tap('.brace-link');
-    await tap('.sheet .row');
+    await tap('.ring .opt:has-text("Brace")');
     assert.deepEqual(await p.evaluate(() => [s.ap, s.contributions['11-12'], E.blocked(11, 12)]), [
       3,
       0,
@@ -989,7 +1070,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       render();
     });
     await tap('.brace-link.completing');
-    await tap('.sheet .row');
+    await tap('.ring .opt:has-text("Brace")');
     assert.deepEqual(await p.evaluate(() => [s.ap, s.links['11-12'], E.blocked(11, 12), s.stats.braced]), [
       3,
       true,
