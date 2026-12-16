@@ -1,36 +1,63 @@
-// One illustrated bulletin per installed build. A challenge link takes priority.
+// One illustrated bulletin per issue. It opens on every load until the player
+// marks it read. A first visit counts as read: there is nothing new to them.
 const newsKey = 'labyrinth-news-build';
+const newsIssue = 'ring-2026-12-16';
 function updateNews() {
   let showUpdate = false;
   try {
     const previous = localStorage.getItem(newsKey);
-    // Before bulletins existed the saved run, player profile and refresh URL
-    // were the only evidence of an upgrade. Don't interrupt a first visit.
     const returning =
       s ||
       localStorage.getItem(profileKey) ||
       localStorage.getItem(reminderKey) ||
       new URLSearchParams(location.search).has('refresh');
-    showUpdate = previous ? previous !== buildId : !!returning;
+    if (!previous && !returning) localStorage.setItem(newsKey, newsIssue);
+    else showUpdate = previous !== newsIssue;
     if (showUpdate && $('#overlay.on')) return;
-    localStorage.setItem(newsKey, buildId);
   } catch {
     return;
   }
   if (showUpdate) news();
 }
+function closeNews() {
+  if ($('#news-read')?.checked)
+    try {
+      localStorage.setItem(newsKey, newsIssue);
+    } catch {}
+  closeSheet();
+}
 function news() {
+  const img = (src) => `<img alt="" src="${src}">`;
   const stories = [
-    [roleArt(5), 'Search results', 'See your find, a curse or an empty search before returning to the maze.'],
     [
-      roleArt(12),
-      'The Rogue joins the Isles',
-      'Disarm traps in Cursed Catacombs, Briar Maze and Storm Watch.',
+      img('@item-torch.webp@'),
+      'Your pack, in a ring',
+      'Tap Pack and your items fan out with their count top right and cost underneath. Tap one to use it.',
     ],
     [
-      roleArt(0),
-      'Daily teams',
-      'Look for the Rogue on Wednesdays and Saturdays. Everyone plays the same maze and team.',
+      icon('search', 30),
+      'Every action in the ring',
+      'Search, Place token, Secure together, Escape and abilities now live in the ring. Gold dots on your tile mean it has actions, cyan for the big ones.',
+    ],
+    [
+      icon('fist', 30),
+      'See banked AP',
+      'Forced crossings show pips for AP banked and still owed, with lines like “Pay 1 now · 1 later”. A gold tag marks part-paid crossings.',
+    ],
+    [
+      img('@minotaur.webp@'),
+      'Up next',
+      'Portraits under your name show who plays next and when the Minotaur hunts.',
+    ],
+    [
+      img(roleArt(0)),
+      'A clearer party view',
+      'Tap the round counter for secured, gate and rotation tiles, and a card per explorer.',
+    ],
+    [
+      icon('brace', 30),
+      'Brace against walls',
+      'Start a brace only where a wall blocks the way. Finish it from either side, even after a rotation opens the path.',
     ],
   ];
   sheet(
@@ -42,11 +69,12 @@ function news() {
       <h3>Tap, then choose</h3><p>Tap a tile and its actions ring around it: move, force, brace, hack and items. Gold buttons open more choices.</p></div></div>
     ${stories
       .map(
-        ([art, title, copy]) => `<div class="story"><div class="story-art"><img alt="" src="${art}"></div>
+        ([art, title, copy]) => `<div class="story"><div class="story-art">${art}</div>
        <div><strong>${title}</strong><p>${copy}</p></div></div>`,
       )
       .join('')}
-    <button class="gold" id="news-close" onclick="closeSheet()">Got it</button>
+    <label class="news-read"><input type="checkbox" id="news-read"> Mark as read · stop showing this</label>
+    <button class="gold" id="news-close" onclick="closeNews()">Got it</button>
     <small class="issue">Build ${buildId}</small>`,
   );
   $('.sheet').classList.add('news');

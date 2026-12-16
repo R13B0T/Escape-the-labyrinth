@@ -277,7 +277,7 @@ function drawRegion(index) {
 }
 function sheet(title, body) {
   if (busy) return;
-  if (typeof ringClose === 'function' && board) ringClose();
+  if (typeof ringClose === 'function' && board) ringClose(), packClose();
   let o = $('#overlay');
   o.innerHTML =
     '<div class="sheet" role="dialog"><button class="x" aria-label="Close" onclick="closeSheet()">' +

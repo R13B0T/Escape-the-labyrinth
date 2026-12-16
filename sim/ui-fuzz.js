@@ -30,6 +30,14 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       await p.tap(sel);
       await p.waitForFunction(() => !busy);
     };
+    // Every board action now lives in the tile ring. Open a gold group first if needed.
+    const ringAct = async (type, tile, text) => {
+      if (tile == null) tile = await p.evaluate(() => E.actor().pos);
+      await tap('#tap' + tile);
+      const parent = `.ring .opt.parent[data-type="${type}"]`;
+      if (await p.locator(parent).count()) await tap(parent);
+      await tap(`.ring .opt[data-type="${type}"]` + (text ? `:has-text("${text}")` : ''));
+    };
     await p.goto('http://127.0.0.1:' + server.address().port + '/');
     await tap('#install-tip [aria-label="Dismiss reminder"]');
     assert.equal(await p.locator('#install-tip').isVisible(), false);
@@ -87,14 +95,14 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       trail = [12];
       render();
     });
-    await tap('#search');
+    await ringAct('search');
     await tap('#search-continue');
     const firstAction = await p.evaluate(() => s.race.started);
     assert.ok(firstAction);
     await tap('#tap11');
     // A teammate already on the pedestal adds Brace, which opens the ring.
     if (await p.locator('.ring').count()) await tap('.ring .opt:has-text("Move")');
-    await tap('#place');
+    await ringAct('place');
     assert.deepEqual(await p.evaluate(() => [s.ap, E.secureCount(), trail]), [1, 1, [12, 11]]);
     await p.reload();
     await tap('#resume');
@@ -102,7 +110,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.evaluate(() => s.race.started), firstAction);
     assert.equal(await p.locator('.thread').count(), 1);
     await tap('#pack');
-    await tap('.sheet button:has-text("Recall from")');
+    await tap('.pack-ring .opt[data-type="recall"]');
     assert.deepEqual(await p.evaluate(() => s.tiles[11].tokens), [1]);
     await hear('hunt');
     const beforeHunt = await p.evaluateHandle(() => playing.source);
@@ -124,7 +132,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         render();
       });
       if (i === 0) await hear('gate');
-      await tap('#escape');
+      await ringAct('escape');
       assert.equal(await p.evaluate(() => s.won), true);
       assert.ok(await p.evaluate(() => s.personalBest && record.chapterTimes[s.chapter] === s.race.elapsed));
       if (i === 5) {
@@ -231,7 +239,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     console.log('Continuous Minotaur Hunt through exploration, menu and gate music, and mute passed');
     const started = await p.evaluate(() => s.race.started);
     assert.ok(started);
-    await tap('#search');
+    await ringAct('search');
     assert.ok(await p.locator('#overlay.on .search-result').isVisible());
     const seed = await p.evaluate(() => s.stream.value);
     const next = await p.evaluate(() => E.rng());
@@ -248,7 +256,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       s.players.slice(1).forEach((q) => (q.escaped = true));
       render();
     });
-    await tap('#escape');
+    await ringAct('escape');
     const elapsed = await p.evaluate(() => s.race.elapsed);
     assert.ok(elapsed >= 93000);
     await p.evaluate(() =>
@@ -329,6 +337,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await p.reload();
     await p.waitForSelector('#news-close');
     assert.ok((await p.locator('.news img').count()) >= 3);
+    // The bulletin reopens on every load until it is marked read.
+    await tap('#news-close');
+    await p.reload();
+    await p.waitForSelector('#news-close');
+    await tap('#news-read');
     await tap('#news-close');
     await p.reload();
     await p.waitForSelector('#resume');
@@ -399,7 +412,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         render();
       }, roll);
       const ap = await p.evaluate(() => s.ap);
-      await tap('#hunter');
+      await ringAct('hunter', 13);
       assert.equal(await p.locator('#overlay.on .repel-failed').count(), roll <= 2 ? 1 : 0);
       if (roll <= 2) {
         assert.equal(await p.locator('.repel-failed h2').textContent(), 'Repel failed');
@@ -417,7 +430,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       for (const j of E.adjacent[12]) s.tiles[j].collapsed = true;
       render();
     });
-    await tap('#hunter');
+    await ringAct('hunter', 12);
     await tap('#repel-continue');
     assert.deepEqual(await p.evaluate(() => [s.ap, s.monsters[0].pos]), [0, 12]);
     console.log('Missed, blocked and successful Repel outcomes passed');
@@ -461,7 +474,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         },
         [name, role],
       );
-      await tap('#search');
+      await ringAct('search');
       assert.equal(await p.evaluate(() => s.ap), 0);
       const result = p.locator('#overlay.on .search-result.found');
       assert.ok((await result.locator('h2').textContent()).includes(name));
@@ -473,7 +486,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         await tap('#resume');
       }
       await tap('#pack');
-      const item = '.sheet .row:has-text("' + name + '")';
+      const item = '.pack-ring .opt:has-text("' + name + '")';
       assert.match(await p.locator(item).innerText(), /0 AP/);
       await tap(item);
       if (await p.evaluate(() => Boolean(mode))) await tap('#tap' + target);
@@ -508,7 +521,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         });
         for (const i of [1, 2, 3]) {
           await tap('#pack');
-          await tap('.sheet .row:has-text("Torch")');
+          await tap('.pack-ring .opt:has-text("Torch")');
           if (await p.evaluate(() => Boolean(mode))) await tap('#tap' + i);
           assert.deepEqual(await p.evaluate((i) => [s.tiles[i].seen, s.ap, E.player().starterCount], i), [
             true,
@@ -531,7 +544,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         s.ap = 2;
         render();
       }, outcome);
-      await tap('#search');
+      await ringAct('search');
       const result = p.locator('#overlay.on .search-result');
       assert.match(
         await result.innerText(),
@@ -606,8 +619,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       ),
     );
     assert.ok(await p.evaluate(() => !E.options(13).some((a) => a.type === 'disarm')));
-    await tap('#disarm');
-    await tap('#tap12');
+    await ringAct('disarm', 12);
     await p.reload();
     await tap('#resume');
     assert.deepEqual(
@@ -627,7 +639,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       trail = [11];
       render();
     });
-    await tap('#guide');
+    await ringAct('guide', 12);
     assert.deepEqual(await p.evaluate(() => [s.control, s.ap, known.some((a) => a.type === 'disarm')]), [
       0,
       4,
@@ -640,9 +652,13 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       true,
       12,
     ]);
-    await tap('#guide');
-    await tap('#brace');
-    await tap('#tap11');
+    // Braces start only against a wall: close B3's east exit toward the guided explorer.
+    await p.evaluate(() => {
+      s.tiles[11].mask = 13;
+      render();
+    });
+    await ringAct('guide', 12);
+    await ringAct('brace', 11);
     assert.deepEqual(await p.evaluate(() => [s.ap, s.contributions['11-12']]), [2, 0]);
     await tap('.brace-link.completing');
     await tap('.ring .opt:has-text("Brace")');
@@ -651,8 +667,8 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       s.deck.item = ['Trap Disabler'];
       E.rng = () => 0.6;
     });
-    await tap('#guide');
-    await tap('#search');
+    await ringAct('guide', 12);
+    await ringAct('search');
     assert.match(await p.locator('.find-pack').innerText(), /Myra’s pack/);
     await tap('#search-continue');
     assert.deepEqual(await p.evaluate(() => [s.ap, s.players[0].items, s.players[1].items]), [
@@ -687,7 +703,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     // Move and Brace are both offered, so the tile opens the ring.
     await tap('#tap11');
     await tap('.ring .opt:has-text("Move")');
-    await tap('#place');
+    await ringAct('place');
     const crowd = async () => {
       await tap('#tap11');
       if (await p.locator('.ring .opt:has-text("On tile")').count())
@@ -795,7 +811,27 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.locator('.ring .opt:has-text("180°")').count(), 1);
     await tap('.ring .opt:has-text("90°")');
     assert.deepEqual(await p.evaluate(() => [s.hacked, !!$('.ring')]), [true, false]);
-    console.log('Radial tile menu, Quick taps and Hack choices passed');
+    // Braces start only against a wall, but finish even after a rotation opens the edge.
+    const braces = await p.evaluate(() => {
+      s.ap = 4;
+      s.contributions = {};
+      s.links = {};
+      s.players[0].pos = 12;
+      s.players[1].pos = 13;
+      s.tiles[12].mask = 15;
+      s.tiles[13].mask = 15;
+      const open = E.options(13).some((a) => a.type === 'brace');
+      s.tiles[13].mask = 7;
+      const wall = E.options(13).some((a) => a.type === 'brace');
+      s.contributions['12-13'] = 1;
+      s.tiles[13].mask = 15;
+      const finish = E.options(13).some((a) => a.type === 'brace' && /Finish/.test(a.label));
+      s.contributions = {};
+      render();
+      return [open, wall, finish];
+    });
+    assert.deepEqual(braces, [false, true, true]);
+    console.log('Radial tile menu, Quick taps and Hack choices and brace rules passed');
     // Standard game, C3 to a hidden trap at D3. Force the draw and any rolls.
     const trigger = async (card, rolls, capped = false) => {
       await p.evaluate(
@@ -1119,31 +1155,30 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       trail = [12];
       render();
     });
-    assert.equal(await p.locator('#place').isVisible(), true);
-    assert.match(await p.locator('#secure').innerText(), /Secure together/);
-    await tap('#secure');
-    assert.equal(await p.locator('.sheet .row').count(), 2);
-    await tap('.sheet .row:has-text("Alex")');
+    await tap('#tap12');
+    assert.equal(await p.locator('.ring .opt[data-type="place"]').count(), 1);
+    await tap('.ring .opt.parent[data-type="secure"]');
+    assert.equal(await p.locator('.ring .opt[data-type="secure"]').count(), 2);
+    await tap('.ring .opt[data-type="secure"]:has-text("Alex")');
     assert.deepEqual(await p.evaluate(() => [s.ap, s.tiles[12].tokens]), [2, [0, 2]]);
-    assert.equal(await p.locator('#secure').count(), 0);
+    assert.equal(await p.evaluate(() => known.some((a) => a.type === 'secure')), false);
     await p.evaluate(() => {
       s.tiles[12].tokens = [];
       s.players[2].pos = 7;
       s.ap = 1;
       render();
     });
-    assert.match(await p.locator('#secure').innerText(), /Secure with Thalia/);
-    await tap('#secure');
-    assert.equal(await p.evaluate(() => s.ap), 1);
-    await tap('.sheet .row:has-text("Bank")');
+    await tap('#tap12');
+    assert.match(await p.locator('.ring .opt[data-type="secure"]').innerText(), /Bank 1/);
+    await tap('.ring .opt[data-type="secure"]');
     assert.deepEqual(await p.evaluate(() => [s.ap, s.tiles[12].tokens]), [0, []]);
     await p.evaluate(() => {
       s.ap = 4;
       render();
     });
-    await tap('#secure');
+    await ringAct('secure');
     assert.deepEqual(await p.evaluate(() => [s.ap, s.tiles[12].tokens]), [3, [0, 1]]);
-    await tap('#shore');
+    await ringAct('shore');
     // D3 would spin 180 degrees without changing its exits. D1 is outside the braces.
     await p.evaluate(() => {
       const rolls = [0.39, 0.4, 0.26, 0.025, 0.08];

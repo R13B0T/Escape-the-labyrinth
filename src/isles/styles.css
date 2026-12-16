@@ -3304,6 +3304,53 @@ input:focus {
   color: #ff8f7a;
   text-transform: none;
 }
+.ring .opt.person em small {
+  color: #ff8f7a;
+}
+.ring .opt.note em small {
+  color: #9ffff0;
+}
+.ring .pips {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 3px 0 1px;
+}
+.ring .pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.4px solid #9ffff0;
+  background: #020c0f;
+}
+.ring .pips i.banked {
+  border-color: #fff1c4;
+  background: var(--gold);
+  box-shadow: 0 0 5px #f7ca82;
+}
+.ring .pips i.paying {
+  background: #71f8e2;
+  box-shadow: 0 0 5px #66ffea;
+}
+.bank-mark {
+  position: absolute;
+  z-index: 11;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.bank-mark span {
+  font: 700 10.5px/1 Sans;
+  color: #2a1a05;
+  padding: 4px 7px;
+  border-radius: 9px;
+  white-space: nowrap;
+  background: linear-gradient(#ffe3a6, #e0a956);
+  border: 1px solid #fff1c4;
+  box-shadow: 0 0 8px #f7ca8299, 0 2px 4px #000c;
+}
 @keyframes ring-pop {
   from {
     opacity: 0;
@@ -3353,4 +3400,304 @@ input:focus {
   border: 1.6px solid #74ffea;
   border-radius: 6px;
   box-shadow: inset 0 0 10px #25ffd0;
+}
+
+/* Dock: the pack is the only command beside End turn. */
+.cmd.satchel-btn {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  flex: 1;
+  margin-right: 14px;
+  padding: 6px 12px;
+  min-height: 56px;
+  border-radius: 14px;
+  border: 1px solid #f7ca8255;
+  background: linear-gradient(#0d2f36d9, #04191fd9);
+  box-shadow: inset 0 0 12px #00000080;
+  font: 15px Title, serif;
+  letter-spacing: 0.5px;
+}
+.cmd.satchel-btn b {
+  left: 30px;
+  top: 2px;
+}
+.satchel-btn .thumbs {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.satchel-btn .thumbs i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#0a3a37, #020c0f 72%);
+  border: 1px solid #9ffff088;
+  overflow: hidden;
+}
+.satchel-btn .thumbs img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.wide .dock .cmd.satchel-btn {
+  min-width: 0;
+  margin-right: 10px;
+}
+/* A gold beacon on your own tile when the ring has actions for it. */
+.own-cue {
+  position: absolute;
+  z-index: 8;
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 6px 7px;
+  pointer-events: none;
+}
+.own-cue i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 5px #ffb020;
+  animation: pulse 1.2s infinite alternate;
+}
+.own-cue.urgent i {
+  background: #9ffff0;
+  box-shadow: 0 0 6px #66ffea;
+}
+#board.ringing .own-cue {
+  opacity: 0;
+}
+/* Pack ring: items fan up from the Pack button over a dimmed screen. */
+.pack-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  background: linear-gradient(transparent 20%, #00080ad0 75%);
+  animation: fade 0.18s both;
+}
+.pack-ring .hub {
+  border-color: var(--gold);
+}
+.ring .opt.item > img {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.ring .opt.item b {
+  right: -8px;
+}
+.ring .opt.item.off > img {
+  opacity: 0.7;
+}
+/* Party sheet: objective tiles and explorer cards. */
+.goals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+.goal {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 11px 6px 10px;
+  min-height: 92px;
+  border-radius: 12px;
+  border: 1px solid #f7ca8244;
+  background: linear-gradient(#0d2f36, #04191f);
+  color: #f7cd8b;
+  text-align: center;
+}
+.goal.lit {
+  border-color: #9ffff0;
+  color: var(--cyan);
+  box-shadow: 0 0 12px #66ffea55;
+}
+.goal .gems {
+  height: 24px;
+  gap: 7px;
+}
+.goal strong {
+  font: 600 15px Title, serif;
+  color: #fff2d8;
+}
+.goal small {
+  font-size: 10.5px;
+  letter-spacing: 0.4px;
+  color: #a8cbc8;
+  line-height: 1.2;
+}
+.crew {
+  display: grid;
+  gap: 8px;
+}
+.crew-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #92abaf40;
+  border-left: 3px solid var(--owner);
+  background: linear-gradient(90deg, #0d2f36, #04191f);
+}
+.crew-card.current {
+  border-color: #ffcf6f;
+  border-left-color: var(--owner);
+  box-shadow: 0 0 12px #ffb02033;
+}
+.crew-card .bust {
+  width: 52px;
+  height: 52px;
+  border-color: var(--owner);
+}
+.crew-who strong {
+  display: block;
+  font: 600 16px Title, serif;
+  color: #fff2d8;
+}
+.crew-who small {
+  color: #ffce8c;
+  font-size: 12px;
+}
+.crew-stats {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+.crew-where {
+  font: 700 13px Sans;
+  color: var(--cyan);
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: #020c0fb0;
+  border: 1px solid #9ffff055;
+}
+.crew-card.down .crew-where,
+.crew-card.lost .crew-where {
+  color: #ff8f7a;
+  border-color: #ff8f7a66;
+}
+.crew-card.escaped .crew-where {
+  color: var(--gold);
+  border-color: #f7ca8266;
+}
+.crew-card details {
+  grid-column: 1 / -1;
+}
+.crew-card summary {
+  font-size: 12px;
+  color: var(--gold);
+  letter-spacing: 0.6px;
+  cursor: pointer;
+}
+.crew-card details p {
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+/* Turn order under the explorer's role and tokens. Icons that do not fit
+   wrap onto a hidden second line, so only whole icons show. */
+.actor .who {
+  flex: 1;
+  min-width: 0;
+}
+.who .queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  margin-top: 5px;
+  overflow: hidden;
+}
+.queue em {
+  font: 600 10px Sans;
+  font-style: normal;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #a8cbc8;
+  margin-right: 1px;
+}
+.queue i {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--seat, var(--gold));
+  background: radial-gradient(#954021, #311613);
+}
+.queue i img {
+  width: 150%;
+  height: 160%;
+  object-fit: contain;
+  object-position: 50% 8%;
+  margin-top: 30%;
+}
+.queue i + i:before {
+  content: '';
+}
+.queue i.hunt-turn {
+  border-color: #ff6a3a;
+  color: #ffb08f;
+  background: radial-gradient(#5a1a0c, #1e0805);
+  box-shadow: 0 0 6px #ff5a2a88;
+}
+.wide .who .queue i {
+  width: 19px;
+  height: 19px;
+}
+.wide .queue em {
+  display: none;
+}
+.wide .who .queue {
+  gap: 4px;
+  height: 19px;
+}
+
+/* What's new: tick to stop it reopening on every load. */
+.news-read {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 2px 10px;
+  font-size: 14px;
+  color: #d3e3da;
+}
+.news-read input {
+  appearance: none;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 6px;
+  border: 1.5px solid var(--gold);
+  background: #020c0f;
+  display: grid;
+  place-items: center;
+}
+.news-read input:checked {
+  background: linear-gradient(#ffe3a6, #e0a956);
+  box-shadow: 0 0 8px #f7ca8288;
+}
+.news-read input:checked:after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid #2a1a05;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
 }

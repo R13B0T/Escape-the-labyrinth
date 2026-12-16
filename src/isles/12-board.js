@@ -4,6 +4,7 @@ function render() {
   clearTimeout(toastTimer);
   board.replaceChildren();
   board.classList.remove('ringing');
+  packClose();
   board.inert = !!s.trapResult;
   const p = E.actor(),
     id = s.control ?? s.active,
@@ -122,6 +123,21 @@ function render() {
     );
     b.onclick = () => tap(i);
   }
+  // Remind the explorer where they have AP banked toward a forced crossing.
+  for (const [key, paid] of Object.entries(p.projects || {})) {
+    const [kind, a, b] = key.split('-');
+    if (kind !== 'cross' || !paid) continue;
+    const mark = el('bank-mark', +a, `<span>${paid} banked</span>`);
+    mark.style.translate = `${(cx(+b) - cx(+a)) / 2}px ${(cy(+b) - cy(+a)) / 2}px`;
+    mark.setAttribute('aria-label', paid + ' AP banked toward crossing ' + E.at(+a) + ' to ' + E.at(+b));
+  }
+  // With actions living in the ring, show when your own tile has something to do.
+  const own = options[p.pos]?.filter((a) => !a.disabled && !['move', 'reveal'].includes(a.type)) || [];
+  if (own.length && !mode && !busy && !over) {
+    const urgent = own.some((a) => ['escape', 'place', 'secure', 'rescue'].includes(a.type));
+    const cue = el('own-cue' + (urgent ? ' urgent' : ''), p.pos, '<i></i><i></i><i></i>');
+    cue.setAttribute('aria-hidden', 'true');
+  }
   if (!guiding && trail.length > 1) {
     let d = trail.map((i, j) => (j ? ' L' : 'M') + (cx(i) + 38) + ' ' + (cy(i) + 43)).join('');
     board.insertAdjacentHTML(
@@ -153,7 +169,6 @@ function render() {
     s.players.map((_, j) => '<i class="gem ' + (j < E.secureCount() ? 'lit' : '') + '"></i>').join('') +
     '</div></div>';
   $('.party-panel').innerHTML = partyPanel();
-  $('.dock').classList.remove('with-team');
   if (s.trapResult) return showTrap(s.trapResult);
   let actor =
     `<button class="actor" style="--owner:${ownerColour(id)}" onclick="progress()"><div class="bust"><img src="` +
@@ -165,56 +180,29 @@ function render() {
     ' · ' +
     E.at(p.pos) +
     `<span class="pocket" aria-label="${E.available(id)} tokens left">${[0, 1].map((j) => `<i class="${j < E.available(id) ? 'held' : ''}"></i>`).join('')}</span>` +
-    '</small></div><div class="vitals"><div class="life">' +
+    '</small>' +
+    turnQueue() +
+    '</div><div class="vitals"><div class="life">' +
     [0, 1, 2, 3, 4].map((j) => icon('heart', 15, j < p.hp ? 'currentColor' : 'none')).join('') +
     '</div><div class="actions">' +
     Array.from({ length: Math.max(4, s.ap) }, (_, i) => i + 1)
       .map((j) => '<i class="ap ' + (s.ap >= j ? 'full' : '') + '"></i>')
       .join('') +
     ' AP</div></div></button>';
-  let has = (t) => known.some((a) => a.type == t && !a.disabled);
-  let [ability, title, pic] = {
-    0: ['guide', 'Guide', 'compass'],
-    1: ['heal', 'Heal', 'heal'],
-    2: ['hack', 'Hack', 'hack'],
-    4: ['shore', s.engineer ? 'Shored up' : 'Shore up', 'shield'],
-    6: ['sense', 'Sense', 'sense'],
-    8: ['hunter', 'Repel', 'bull'],
-    12: ['disarm', s.disarmed ? 'Used' : 'Disarm', 'key'],
-  }[p.role] || ['role', 'Ability', 'mark'];
-  const partners = known.filter((a) => a.type === 'secure');
-  const teamAction = !mode && !over && partners.length ? secureButton(partners) : '';
-  let primary = ['escape', 'place', 'rescue', 'search'].find(has) || 'search';
-  function cmd(type, title, pic = type, extras = '') {
-    return (
-      '<button id="' +
-      type +
-      '" class="cmd ' +
-      (primary == type && type != 'search' ? 'call' : '') +
-      '" onclick="runCommand(\'' +
-      type +
-      '\')" ' +
-      (type != 'pack' && type != 'role' && !has(type) ? 'disabled' : '') +
-      '>' +
-      icon(pic, 27) +
-      extras +
-      title +
-      '</button>'
-    );
-  }
-  $('.dock').classList.toggle('with-team', !!teamAction);
+  // The ring handles every board action. The dock keeps the explorer, their
+  // pack and End turn, plus Cancel while choosing a tile or guiding.
+  const thumbs = [...new Set(p.items)]
+    .slice(0, 4)
+    .map((name) => `<i>${itemArt(name, 22)}</i>`)
+    .join('');
+  const satchel =
+    `<button id="pack" class="cmd satchel-btn" onclick="runCommand('pack')">${icon('pack', 27)}` +
+    (p.items.length ? '<b>' + p.items.length + '</b>' : '') +
+    `<span>${guiding ? esc(p.name) + '’s pack' : 'Pack'}</span>${thumbs ? `<span class="thumbs">${thumbs}</span>` : ''}</button>`;
   let end = guiding
     ? '<button id="cancel-guide" class="gold" onclick="stopTarget()">Cancel</button>'
     : '<button id="end" class="gold" onclick="finishTurn()">End turn</button>';
-  let bar =
-    cmd(
-      primary,
-      { escape: 'Escape', search: 'Search', place: 'Place token', rescue: 'Rescue' }[primary],
-      primary == 'rescue' ? 'heal' : primary,
-    ) +
-    cmd('pack', 'Pack', 'pack', p.items.length ? '<b>' + p.items.length + '</b>' : '') +
-    (guiding ? cmd('brace', 'Brace') : cmd(ability, title, pic)) +
-    end;
+  let bar = satchel + end;
   if (s.pendingTurn)
     bar =
       '<button class="cmd" onclick="act(known[0])">' +
@@ -229,11 +217,39 @@ function render() {
       'Cancel</button><h3>Choose a tile</h3>' +
       icon(mode == 'hack' ? 'hack' : 'gem', 30);
   if (over) bar = '<button class="gold" style="margin:auto" onclick="result()">Results</button>';
-  $('.dock').innerHTML = actor + teamAction + '<div class="commands">' + bar + '</div>';
+  $('.dock').innerHTML = actor + '<div class="commands">' + bar + '</div>';
   notice();
   if (over) result();
   else if (s.hold) handoff();
   else if (warning) notice('Storage unavailable · session only');
+}
+// Upcoming turns after the current one, with the Minotaur hunt where it falls.
+function turnQueue() {
+  const seats = s.players.map((_, j) => j).filter((j) => E.inMaze(s.players[j]));
+  if (!seats.length || s.won || s.lost) return '';
+  const each = !E.mode().roundHunt,
+    last = seats[seats.length - 1],
+    start = Math.max(0, seats.indexOf(s.active)),
+    queue = [];
+  if (each || s.active === last) queue.push('hunt');
+  for (let k = 1; queue.length < 5 && k <= seats.length * 2; k++) {
+    const seat = seats[(start + k) % seats.length];
+    queue.push(seat);
+    if (each || seat === last) queue.push('hunt');
+  }
+  const names = queue.slice(0, 5).map((q) => (q === 'hunt' ? 'Minotaur hunt' : s.players[q].name));
+  return (
+    `<span class="queue" aria-label="Next turns: ${esc(names.join(', '))}"><em>Next</em>` +
+    queue
+      .slice(0, 5)
+      .map((q) =>
+        q === 'hunt'
+          ? `<i class="hunt-turn">${icon('bull', 13)}</i>`
+          : `<i style="--seat:${ownerColour(q)}"><img alt="" src="${roleArt(s.players[q].role)}"></i>`,
+      )
+      .join('') +
+    '</span>'
+  );
 }
 function notice(text) {
   clearTimeout(toastTimer);

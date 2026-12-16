@@ -53,14 +53,37 @@ function ringAction(a, sub) {
   } else if (a.type === 'curse') {
     art = icon(a.dir < 0 ? 'left' : 'right', 24);
     label = a.dir < 0 ? 'Turn left' : 'Turn right';
+  } else if (a.type === 'secure' && !sub) {
+    art = portrait(a.partner);
+    label = 'Secure';
   } else if (sub && seat != null) {
     art = portrait(seat);
     label = s.players[seat].name;
   } else if (sub && a.monster != null) label = a.monster ? 'Roaming' : 'Large';
+  // Banked actions (forced crossings, joint placements) show progress as pips:
+  // gold is already banked, cyan is paid by this tap, hollow is still owed.
+  let cost = ringCost(a),
+    small = '',
+    pips = null;
+  if (a.project) {
+    const total = a.banked + a.cost,
+      pay = Math.min(s.ap, a.cost);
+    pips = Array.from({ length: total }, (_, k) =>
+      k < a.banked ? 'banked' : k < a.banked + pay ? 'paying' : '',
+    );
+    if (a.cost > s.ap && s.ap) {
+      cost = 'Bank ' + s.ap;
+      small = 'Pay ' + pay + ' now · ' + (a.cost - pay) + ' later';
+    } else if (a.banked) small = a.banked + ' of ' + total + ' banked';
+  }
   return {
+    type: a.type,
     art,
     label,
-    cost: ringCost(a),
+    cost,
+    small,
+    pips,
+    note: !!small,
     off: a.disabled,
     face: sub && seat != null ? ownerColour(seat) : '',
     run: () => (a.disabled ? notice(a.label + (a.price ? ' · ' + a.price : '')) : (ringClose(), act(a))),
@@ -101,6 +124,7 @@ function ringOpen(i, open = null) {
             ...ringAction(g.items[0]),
             cost: '',
             off: g.items.every((a) => a.disabled),
+            art: icon(ringLook[g.type]?.[0] || 'mark', 24),
             parent: true,
             run: () => ringOpen(i, g.type),
           }
@@ -112,6 +136,7 @@ function ringOpen(i, open = null) {
           .slice(0, 2)
           .map((q) => portrait(q.img))
           .join('')}</span>`,
+        type: 'party',
         label: 'On tile',
         cost: people.length + '',
         parent: true,
@@ -122,8 +147,9 @@ function ringOpen(i, open = null) {
   const x = cx(i) + 38,
     y = cy(i) + 38,
     n = petals.length,
-    radius = n > 5 ? 92 : 80,
-    step = n > 1 ? Math.min(62, 300 / (n - 1)) : 0,
+    tall = petals.some((p) => p.small),
+    radius = n > 5 || tall ? 92 : 80,
+    step = n > 1 ? Math.min(tall ? 76 : 62, 300 / (n - 1)) : 0,
     centre = Math.abs(x - 190) + Math.abs(y - 190) < 1 ? -90 : (Math.atan2(190 - y, 190 - x) * 180) / Math.PI,
     start = centre - ((n - 1) * step) / 2;
   const veil = document.createElement('div');
@@ -141,13 +167,21 @@ function ringOpen(i, open = null) {
   hub.innerHTML = icon(back ? 'back' : 'close', 17);
   hub.onclick = () => (back ? ringOpen(i) : ringClose());
   ring.append(hub);
-  // Fill the fan in reading order, top to bottom then left to right.
+  placePetals(ring, petals, start, step, radius);
+  board.classList.add('ringing');
+  board.append(veil, ring);
+  const kind = s.tiles[i].seen ? E.tileType(i) : 'unexplored';
+  notice(E.at(i) + ' · ' + kind[0].toUpperCase() + kind.slice(1));
+  return true;
+}
+// Shared by the tile ring and the pack ring. Fills the fan in reading order.
+function placePetals(ring, petals, start, step, radius, leftToRight = false) {
   const spots = petals
     .map((_, k) => {
       const angle = ((start + k * step) * Math.PI) / 180;
       return [Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius)];
     })
-    .sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+    .sort((a, b) => (leftToRight ? a[0] - b[0] : a[1] - b[1] || a[0] - b[0]));
   petals.forEach((p, k) => {
     const [dx, dy] = spots[k];
     const b = document.createElement('button');
@@ -155,27 +189,111 @@ function ringOpen(i, open = null) {
       'opt' +
       (p.parent ? ' parent' : '') +
       (p.person ? ' person' : '') +
+      (p.item ? ' item' : '') +
       (p.current ? ' current' : '') +
-      (p.off ? ' off' : '');
+      (p.off ? ' off' : '') +
+      (p.note ? ' note' : '');
     b.style.cssText = `left:${dx}px;top:${dy}px;--fx:${-dx}px;--fy:${-dy}px${p.face ? ';--face:' + p.face : ''}`;
     b.setAttribute('aria-label', p.label + (p.small ? ' · ' + p.small : '') + (p.cost ? ' · ' + p.cost : ''));
+    if (p.type) b.dataset.type = p.type;
     if (p.off) b.setAttribute('aria-disabled', 'true');
     b.innerHTML =
       p.art +
       (p.cost ? `<b>${p.cost}</b>` : '') +
-      `<em>${p.label}${p.small ? `<small>${p.small}</small>` : ''}</em>`;
+      `<em>${p.label}${p.pips ? `<span class="pips">${p.pips.map((kind) => `<i class="${kind}"></i>`).join('')}</span>` : ''}${p.small ? `<small>${p.small}</small>` : ''}</em>`;
     b.onclick = (e) => {
       e.stopPropagation();
       if (!busy) p.run();
     };
     ring.append(b);
   });
-  board.classList.add('ringing');
-  board.append(veil, ring);
-  const kind = s.tiles[i].seen ? E.tileType(i) : 'unexplored';
-  notice(E.at(i) + ' · ' + kind[0].toUpperCase() + kind.slice(1));
-  return true;
+}
+// Pack fans out above its dock button: items with their count top right and
+// cost underneath, then token recall and tile inspection.
+function packClose() {
+  document.querySelectorAll('.pack-layer').forEach((n) => n.remove());
+}
+function packOpen() {
+  if (busy) return;
+  ringClose();
+  packClose();
+  const p = E.actor(),
+    button = $('#pack'),
+    game = $('.game');
+  if (!button) return;
+  const petals = [...new Set(p.items)].map((name) => {
+    const type = itemTypes[name],
+      action = known.find((a) => a.type === type && !a.disabled),
+      copies = p.items.filter((i) => i === name).length;
+    return {
+      type,
+      item: true,
+      art: itemArt(name, 44),
+      label: name,
+      cost: copies > 1 ? '×' + copies : '',
+      small: action ? ringCost(action) || 'Free' : 'Not here',
+      note: true,
+      off: !action,
+      run: () =>
+        action ? (packClose(), chooseAction(type)) : notice(name + ' · nothing to use it on here'),
+    };
+  });
+  for (const a of known.filter((a) => a.type === 'recall'))
+    petals.push({
+      type: 'recall',
+      art: icon('recall', 24),
+      label: 'Recall',
+      small: E.at(a.tile) + ' · ' + ringCost(a),
+      note: true,
+      off: a.disabled,
+      run: () => (a.disabled ? notice(a.label) : (packClose(), act(a))),
+    });
+  petals.push({
+    type: 'inspect',
+    art: icon('sense', 24),
+    label: 'Inspect',
+    small: 'Any tile',
+    note: true,
+    run: () => {
+      packClose();
+      inspect = true;
+      notice();
+    },
+  });
+  const n = petals.length,
+    radius = n > 4 ? 136 : 120,
+    step = n > 1 ? Math.min(44, 120 / (n - 1)) : 0,
+    spread = (n - 1) * step,
+    start = -90 - spread / 2,
+    half = radius * Math.sin((spread / 2) * (Math.PI / 180)) + 44;
+  // Centre the fan on the Pack button, nudged inward so no item leaves the screen.
+  const scale = game.getBoundingClientRect().width / game.offsetWidth || 1,
+    g = game.getBoundingClientRect(),
+    r = button.getBoundingClientRect(),
+    x = Math.min(Math.max((r.left + r.width / 2 - g.left) / scale, half), game.offsetWidth - half),
+    y = (r.top + r.height / 2 - g.top) / scale;
+  const layer = document.createElement('div');
+  layer.className = 'pack-layer';
+  layer.onclick = packClose;
+  const ring = document.createElement('div');
+  ring.className = 'ring pack-ring';
+  ring.style.cssText = `left:${x}px;top:${y}px`;
+  const hub = document.createElement('button');
+  hub.className = 'hub';
+  hub.setAttribute('aria-label', 'Close pack');
+  hub.innerHTML = icon('close', 17);
+  hub.onclick = (e) => {
+    e.stopPropagation();
+    packClose();
+  };
+  ring.append(hub);
+  placePetals(ring, petals, start, step, radius, true);
+  layer.append(ring);
+  game.append(layer);
+  if (!p.items.length) notice('Pack is empty · search floor tiles to find items');
 }
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && board.querySelector('.ring')) ringClose();
+  if (e.key !== 'Escape') return;
+  if (board.querySelector('.ring')) ringClose();
+  packClose();
 });

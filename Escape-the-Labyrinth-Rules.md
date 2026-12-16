@@ -57,7 +57,7 @@ You have **4 AP** (Over Achiever 5). A downed player has **1 AP**. Unused AP is 
 | **Move** | 1 | Move to an adjacent revealed tile through matching exits or a braced passage. |
 | **Reveal** | 1 | Flip an adjacent hidden tile that your current tile has an exit facing. Your pawn stays put. |
 | **Force a crossing** | 3 | Reveal and cross into an adjacent tile with no matching exits. You can't cross into rubble. |
-| **Brace a passage** | 1 each | Two players each pay 1 to open a blocked edge permanently. Start it while a teammate shares your tile. |
+| **Brace a passage** | 1 each | Two players each pay 1 to open a blocked edge permanently. Start it against a wall while a teammate shares your tile or stands beyond it. |
 | **Search** | 1 | On a corridor nobody has searched: roll a d6 and draw an item on 2, 4 or 6. Mark the tile as searched. |
 | **Rescue** | 2 | On a downed teammate's tile: restore them to 2 health. |
 | **Items and powers** | varies | Tap the relevant tile. |
@@ -68,7 +68,7 @@ You can **bank AP** across turns toward a forced crossing or a joint pedestal pl
 
 Open **Guide** during play for all actions, characters, and items.
 
-- **Brace a passage** opens one blocked edge permanently. Two different explorers contribute 1 AP each. Any explorer can start. While a teammate shares your tile, select the blocked adjacent tile and pay 1 AP. A different explorer on either end of that edge can select the other tile and pay 1 AP to finish. Finishing reveals the destination and leaves a two-way opening that survives rotations. Each crossing costs 1 AP. A collapse at either end breaks the passage.
+- **Brace a passage** opens one blocked edge permanently. Two different explorers contribute 1 AP each. Any explorer can start. While a teammate shares your tile, select the blocked adjacent tile and pay 1 AP. You can only start a brace against a wall, not on a path that is already open. A different explorer on either end of that edge can select the other tile and pay 1 AP to finish, even if a rotation has opened the path in the meantime. Finishing reveals the destination and leaves a two-way opening that survives rotations. Each crossing costs 1 AP. A collapse at either end breaks the passage.
 - **Shore up** is the Engineer’s free protection. It covers the Engineer’s current tile and all surrounding tiles, including diagonals. The teal border marks the area protected from shifts and collapse until the Engineer’s next turn.
 - **Search** appears on the active explorer’s own corridor tile while they are standing. The party gets one search per corridor. The Treasure Hunter finds items on 3–6.
 

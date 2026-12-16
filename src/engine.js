@@ -755,7 +755,7 @@ function options(b){
   const add=(label,cost,run,project,meta={})=>{
     const banked=project?Math.min(cost,p.projects[project]||0):0;
     const due=cost-banked;
-    actions.push({label,cost:due,banked,price:project&&due>state.ap&&state.ap?`Bank ${state.ap} of ${due} AP`:`${due} AP${banked?` (${banked} banked)`:''}`,disabled:project?due>0&&state.ap===0:due>state.ap,...meta,tile:b,run:()=>{
+    actions.push({label,cost:due,banked,project,price:project&&due>state.ap&&state.ap?`Bank ${state.ap} of ${due} AP`:`${due} AP${banked?` (${banked} banked)`:''}`,disabled:project?due>0&&state.ap===0:due>state.ap,...meta,tile:b,run:()=>{
       if(guided)state.control=null;
       if(project){
         const pay=Math.min(state.ap,due);state.ap-=pay;
@@ -781,10 +781,11 @@ function options(b){
     if(!tile.seen&&floorOpening(a,b))add('Reveal tile',1,()=>{noise(b,1);tile.seen=true;note(`${p.name} revealed ${at(b)}.`);},null,{type:'reveal'});
     const obstructed=tile.seen?blocked(a,b):!floorOpening(a,b);
     if(obstructed)add('Force a crossing',tune().field==='ice'&&fieldAt(a)?2:breachCost,()=>{state.stats.breaches++;noise(b,2);enter(id,b);},`cross-${a}-${b}`,{type:'force'});
-    // Opposite ends can also reinforce an open passage before the maze turns.
+    // A brace starts only against a wall. Once started it can be finished from
+    // either end, even if a rotation has since lined the exits up.
     const link=edge(a,b),prior=state.contributions[link];
-    const together=obstructed&&state.players.some((q,j)=>j!==id&&inMaze(q)&&q.pos===a);
-    if(!state.links[link]&&prior!==id&&(prior!==undefined||crew.length||together)){
+    const together=state.players.some((q,j)=>j!==id&&inMaze(q)&&q.pos===a);
+    if(!state.links[link]&&prior!==id&&(prior!==undefined||(obstructed&&(crew.length||together)))){
       add(prior===undefined?'Start bracing passage':'Finish bracing passage',1,()=>{
         if(prior===undefined){
           state.contributions[link]=id;

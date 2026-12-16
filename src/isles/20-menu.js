@@ -14,21 +14,40 @@ function ready() {
   closeSheet();
   render();
 }
+// Party and objectives: three status tiles, then a card per explorer.
 function progress() {
   if (s.hold) return handoff();
-  const rule = E.mode();
+  const rule = E.mode(),
+    secured = E.secureCount();
+  const goal = (pic, value, label, lit = false) =>
+    `<div class="goal${lit ? ' lit' : ''}">${pic}<strong>${value}</strong><small>${label}</small></div>`;
+  const gems = s.players.map((_, j) => `<i class="gem ${j < secured ? 'lit' : ''}"></i>`).join('');
   sheet(
     'The party',
-    `<p>${E.secureCount()} of ${s.players.length} secured · Gate ${s.openTurn ? 'open' : 'sealed'} at ${E.at(s.gate)}</p>
- <p>Column ${String.fromCharCode(65 + s.column)} turns next · Tremors from round ${rule.collapseFrom}</p>` +
+    `<div class="goals">
+      ${goal(`<span class="gems">${gems}</span>`, secured + ' / ' + s.players.length, 'Secured', secured === s.players.length)}
+      ${goal(icon('escape', 24), E.at(s.gate), s.openTurn ? 'Gate open' : 'Gate sealed', !!s.openTurn)}
+      ${goal(icon('hack', 24), 'Column ' + String.fromCharCode(65 + s.column), 'Turns next · tremors R' + rule.collapseFrom)}
+    </div>
+    <div class="crew">` +
       s.players
-        .map(
-          (p, j) =>
-            `<h3 style="color:${ownerColour(j)}">${esc(p.name)} · ${p.escaped ? 'Escaped' : E.inMaze(p) ? E.at(p.pos) : 'Lost'}</h3><p>${roles[p.role][0]} · ${p.hp} HP · ${E.available(j)} tokens</p><small>${roles[p.role][1]}</small>`,
-        )
+        .map((p, j) => {
+          const where = p.escaped ? 'Escaped' : !E.inMaze(p) ? 'Lost' : (p.hp ? '' : 'Down · ') + E.at(p.pos);
+          const state = p.escaped ? 'escaped' : !E.inMaze(p) ? 'lost' : !p.hp ? 'down' : '';
+          return `<div class="crew-card ${state}${j === s.active ? ' current' : ''}" style="--owner:${ownerColour(j)}">
+            <div class="bust"><img src="${roleArt(p.role)}" alt=""></div>
+            <div class="crew-who"><strong>${esc(p.name)}</strong><small>${roles[p.role][0]}</small>
+              <div class="crew-stats"><span class="life">${[0, 1, 2, 3, 4].map((n) => icon('heart', 13, n < p.hp ? 'currentColor' : 'none')).join('')}</span>
+              <span class="pocket">${[0, 1].map((n) => `<i class="${n < E.available(j) ? 'held' : ''}"></i>`).join('')}</span></div></div>
+            <span class="crew-where">${where}</span>
+            <details><summary>Ability</summary><p>${roles[p.role][1]}</p></details>
+          </div>`;
+        })
         .join('') +
+      '</div>' +
       row('How to play', 'guide()'),
   );
+  $('.sheet').classList.add('party-sheet');
 }
 function remember(events) {
   const trap = events.find((e) => e.kind === 'Trap triggered');

@@ -1,76 +1,14 @@
-function pack() {
-  let m = {
-      Pick: 'pick',
-      'Trap Disabler': 'disable-item',
-      Torch: 'torch',
-      Repellent: 'repellent',
-      Medpac: 'medpac',
-      'Rotate Tile': 'rotate-item',
-    },
-    p = E.actor();
-  let items = [...new Set(p.items)]
-    .map((name) => {
-      let type = m[name],
-        action = known.find((a) => a.type == type && !a.disabled);
-      const copies = p.items.filter((i) => i === name).length;
-      return (
-        row(
-          name + (copies > 1 ? ' ×' + copies : ''),
-          "chooseAction('" + type + "')",
-          action ? action.price : 'Unavailable',
-          !action,
-        ) +
-        '<p>' +
-        E.items[name] +
-        '</p>'
-      );
-    })
-    .join('');
-  sheet(
-    'Pack',
-    (items || '<p>No items yet.</p>') +
-      '<h3>Tokens · ' +
-      E.available(s.control ?? s.active) +
-      ' left</h3>' +
-      known
-        .filter((a) => a.type == 'recall')
-        .map((a) =>
-          row(
-            'Recall from ' + E.at(a.tile),
-            'act(known[' + known.indexOf(a) + '])',
-            s.tiles[a.tile].tokens.length == 2 ? 'Unsecure · 1 AP' : '1 AP',
-            a.disabled,
-          ),
-        )
-        .join('') +
-      row('Inspect a tile', 'inspect=true;closeSheet();notice()'),
-  );
-}
-function secureButton(options) {
-  const [first] = options;
-  const cost = Math.min(...options.map((a) => a.cost));
-  const clear = E.monstersAt(first.tile).length > 0;
-  const only = options.length === 1;
-  const title = only ? 'Secure with ' + esc(s.players[first.partner].name) : 'Secure together';
-  const price =
-    only && !first.banked
-      ? first.price
-      : (options.some((a) => a.cost !== cost) ? 'From ' : '') + cost + ' AP';
-  const hint = clear ? 'Clear Minotaur' : first.banked && only ? first.banked + ' AP banked' : '';
-  return `<button id="secure" class="secure-team" onclick="secureTogether()" ${options.every((a) => a.disabled) ? 'disabled' : ''}>
-    <span class="partners">${options.map((a) => `<img alt="" src="${roleArt(s.players[a.partner].role)}" style="border-color:${ownerColour(a.partner)}">`).join('')}</span>
-    <span class="team-label">${title}${hint ? `<small>${hint}</small>` : ''}</span>
-    <b>${price}</b>${icon('forward', 18)}</button>`;
-}
-function secureTogether() {
-  if (busy || mode || s.hold) return;
-  const actions = known.filter((a) => a.type === 'secure');
-  if (!actions.length) return;
-  const [first] = actions;
-  // A single affordable partnership takes one tap. Show all costs before
-  // banking AP or clearing a Minotaur, and let the player pick among partners.
-  if (actions.length === 1 && first.cost <= s.ap && !E.monstersAt(first.tile).length) return act(first);
-  sheet('Secure together', list(actions));
+const itemTypes = {
+  Pick: 'pick',
+  'Trap Disabler': 'disable-item',
+  Torch: 'torch',
+  Repellent: 'repellent',
+  Medpac: 'medpac',
+  'Rotate Tile': 'rotate-item',
+};
+function itemArt(name, size = 46) {
+  const art = findArt[name];
+  return art ? `<img src="${art}" alt="">` : icon('key', Math.round(size * 0.7));
 }
 function chooseAction(type) {
   if (busy) return;
@@ -84,8 +22,7 @@ function chooseAction(type) {
 }
 function runCommand(type) {
   if (busy) return;
-  if (type === 'role') return sheet(roles[E.player().role][0], '<p>' + roles[E.player().role][1] + '</p>');
-  if (type == 'pack') return pack();
+  if (type == 'pack') return packOpen();
   chooseAction(type);
 }
 function stopTarget() {
