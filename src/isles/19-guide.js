@@ -73,6 +73,7 @@ function guide() {
  <p class="tip">Search a corridor once. Use your Pack for items and token recall.</p>
  ${playing ? row(icon('bull') + 'The hunt', 'huntBriefing()', s.mode) : ''}
  ${row(icon('scroll') + 'Action guide', 'actionReference()', 'AP costs')}
+ ${playing ? '' : row(icon('compass') + 'Play the tutorial', 'tutorialStart()', 'Guided')}
  <button class="gold" id="guide-close" onclick="closeSheet()">${playing ? 'Back to board' : 'Got it'}</button>`,
   );
   $('.sheet').classList.add('quick-start');
