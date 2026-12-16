@@ -22,6 +22,8 @@ The Rogue can permanently disarm one marked trap per turn for 2 AP. Any explorer
 
 The Control Freak can **Guide** a teammate on the same or an adjacent tile. Choose one ordinary action, including Reveal, Brace, Search or using their Pack. You pay the AP. The teammate uses their own position, inventory and tokens. Their role ability stays locked. Select Guide again for another action.
 
+New players see **Play the tutorial** on Home: a short guided game on a fixed training maze where a coach spotlights one action at a time (move, reveal, place a token, end the turn, search, use an item, hack). Other taps are held back, the lesson is never saved and any saved run is left untouched. Replay it from the menu or How to play.
+
 The illustrated **What’s new** bulletin opens on every load for returning players until they tick Mark as read. A first visit counts as read. Reopen it from the menu.
 
 The game copies a compatible existing run and campaign record on first use in the same browser. The new save is separate from the previous web edition. One run is active at a time. Starting a replacement asks for confirmation and keeps earned progress.

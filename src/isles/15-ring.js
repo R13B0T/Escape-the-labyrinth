@@ -214,7 +214,7 @@ function packClose() {
   document.querySelectorAll('.pack-layer').forEach((n) => n.remove());
 }
 function packOpen() {
-  if (busy) return;
+  if (busy || tutBlock('pack')) return;
   ringClose();
   packClose();
   const p = E.actor(),

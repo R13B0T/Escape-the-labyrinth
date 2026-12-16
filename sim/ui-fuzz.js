@@ -346,6 +346,25 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await p.reload();
     await p.waitForSelector('#resume');
     assert.equal(await p.locator('#overlay.on .news').count(), 0);
+    // The tutorial plays a guided game without touching the saved run.
+    const savedRun = await p.evaluate(() => localStorage.getItem(key));
+    await p.evaluate(() => tutorialStart());
+    for (let n = 0; n < 40; n++) {
+      await p.waitForTimeout(300);
+      await p.waitForFunction(() => !busy);
+      const st = await p.evaluate(
+        () => tut && { sel: tut.selector, next: !!$('#coach-next'), done: !!$('#tutorial-real') },
+      );
+      if (st.done) break;
+      if (st.next) await tap('#coach-next');
+      else await p.tap(st.sel, { force: true });
+    }
+    assert.equal(await p.locator('#tutorial-real').isVisible(), true);
+    await tap('.coach .quiet');
+    await p.waitForSelector('#resume');
+    assert.equal(await p.evaluate(() => localStorage.getItem(key)), savedRun);
+    assert.equal(await p.evaluate(() => localStorage.getItem('labyrinth-tutorial')), 'done');
+    console.log('Guided tutorial passed');
     // Randomised actions through UI handlers, including role, item and forced actions.
     for (const [i, difficulty] of ['Intro', 'Standard', 'Expert'].entries()) {
       await p.evaluate(() => show('home'));

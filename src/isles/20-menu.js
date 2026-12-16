@@ -103,6 +103,7 @@ function menu() {
       row('Music', 'toggleAudio(true)', musicOn ? 'On' : 'Off') +
       row('Sound effects', 'toggleAudio(false)', soundOn ? 'On' : 'Off') +
       row('How to play', 'guide()') +
+      (tut ? '' : row('Tutorial', 'tutorialStart()', 'Play')) +
       (hosted && !installedApp() ? row('Add to Home Screen', 'installGuide()') : '') +
       row('What’s new', 'news()') +
       row('Collection', 'collection()') +

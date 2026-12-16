@@ -36,7 +36,7 @@ function stopTarget() {
   render();
 }
 function tap(i) {
-  if (busy) return;
+  if (busy || tutBlock('tile', i)) return;
   if ((mode === 'hack' || mode === 'rotate-item') && E.shored(i))
     return notice('Shore Up protects ' + E.at(i));
   let arr = options[i].filter((a) => !mode || a.type == mode),

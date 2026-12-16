@@ -9,7 +9,8 @@ function preference(k, v) {
   } catch {}
 }
 function save() {
-  if (!s) return true;
+  // The tutorial never touches the saved run.
+  if (!s || s.tutorial) return true;
   stopRace();
   s.trail = trail;
   try {
@@ -63,6 +64,7 @@ function labelRun() {
 const running = () => s && !s.lost && !s.won;
 function show(where) {
   if (busy) return;
+  if (tut && where !== 'game') return tutorialExit(false, false, where);
   closeSheet(false);
   document
     .querySelectorAll('section')
@@ -70,9 +72,12 @@ function show(where) {
   if (where !== 'game') syncMusic();
   if (where === 'home') {
     const canResume = running() || s?.trapResult;
+    // First-time players start with the playable tutorial.
+    const learner = !canResume && !tutorialSeen();
     $('.home .launch').innerHTML =
       `${canResume ? `<button id="resume" class="gold" onclick="show('game')">Continue</button><small>${labelRun()} · Round ${round()}</small>` : ''}
-    <button id="new" class="${canResume ? 'quiet' : 'gold'}" onclick="setup()">New game</button>
+    ${learner ? `<button id="tutorial-start" class="gold" onclick="tutorialStart()">Play the tutorial</button>` : ''}
+    <button id="new" class="${canResume || learner ? 'quiet' : 'gold'}" onclick="setup()">New game</button>
     <div class="routes"><button class="quiet" id="campaign" onclick="show('map')">${icon('compass')}Campaign</button><button class="quiet" onclick="dailyMenu()">${icon('mark')}Daily maze</button></div>`;
   }
   if (where === 'map') isle(nextChapter());

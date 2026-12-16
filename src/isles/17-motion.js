@@ -290,6 +290,7 @@ async function processEvents() {
 }
 async function act(a) {
   if (!a || busy || a.disabled || !known.includes(a) || s.hold || s.trapResult || !running()) return;
+  if (tutBlock('act', a)) return;
   busy = true;
   mode = '';
   inspect = false;
@@ -369,7 +370,7 @@ async function act(a) {
   }
 }
 async function finishTurn() {
-  if (busy || s.pendingTurn || s.trapResult) return;
+  if (busy || s.pendingTurn || s.trapResult || tutBlock('end')) return;
   busy = true;
   try {
     startClock();

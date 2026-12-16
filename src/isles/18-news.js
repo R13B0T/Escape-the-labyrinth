@@ -1,7 +1,7 @@
 // One illustrated bulletin per issue. It opens on every load until the player
 // marks it read. A first visit counts as read: there is nothing new to them.
 const newsKey = 'labyrinth-news-build';
-const newsIssue = 'ring-2026-12-16';
+const newsIssue = 'ring-2026-12-16b';
 function updateNews() {
   let showUpdate = false;
   try {
@@ -29,6 +29,11 @@ function closeNews() {
 function news() {
   const img = (src) => `<img alt="" src="${src}">`;
   const stories = [
+    [
+      img(roleArt(2)),
+      'Play the tutorial',
+      'A short guided game. A coach lights up one action at a time while you move, reveal, place a token, search, use an item and hack. Find it on Home or in the menu.',
+    ],
     [
       img('@item-torch.webp@'),
       'Your pack, in a ring',
