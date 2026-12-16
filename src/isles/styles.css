@@ -1275,39 +1275,6 @@ input:focus {
   height: 126%;
   left: -13%;
 }
-.lineup {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 12px 0;
-}
-.member {
-  border: 1px solid #92abaf40;
-  background: #031d25;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
-  min-width: 0;
-  font-size: 14px;
-}
-.member.current {
-  border-color: #ffcf6f;
-}
-.member small {
-  display: block;
-  font-size: 11px;
-  color: #a8cbc8;
-}
-.member img {
-  width: 32px;
-  height: 40px;
-  object-fit: contain;
-}
-.member div {
-  overflow-wrap: anywhere;
-}
 .game:before,
 .game:after {
   content: '';
@@ -2965,7 +2932,6 @@ input:focus {
     0 0 0 3px #061b21,
     0 0 0 4px var(--owner);
 }
-.member img,
 .seat img,
 .fixed-team img {
   border-bottom: 2px solid var(--owner);
@@ -3184,4 +3150,207 @@ input:focus {
 }
 .game.still ~ #overlay .action-result {
   animation: none;
+}
+
+/* Radial tile menu: glass-black buttons with the cue glow, gold costs and labels. */
+#board.ringing .cue,
+#board.ringing .brace-link {
+  opacity: 0;
+  pointer-events: none;
+}
+.ring-veil {
+  position: absolute;
+  inset: -6px;
+  z-index: 40;
+  animation: fade 0.18s both;
+}
+.ring {
+  position: absolute;
+  z-index: 41;
+  width: 0;
+  height: 0;
+}
+.ring .focus {
+  position: absolute;
+  left: -38px;
+  top: -38px;
+  width: 76px;
+  height: 76px;
+  border: 2px solid #74ffea;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 14px #25ffd0,
+    0 0 14px #25ffd088;
+  pointer-events: none;
+}
+.ring .hub {
+  position: absolute;
+  left: -19px;
+  top: -19px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fffbc9;
+  background: #020c0fd9;
+  border: 1.5px solid #f7ca8299;
+  box-shadow: 0 3px 8px #000b;
+}
+.ring .hub.aside {
+  left: 8px;
+  top: 8px;
+  width: 32px;
+  height: 32px;
+}
+.ring .opt {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  margin: -25px 0 0 -25px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #e9fffb;
+  background: radial-gradient(#0a3a37f0, #020c0fe6 70%);
+  border: 1.6px solid #9ffff0;
+  box-shadow:
+    0 0 0 3px #0afed944,
+    0 0 14px 3px #66ffea88,
+    0 4px 10px #000c;
+  animation: ring-pop 0.2s both;
+}
+.ring .opt:active {
+  transform: scale(0.93);
+}
+.ring .opt.parent {
+  border-color: var(--gold);
+  color: #ffe9bf;
+  box-shadow:
+    0 0 0 3px #f7ca8244,
+    0 0 12px 3px #f7ca8288,
+    0 4px 10px #000c;
+}
+.ring .opt.off {
+  filter: saturate(0) brightness(0.6);
+  box-shadow: 0 4px 10px #000c;
+}
+.ring .opt > img,
+.ring .faces img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 12%;
+}
+.ring .opt[style*='--face'] {
+  border: 2.5px solid var(--face);
+  box-shadow:
+    0 0 0 2px #020c0f,
+    0 0 12px 2px var(--face),
+    0 4px 10px #000c;
+}
+.ring .opt.person.current {
+  outline: 2px solid #fffbca;
+  outline-offset: 2px;
+}
+.ring .faces {
+  display: flex;
+}
+.ring .faces img {
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #ffe9bf;
+}
+.ring .faces img + img {
+  margin-left: -10px;
+}
+.ring .opt b {
+  position: absolute;
+  right: -7px;
+  top: -6px;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font: 700 11px/18px Sans;
+  color: #2a1a05;
+  background: linear-gradient(#ffe3a6, #e0a956);
+  box-shadow: 0 1px 3px #000a;
+}
+.ring .opt em {
+  position: absolute;
+  top: 53px;
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font:
+    600 10.5px Title,
+    serif;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  font-style: normal;
+  color: var(--gold);
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: #020c0fd6;
+  text-align: center;
+  pointer-events: none;
+}
+.ring .opt em small {
+  display: block;
+  font: 600 9.5px Sans;
+  letter-spacing: 0.4px;
+  color: #ff8f7a;
+  text-transform: none;
+}
+@keyframes ring-pop {
+  from {
+    opacity: 0;
+    transform: translate(var(--fx), var(--fy)) scale(0.4);
+  }
+}
+.still .ring .opt,
+.still .ring-veil {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring .opt,
+  .ring-veil {
+    animation: none;
+  }
+}
+/* What's new illustration of the ring. */
+.dispatch .mini-ring {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+.mini-ring i {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #e9fffb;
+  background: radial-gradient(#0a3a37f0, #020c0fe6 70%);
+  border: 1.4px solid #9ffff0;
+  box-shadow: 0 0 10px 2px #66ffea88;
+}
+.mini-ring i.parent {
+  border-color: var(--gold);
+  color: #ffe9bf;
+  box-shadow: 0 0 10px 2px #f7ca8288;
+}
+.mini-ring span {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  width: 40px;
+  height: 40px;
+  border: 1.6px solid #74ffea;
+  border-radius: 6px;
+  box-shadow: inset 0 0 10px #25ffd0;
 }

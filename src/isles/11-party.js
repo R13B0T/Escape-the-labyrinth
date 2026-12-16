@@ -80,20 +80,6 @@ function occupants(i) {
   for (const m of s.monsters) if (m.pos === i) list.push({ img: 4, name: E.monsterName(m), detail: E.at(i) });
   return list;
 }
-function lineup(i) {
-  const people = occupants(i);
-  if (people.length < 2) return '';
-  return (
-    '<div class="lineup">' +
-    people
-      .map(
-        (q) =>
-          `<div class="member ${q.active ? 'current' : ''}" style="--owner:${q.img === 4 ? '#ff9852' : ownerColour(q.img)}"><img src="${imgs[figureFor(q.img)]}" alt=""><div>${esc(q.name)}<small>${q.detail}</small></div></div>`,
-      )
-      .join('') +
-    '</div>'
-  );
-}
 
 // The wide layout keeps the current team and escape objective beside the maze.
 function partyPanel() {

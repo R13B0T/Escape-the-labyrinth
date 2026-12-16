@@ -103,8 +103,11 @@ function tap(i) {
   if ((mode === 'hack' || mode === 'rotate-item') && E.shored(i))
     return notice('Shore Up protects ' + E.at(i));
   let arr = options[i].filter((a) => !mode || a.type == mode),
-    direct = arr.find((a) => !a.disabled && (a.type == 'move' || a.type == 'reveal'));
-  if (direct && !inspect && quick) return act(direct);
+    live = arr.filter((a) => !a.disabled);
+  // A lone Move or Reveal takes one tap when Quick taps is on. Everything else
+  // opens the ring, so a single tap can never recall a token or spend AP by accident.
+  if (quick && !inspect && !mode && live.length === 1 && ['move', 'reveal'].includes(live[0].type))
+    return act(live[0]);
   inspect = false;
   if ((mode == 'hack' || mode == 'rotate-item') && arr.length == 2) {
     document.querySelectorAll('.cue').forEach((a) => a.remove());
@@ -121,7 +124,7 @@ function tap(i) {
             '" onclick="act(known[' +
             known.indexOf(a) +
             '])">' +
-            icon('hack', 27) +
+            icon(a.turns === 2 ? 'halfturn' : 'right', 27) +
             90 * a.turns +
             '°</button>',
         )
@@ -130,10 +133,8 @@ function tap(i) {
     return;
   }
   if (mode && arr.length == 1 && !arr[0].disabled) return act(arr[0]);
-  const group = mode ? '' : lineup(i);
-  if (!arr.length && !group)
-    return notice(
+  if (!ringOpen(i))
+    notice(
       mode ? 'Choose a glowing tile' : E.at(i) + ' · ' + (s.tiles[i].seen ? E.tileType(i) : 'Unexplored'),
     );
-  sheet(E.at(i) + ' · ' + (mode == 'hack' ? 'Hack' : E.tileType(i)), group + list(arr));
 }

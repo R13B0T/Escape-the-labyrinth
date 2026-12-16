@@ -1,0 +1,181 @@
+// Radial tile menu. Tapping a tile fans its actions out around it, toward the
+// board centre, so the maze stays in view and edge tiles never push buttons off.
+const ringLook = {
+  move: ['forward', 'Move'],
+  reveal: ['sense', 'Reveal'],
+  force: ['fist', 'Force'],
+  brace: ['brace', 'Brace'],
+  hack: ['hack', 'Hack'],
+  'rotate-item': ['hack', 'Rotate'],
+  search: ['search', 'Search'],
+  place: ['place', 'Place'],
+  recall: ['recall', 'Recall'],
+  rescue: ['heal', 'Rescue'],
+  heal: ['heal', 'Heal'],
+  guide: ['compass', 'Guide'],
+  shore: ['shield', 'Shore up'],
+  hunter: ['bull', 'Repel'],
+  repellent: ['bull', 'Repellent'],
+  disarm: ['key', 'Disarm'],
+  'disable-item': ['key', 'Disabler'],
+  pick: ['lock', 'Pick'],
+  torch: ['fire', 'Torch'],
+  medpac: ['heal', 'Medpac'],
+  sense: ['sense', 'Second sight'],
+  escape: ['escape', 'Escape'],
+  secure: ['gem', 'Secure'],
+  curse: ['right', 'Curse'],
+};
+function ringClose() {
+  board.querySelectorAll('.ring,.ring-veil').forEach((n) => n.remove());
+  board.classList.remove('ringing');
+}
+function ringGroups(i) {
+  const groups = [];
+  for (const a of options[i].filter((a) => !mode || a.type === mode)) {
+    let g = groups.find((g) => g.type === a.type);
+    if (!g) groups.push((g = { type: a.type, items: [] }));
+    g.items.push(a);
+  }
+  return groups;
+}
+const ringCost = (a) => (a.price.match(/\d+ AP/) || [''])[0];
+const portrait = (seat) => `<img alt="" src="${imgs[figureFor(seat)]}">`;
+function ringAction(a, sub) {
+  const [pic, name] = ringLook[a.type] || ['mark', a.label];
+  const seat = a.target ?? a.partner;
+  let art = icon(pic, 24),
+    label = name;
+  if (a.type === 'recall' && /unsecure/i.test(a.label)) label = 'Unsecure';
+  if (a.turns && sub) {
+    art = icon(a.turns === 2 ? 'halfturn' : 'right', 24);
+    label = a.turns * 90 + '°';
+  } else if (a.type === 'curse') {
+    art = icon(a.dir < 0 ? 'left' : 'right', 24);
+    label = a.dir < 0 ? 'Turn left' : 'Turn right';
+  } else if (sub && seat != null) {
+    art = portrait(seat);
+    label = s.players[seat].name;
+  } else if (sub && a.monster != null) label = a.monster ? 'Roaming' : 'Large';
+  return {
+    art,
+    label,
+    cost: ringCost(a),
+    off: a.disabled,
+    face: sub && seat != null ? ownerColour(seat) : '',
+    run: () => (a.disabled ? notice(a.label + (a.price ? ' · ' + a.price : '')) : (ringClose(), act(a))),
+  };
+}
+function ringPerson(q) {
+  const bull = q.img === 4,
+    hp = bull ? 0 : s.players[q.img].hp;
+  return {
+    art: portrait(q.img),
+    label: esc(q.name),
+    small: bull ? 'Minotaur' : hp ? '♥'.repeat(hp) : 'Down',
+    person: true,
+    current: q.active,
+    face: bull ? '#ff5a2a' : ownerColour(q.img),
+    run: () => notice(q.name + ' · ' + q.detail),
+  };
+}
+// Returns false when the tile has nothing to show, so the caller can explain why.
+function ringOpen(i, open = null) {
+  if (busy) return false;
+  ringClose();
+  const groups = ringGroups(i),
+    people = occupants(i),
+    crowd = people.length > 1 || (people.length === 1 && !people[0].active),
+    choices = groups.length + (crowd ? 1 : 0);
+  if (!choices) return false;
+  // Skip a level when there is only one thing to open.
+  if (!open && !groups.length) open = 'party';
+  if (!open && choices === 1 && groups[0].items.length > 1) open = groups[0].type;
+  let petals;
+  if (open === 'party') petals = people.map(ringPerson);
+  else if (open) petals = groups.find((g) => g.type === open).items.map((a) => ringAction(a, true));
+  else {
+    petals = groups.map((g) =>
+      g.items.length > 1
+        ? {
+            ...ringAction(g.items[0]),
+            cost: '',
+            off: g.items.every((a) => a.disabled),
+            parent: true,
+            run: () => ringOpen(i, g.type),
+          }
+        : ringAction(g.items[0]),
+    );
+    if (crowd)
+      petals.push({
+        art: `<span class="faces">${people
+          .slice(0, 2)
+          .map((q) => portrait(q.img))
+          .join('')}</span>`,
+        label: 'On tile',
+        cost: people.length + '',
+        parent: true,
+        run: () => ringOpen(i, 'party'),
+      });
+  }
+  const back = open && choices > 1;
+  const x = cx(i) + 38,
+    y = cy(i) + 38,
+    n = petals.length,
+    radius = n > 5 ? 92 : 80,
+    step = n > 1 ? Math.min(62, 300 / (n - 1)) : 0,
+    centre = Math.abs(x - 190) + Math.abs(y - 190) < 1 ? -90 : (Math.atan2(190 - y, 190 - x) * 180) / Math.PI,
+    start = centre - ((n - 1) * step) / 2;
+  const veil = document.createElement('div');
+  veil.className = 'ring-veil';
+  veil.style.background = `radial-gradient(circle at ${x + 6}px ${y + 6}px, transparent 46px, #00080ab8 130px)`;
+  veil.onclick = ringClose;
+  const ring = document.createElement('div');
+  ring.className = 'ring';
+  ring.style.cssText = `left:${x}px;top:${y}px`;
+  ring.innerHTML = '<div class="focus"></div>';
+  // Keep the explorers visible: on an occupied tile the hub moves to the corner.
+  const hub = document.createElement('button');
+  hub.className = 'hub' + (people.length ? ' aside' : '');
+  hub.setAttribute('aria-label', back ? 'Back' : 'Close');
+  hub.innerHTML = icon(back ? 'back' : 'close', 17);
+  hub.onclick = () => (back ? ringOpen(i) : ringClose());
+  ring.append(hub);
+  // Fill the fan in reading order, top to bottom then left to right.
+  const spots = petals
+    .map((_, k) => {
+      const angle = ((start + k * step) * Math.PI) / 180;
+      return [Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius)];
+    })
+    .sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  petals.forEach((p, k) => {
+    const [dx, dy] = spots[k];
+    const b = document.createElement('button');
+    b.className =
+      'opt' +
+      (p.parent ? ' parent' : '') +
+      (p.person ? ' person' : '') +
+      (p.current ? ' current' : '') +
+      (p.off ? ' off' : '');
+    b.style.cssText = `left:${dx}px;top:${dy}px;--fx:${-dx}px;--fy:${-dy}px${p.face ? ';--face:' + p.face : ''}`;
+    b.setAttribute('aria-label', p.label + (p.small ? ' · ' + p.small : '') + (p.cost ? ' · ' + p.cost : ''));
+    if (p.off) b.setAttribute('aria-disabled', 'true');
+    b.innerHTML =
+      p.art +
+      (p.cost ? `<b>${p.cost}</b>` : '') +
+      `<em>${p.label}${p.small ? `<small>${p.small}</small>` : ''}</em>`;
+    b.onclick = (e) => {
+      e.stopPropagation();
+      if (!busy) p.run();
+    };
+    ring.append(b);
+  });
+  board.classList.add('ringing');
+  board.append(veil, ring);
+  const kind = s.tiles[i].seen ? E.tileType(i) : 'unexplored';
+  notice(E.at(i) + ' · ' + kind[0].toUpperCase() + kind.slice(1));
+  return true;
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && board.querySelector('.ring')) ringClose();
+});

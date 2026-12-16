@@ -72,6 +72,9 @@ const paths = {
   gem: 'M12 2L20 12L12 22L4 12Z',
   heart: 'M12 21 3 12C-2 5 7 0 12 6C17 0 26 5 21 12Z',
   lock: 'M5 10H19V21H5ZM8 10V7A4 4 0 0 1 16 7V10',
+  fist: 'M6 12V8.5a2 2 0 0 1 4 0V8a2 2 0 0 1 4 0a2 2 0 0 1 4 0V9a2 2 0 0 1 4 0V14Q22 21 15 21H12Q6 21 6 15M10 8.5V12M14 8V12M18 9V12M6 12.5H10.5Q13 12.5 13 15M2 9H4M1.5 13H4M2 17H4.5',
+  recall: 'M12 9L17 14L12 19L7 14ZM4 17V20H20V17M2 23H22M12 1V6M9 3.5L12 1L15 3.5',
+  halfturn: 'M4 16A8 8 0 0 1 20 16M20 16L16.5 13M20 16L22.5 12.5',
   mark: 'M12 1L22 6V16L12 23L2 16V6ZM7 16L5 15V8L12 4.5L19 8V14.5L12 19L9 17V10L12 8.5L15 10V13L12 15V12',
 };
 function icon(id, w = 22, fill = 'none') {
@@ -274,6 +277,7 @@ function drawRegion(index) {
 }
 function sheet(title, body) {
   if (busy) return;
+  if (typeof ringClose === 'function' && board) ringClose();
   let o = $('#overlay');
   o.innerHTML =
     '<div class="sheet" role="dialog"><button class="x" aria-label="Close" onclick="closeSheet()">' +
