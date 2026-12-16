@@ -110,7 +110,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.evaluate(() => s.race.started), firstAction);
     assert.equal(await p.locator('.thread').count(), 1);
     await tap('#pack');
-    await tap('.sheet button:has-text("Recall from")');
+    await tap('.pack-ring .opt[data-type="recall"]');
     assert.deepEqual(await p.evaluate(() => s.tiles[11].tokens), [1]);
     await hear('hunt');
     const beforeHunt = await p.evaluateHandle(() => playing.source);
@@ -337,6 +337,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await p.reload();
     await p.waitForSelector('#news-close');
     assert.ok((await p.locator('.news img').count()) >= 3);
+    // The bulletin reopens on every load until it is marked read.
+    await tap('#news-close');
+    await p.reload();
+    await p.waitForSelector('#news-close');
+    await tap('#news-read');
     await tap('#news-close');
     await p.reload();
     await p.waitForSelector('#resume');
@@ -481,7 +486,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         await tap('#resume');
       }
       await tap('#pack');
-      const item = '.satchel .slot:has-text("' + name + '")';
+      const item = '.pack-ring .opt:has-text("' + name + '")';
       assert.match(await p.locator(item).innerText(), /0 AP/);
       await tap(item);
       if (await p.evaluate(() => Boolean(mode))) await tap('#tap' + target);
@@ -516,7 +521,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         });
         for (const i of [1, 2, 3]) {
           await tap('#pack');
-          await tap('.satchel .slot:has-text("Torch")');
+          await tap('.pack-ring .opt:has-text("Torch")');
           if (await p.evaluate(() => Boolean(mode))) await tap('#tap' + i);
           assert.deepEqual(await p.evaluate((i) => [s.tiles[i].seen, s.ap, E.player().starterCount], i), [
             true,

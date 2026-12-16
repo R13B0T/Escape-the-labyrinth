@@ -3474,98 +3474,28 @@ input:focus {
 #board.ringing .own-cue {
   opacity: 0;
 }
-/* Pack sheet: a leather satchel of item slots. */
-.pack-sheet h2 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.pack-sheet h2 svg {
-  color: var(--gold);
-}
-.satchel {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 9px;
-  margin: 14px 0 6px;
-  padding: 12px;
-  border-radius: 16px;
-  border: 1px solid #ad813f;
-  background:
-    radial-gradient(circle at 50% 0, #6b3a1c55, transparent 70%),
-    linear-gradient(#2a1a10, #170d08);
-  box-shadow:
-    inset 0 0 0 3px #170d08,
-    inset 0 0 0 4px #ad813f55,
-    inset 0 8px 18px #000a;
-}
-.satchel .slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  min-height: 118px;
-  padding: 8px 4px 7px;
-  border-radius: 12px;
-  background: linear-gradient(#0d2f36, #04191f);
-  border: 1px solid #9ffff066;
-  box-shadow: 0 0 10px #66ffea33, inset 0 0 10px #000a;
-  text-align: center;
-}
-.satchel .slot[aria-disabled] {
-  filter: saturate(0.2) brightness(0.65);
-  box-shadow: inset 0 0 10px #000a;
-}
-.satchel .slot.empty {
-  min-height: 64px;
-  border: 1.5px dashed #ad813f55;
-  background: #0b0604aa;
-  box-shadow: none;
-}
-.slot-art {
-  position: relative;
-  width: 54px;
-  height: 54px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: #e9fffb;
-  background: radial-gradient(#0a3a37, #020c0f 72%);
-}
-.slot-art img {
-  width: 52px;
-  height: 52px;
-  object-fit: contain;
-  filter: drop-shadow(0 3px 3px #000);
-}
-.slot-art b {
+/* Pack ring: items fan up from the Pack button over a dimmed screen. */
+.pack-layer {
   position: absolute;
-  right: -6px;
-  bottom: -2px;
-  font: 700 11px/18px Sans;
-  padding: 0 5px;
-  border-radius: 9px;
-  color: #2a1a05;
-  background: linear-gradient(#ffe3a6, #e0a956);
+  inset: 0;
+  z-index: 45;
+  background: linear-gradient(transparent 20%, #00080ad0 75%);
+  animation: fade 0.18s both;
 }
-.slot strong {
-  font: 600 11.5px Title, serif;
-  color: #ffe9bf;
-  letter-spacing: 0.4px;
-  margin-top: 3px;
+.pack-ring .hub {
+  border-color: var(--gold);
 }
-.slot small {
-  font: 700 11px Sans;
-  color: var(--cyan);
+.ring .opt.item > img {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
 }
-.slot-copy {
-  display: none;
+.ring .opt.item b {
+  right: -8px;
 }
-.role-note {
-  font-size: 13.5px;
-}
-.role-note strong {
-  color: var(--gold);
+.ring .opt.item.off > img {
+  opacity: 0.7;
 }
 /* Party sheet: objective tiles and explorer cards. */
 .goals {
@@ -3674,4 +3604,100 @@ input:focus {
 .crew-card details p {
   font-size: 13px;
   margin: 6px 0 0;
+}
+/* Turn order under the explorer's role and tokens. Icons that do not fit
+   wrap onto a hidden second line, so only whole icons show. */
+.actor .who {
+  flex: 1;
+  min-width: 0;
+}
+.who .queue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  margin-top: 5px;
+  overflow: hidden;
+}
+.queue em {
+  font: 600 10px Sans;
+  font-style: normal;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #a8cbc8;
+  margin-right: 1px;
+}
+.queue i {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--seat, var(--gold));
+  background: radial-gradient(#954021, #311613);
+}
+.queue i img {
+  width: 150%;
+  height: 160%;
+  object-fit: contain;
+  object-position: 50% 8%;
+  margin-top: 30%;
+}
+.queue i + i:before {
+  content: '';
+}
+.queue i.hunt-turn {
+  border-color: #ff6a3a;
+  color: #ffb08f;
+  background: radial-gradient(#5a1a0c, #1e0805);
+  box-shadow: 0 0 6px #ff5a2a88;
+}
+.wide .who .queue i {
+  width: 19px;
+  height: 19px;
+}
+.wide .queue em {
+  display: none;
+}
+.wide .who .queue {
+  gap: 4px;
+  height: 19px;
+}
+
+/* What's new: tick to stop it reopening on every load. */
+.news-read {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 2px 10px;
+  font-size: 14px;
+  color: #d3e3da;
+}
+.news-read input {
+  appearance: none;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 6px;
+  border: 1.5px solid var(--gold);
+  background: #020c0f;
+  display: grid;
+  place-items: center;
+}
+.news-read input:checked {
+  background: linear-gradient(#ffe3a6, #e0a956);
+  box-shadow: 0 0 8px #f7ca8288;
+}
+.news-read input:checked:after {
+  content: '';
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid #2a1a05;
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg);
 }

@@ -4,6 +4,7 @@ function render() {
   clearTimeout(toastTimer);
   board.replaceChildren();
   board.classList.remove('ringing');
+  packClose();
   board.inert = !!s.trapResult;
   const p = E.actor(),
     id = s.control ?? s.active,
@@ -179,7 +180,9 @@ function render() {
     ' · ' +
     E.at(p.pos) +
     `<span class="pocket" aria-label="${E.available(id)} tokens left">${[0, 1].map((j) => `<i class="${j < E.available(id) ? 'held' : ''}"></i>`).join('')}</span>` +
-    '</small></div><div class="vitals"><div class="life">' +
+    '</small>' +
+    turnQueue() +
+    '</div><div class="vitals"><div class="life">' +
     [0, 1, 2, 3, 4].map((j) => icon('heart', 15, j < p.hp ? 'currentColor' : 'none')).join('') +
     '</div><div class="actions">' +
     Array.from({ length: Math.max(4, s.ap) }, (_, i) => i + 1)
@@ -219,6 +222,34 @@ function render() {
   if (over) result();
   else if (s.hold) handoff();
   else if (warning) notice('Storage unavailable · session only');
+}
+// Upcoming turns after the current one, with the Minotaur hunt where it falls.
+function turnQueue() {
+  const seats = s.players.map((_, j) => j).filter((j) => E.inMaze(s.players[j]));
+  if (!seats.length || s.won || s.lost) return '';
+  const each = !E.mode().roundHunt,
+    last = seats[seats.length - 1],
+    start = Math.max(0, seats.indexOf(s.active)),
+    queue = [];
+  if (each || s.active === last) queue.push('hunt');
+  for (let k = 1; queue.length < 5 && k <= seats.length * 2; k++) {
+    const seat = seats[(start + k) % seats.length];
+    queue.push(seat);
+    if (each || seat === last) queue.push('hunt');
+  }
+  const names = queue.slice(0, 5).map((q) => (q === 'hunt' ? 'Minotaur hunt' : s.players[q].name));
+  return (
+    `<span class="queue" aria-label="Next turns: ${esc(names.join(', '))}"><em>Next</em>` +
+    queue
+      .slice(0, 5)
+      .map((q) =>
+        q === 'hunt'
+          ? `<i class="hunt-turn">${icon('bull', 13)}</i>`
+          : `<i style="--seat:${ownerColour(q)}"><img alt="" src="${roleArt(s.players[q].role)}"></i>`,
+      )
+      .join('') +
+    '</span>'
+  );
 }
 function notice(text) {
   clearTimeout(toastTimer);

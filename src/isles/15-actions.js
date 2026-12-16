@@ -10,42 +10,6 @@ function itemArt(name, size = 46) {
   const art = findArt[name];
   return art ? `<img src="${art}" alt="">` : icon('key', Math.round(size * 0.7));
 }
-// The pack opens as a satchel of item slots, then tokens and tile inspection.
-function pack() {
-  const p = E.actor(),
-    id = s.control ?? s.active,
-    names = [...new Set(p.items)];
-  const slots = names.map((name) => {
-    const type = itemTypes[name],
-      action = known.find((a) => a.type == type && !a.disabled),
-      copies = p.items.filter((i) => i === name).length;
-    return `<button class="slot" ${action ? '' : 'aria-disabled="true"'} onclick="${action ? `chooseAction('${type}')` : `notice('${esc(name)} · nothing to use it on here')`}">
-      <span class="slot-art">${itemArt(name)}${copies > 1 ? `<b>×${copies}</b>` : ''}</span>
-      <strong>${name}</strong><small>${action ? action.price : 'Not here'}</small>
-      <span class="slot-copy">${E.items[name]}</span></button>`;
-  });
-  while (slots.length < 6) slots.push('<span class="slot empty" aria-hidden="true"></span>');
-  const role = roles[p.role];
-  sheet(
-    `${icon('pack', 24)} ${s.control != null ? esc(p.name) + '’s pack' : 'Pack'}`,
-    `<div class="satchel">${slots.join('')}</div>
-    ${s.control == null ? `<p class="role-note"><strong>${role[0]}</strong> · ${role[1]}</p>` : ''}
-    <h3>Tokens · ${E.available(id)} left</h3>` +
-      known
-        .filter((a) => a.type == 'recall')
-        .map((a) =>
-          row(
-            'Recall from ' + E.at(a.tile),
-            'act(known[' + known.indexOf(a) + '])',
-            s.tiles[a.tile].tokens.length == 2 ? 'Unsecure · 1 AP' : '1 AP',
-            a.disabled,
-          ),
-        )
-        .join('') +
-      row('Inspect a tile', 'inspect=true;closeSheet();notice()'),
-  );
-  $('.sheet').classList.add('pack-sheet');
-}
 function chooseAction(type) {
   if (busy) return;
   closeSheet();
@@ -58,7 +22,7 @@ function chooseAction(type) {
 }
 function runCommand(type) {
   if (busy) return;
-  if (type == 'pack') return pack();
+  if (type == 'pack') return packOpen();
   chooseAction(type);
 }
 function stopTarget() {
