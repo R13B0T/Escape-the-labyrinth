@@ -647,6 +647,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       true,
       12,
     ]);
+    // Braces start only against a wall: close B3's east exit toward the guided explorer.
+    await p.evaluate(() => {
+      s.tiles[11].mask = 13;
+      render();
+    });
     await ringAct('guide', 12);
     await ringAct('brace', 11);
     assert.deepEqual(await p.evaluate(() => [s.ap, s.contributions['11-12']]), [2, 0]);
@@ -801,7 +806,27 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.locator('.ring .opt:has-text("180°")').count(), 1);
     await tap('.ring .opt:has-text("90°")');
     assert.deepEqual(await p.evaluate(() => [s.hacked, !!$('.ring')]), [true, false]);
-    console.log('Radial tile menu, Quick taps and Hack choices passed');
+    // Braces start only against a wall, but finish even after a rotation opens the edge.
+    const braces = await p.evaluate(() => {
+      s.ap = 4;
+      s.contributions = {};
+      s.links = {};
+      s.players[0].pos = 12;
+      s.players[1].pos = 13;
+      s.tiles[12].mask = 15;
+      s.tiles[13].mask = 15;
+      const open = E.options(13).some((a) => a.type === 'brace');
+      s.tiles[13].mask = 7;
+      const wall = E.options(13).some((a) => a.type === 'brace');
+      s.contributions['12-13'] = 1;
+      s.tiles[13].mask = 15;
+      const finish = E.options(13).some((a) => a.type === 'brace' && /Finish/.test(a.label));
+      s.contributions = {};
+      render();
+      return [open, wall, finish];
+    });
+    assert.deepEqual(braces, [false, true, true]);
+    console.log('Radial tile menu, Quick taps and Hack choices and brace rules passed');
     // Standard game, C3 to a hidden trap at D3. Force the draw and any rolls.
     const trigger = async (card, rolls, capped = false) => {
       await p.evaluate(
