@@ -1,37 +1,36 @@
+const itemTypes = {
+  Pick: 'pick',
+  'Trap Disabler': 'disable-item',
+  Torch: 'torch',
+  Repellent: 'repellent',
+  Medpac: 'medpac',
+  'Rotate Tile': 'rotate-item',
+};
+function itemArt(name, size = 46) {
+  const art = findArt[name];
+  return art ? `<img src="${art}" alt="">` : icon('key', Math.round(size * 0.7));
+}
+// The pack opens as a satchel of item slots, then tokens and tile inspection.
 function pack() {
-  let m = {
-      Pick: 'pick',
-      'Trap Disabler': 'disable-item',
-      Torch: 'torch',
-      Repellent: 'repellent',
-      Medpac: 'medpac',
-      'Rotate Tile': 'rotate-item',
-    },
-    p = E.actor();
-  let items = [...new Set(p.items)]
-    .map((name) => {
-      let type = m[name],
-        action = known.find((a) => a.type == type && !a.disabled);
-      const copies = p.items.filter((i) => i === name).length;
-      return (
-        row(
-          name + (copies > 1 ? ' ×' + copies : ''),
-          "chooseAction('" + type + "')",
-          action ? action.price : 'Unavailable',
-          !action,
-        ) +
-        '<p>' +
-        E.items[name] +
-        '</p>'
-      );
-    })
-    .join('');
+  const p = E.actor(),
+    id = s.control ?? s.active,
+    names = [...new Set(p.items)];
+  const slots = names.map((name) => {
+    const type = itemTypes[name],
+      action = known.find((a) => a.type == type && !a.disabled),
+      copies = p.items.filter((i) => i === name).length;
+    return `<button class="slot" ${action ? '' : 'aria-disabled="true"'} onclick="${action ? `chooseAction('${type}')` : `notice('${esc(name)} · nothing to use it on here')`}">
+      <span class="slot-art">${itemArt(name)}${copies > 1 ? `<b>×${copies}</b>` : ''}</span>
+      <strong>${name}</strong><small>${action ? action.price : 'Not here'}</small>
+      <span class="slot-copy">${E.items[name]}</span></button>`;
+  });
+  while (slots.length < 6) slots.push('<span class="slot empty" aria-hidden="true"></span>');
+  const role = roles[p.role];
   sheet(
-    'Pack',
-    (items || '<p>No items yet.</p>') +
-      '<h3>Tokens · ' +
-      E.available(s.control ?? s.active) +
-      ' left</h3>' +
+    `${icon('pack', 24)} ${s.control != null ? esc(p.name) + '’s pack' : 'Pack'}`,
+    `<div class="satchel">${slots.join('')}</div>
+    ${s.control == null ? `<p class="role-note"><strong>${role[0]}</strong> · ${role[1]}</p>` : ''}
+    <h3>Tokens · ${E.available(id)} left</h3>` +
       known
         .filter((a) => a.type == 'recall')
         .map((a) =>
@@ -45,32 +44,7 @@ function pack() {
         .join('') +
       row('Inspect a tile', 'inspect=true;closeSheet();notice()'),
   );
-}
-function secureButton(options) {
-  const [first] = options;
-  const cost = Math.min(...options.map((a) => a.cost));
-  const clear = E.monstersAt(first.tile).length > 0;
-  const only = options.length === 1;
-  const title = only ? 'Secure with ' + esc(s.players[first.partner].name) : 'Secure together';
-  const price =
-    only && !first.banked
-      ? first.price
-      : (options.some((a) => a.cost !== cost) ? 'From ' : '') + cost + ' AP';
-  const hint = clear ? 'Clear Minotaur' : first.banked && only ? first.banked + ' AP banked' : '';
-  return `<button id="secure" class="secure-team" onclick="secureTogether()" ${options.every((a) => a.disabled) ? 'disabled' : ''}>
-    <span class="partners">${options.map((a) => `<img alt="" src="${roleArt(s.players[a.partner].role)}" style="border-color:${ownerColour(a.partner)}">`).join('')}</span>
-    <span class="team-label">${title}${hint ? `<small>${hint}</small>` : ''}</span>
-    <b>${price}</b>${icon('forward', 18)}</button>`;
-}
-function secureTogether() {
-  if (busy || mode || s.hold) return;
-  const actions = known.filter((a) => a.type === 'secure');
-  if (!actions.length) return;
-  const [first] = actions;
-  // A single affordable partnership takes one tap. Show all costs before
-  // banking AP or clearing a Minotaur, and let the player pick among partners.
-  if (actions.length === 1 && first.cost <= s.ap && !E.monstersAt(first.tile).length) return act(first);
-  sheet('Secure together', list(actions));
+  $('.sheet').classList.add('pack-sheet');
 }
 function chooseAction(type) {
   if (busy) return;
@@ -84,7 +58,6 @@ function chooseAction(type) {
 }
 function runCommand(type) {
   if (busy) return;
-  if (type === 'role') return sheet(roles[E.player().role][0], '<p>' + roles[E.player().role][1] + '</p>');
   if (type == 'pack') return pack();
   chooseAction(type);
 }

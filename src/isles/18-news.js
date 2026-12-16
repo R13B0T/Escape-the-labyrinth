@@ -21,16 +21,16 @@ function updateNews() {
 }
 function news() {
   const stories = [
+    [
+      '@item-torch.webp@',
+      'Your pack, unpacked',
+      'Pack is now a bag of item slots with art, counts and cost. Tap an item to use it. Every other action lives in the ring.',
+    ],
     [roleArt(5), 'Search results', 'See your find, a curse or an empty search before returning to the maze.'],
     [
-      roleArt(12),
-      'The Rogue joins the Isles',
-      'Disarm traps in Cursed Catacombs, Briar Maze and Storm Watch.',
-    ],
-    [
       roleArt(0),
-      'Daily teams',
-      'Look for the Rogue on Wednesdays and Saturdays. Everyone plays the same maze and team.',
+      'A clearer party view',
+      'Tap the round counter for objective tiles and a card per explorer with health, tokens and location.',
     ],
   ];
   sheet(

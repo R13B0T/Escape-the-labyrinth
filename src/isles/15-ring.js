@@ -53,6 +53,9 @@ function ringAction(a, sub) {
   } else if (a.type === 'curse') {
     art = icon(a.dir < 0 ? 'left' : 'right', 24);
     label = a.dir < 0 ? 'Turn left' : 'Turn right';
+  } else if (a.type === 'secure' && !sub) {
+    art = portrait(a.partner);
+    label = 'Secure';
   } else if (sub && seat != null) {
     art = portrait(seat);
     label = s.players[seat].name;
@@ -74,6 +77,7 @@ function ringAction(a, sub) {
     } else if (a.banked) small = a.banked + ' of ' + total + ' banked';
   }
   return {
+    type: a.type,
     art,
     label,
     cost,
@@ -120,6 +124,7 @@ function ringOpen(i, open = null) {
             ...ringAction(g.items[0]),
             cost: '',
             off: g.items.every((a) => a.disabled),
+            art: icon(ringLook[g.type]?.[0] || 'mark', 24),
             parent: true,
             run: () => ringOpen(i, g.type),
           }
@@ -131,6 +136,7 @@ function ringOpen(i, open = null) {
           .slice(0, 2)
           .map((q) => portrait(q.img))
           .join('')}</span>`,
+        type: 'party',
         label: 'On tile',
         cost: people.length + '',
         parent: true,
@@ -180,6 +186,7 @@ function ringOpen(i, open = null) {
       (p.note ? ' note' : '');
     b.style.cssText = `left:${dx}px;top:${dy}px;--fx:${-dx}px;--fy:${-dy}px${p.face ? ';--face:' + p.face : ''}`;
     b.setAttribute('aria-label', p.label + (p.small ? ' · ' + p.small : '') + (p.cost ? ' · ' + p.cost : ''));
+    if (p.type) b.dataset.type = p.type;
     if (p.off) b.setAttribute('aria-disabled', 'true');
     b.innerHTML =
       p.art +

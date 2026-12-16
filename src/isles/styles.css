@@ -3401,3 +3401,277 @@ input:focus {
   border-radius: 6px;
   box-shadow: inset 0 0 10px #25ffd0;
 }
+
+/* Dock: the pack is the only command beside End turn. */
+.cmd.satchel-btn {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 10px;
+  flex: 1;
+  margin-right: 14px;
+  padding: 6px 12px;
+  min-height: 56px;
+  border-radius: 14px;
+  border: 1px solid #f7ca8255;
+  background: linear-gradient(#0d2f36d9, #04191fd9);
+  box-shadow: inset 0 0 12px #00000080;
+  font: 15px Title, serif;
+  letter-spacing: 0.5px;
+}
+.cmd.satchel-btn b {
+  left: 30px;
+  top: 2px;
+}
+.satchel-btn .thumbs {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.satchel-btn .thumbs i {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(#0a3a37, #020c0f 72%);
+  border: 1px solid #9ffff088;
+  overflow: hidden;
+}
+.satchel-btn .thumbs img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.wide .dock .cmd.satchel-btn {
+  min-width: 0;
+  margin-right: 10px;
+}
+/* A gold beacon on your own tile when the ring has actions for it. */
+.own-cue {
+  position: absolute;
+  z-index: 8;
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 2px;
+  padding: 6px 7px;
+  pointer-events: none;
+}
+.own-cue i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 5px #ffb020;
+  animation: pulse 1.2s infinite alternate;
+}
+.own-cue.urgent i {
+  background: #9ffff0;
+  box-shadow: 0 0 6px #66ffea;
+}
+#board.ringing .own-cue {
+  opacity: 0;
+}
+/* Pack sheet: a leather satchel of item slots. */
+.pack-sheet h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pack-sheet h2 svg {
+  color: var(--gold);
+}
+.satchel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin: 14px 0 6px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid #ad813f;
+  background:
+    radial-gradient(circle at 50% 0, #6b3a1c55, transparent 70%),
+    linear-gradient(#2a1a10, #170d08);
+  box-shadow:
+    inset 0 0 0 3px #170d08,
+    inset 0 0 0 4px #ad813f55,
+    inset 0 8px 18px #000a;
+}
+.satchel .slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 118px;
+  padding: 8px 4px 7px;
+  border-radius: 12px;
+  background: linear-gradient(#0d2f36, #04191f);
+  border: 1px solid #9ffff066;
+  box-shadow: 0 0 10px #66ffea33, inset 0 0 10px #000a;
+  text-align: center;
+}
+.satchel .slot[aria-disabled] {
+  filter: saturate(0.2) brightness(0.65);
+  box-shadow: inset 0 0 10px #000a;
+}
+.satchel .slot.empty {
+  min-height: 64px;
+  border: 1.5px dashed #ad813f55;
+  background: #0b0604aa;
+  box-shadow: none;
+}
+.slot-art {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #e9fffb;
+  background: radial-gradient(#0a3a37, #020c0f 72%);
+}
+.slot-art img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 3px #000);
+}
+.slot-art b {
+  position: absolute;
+  right: -6px;
+  bottom: -2px;
+  font: 700 11px/18px Sans;
+  padding: 0 5px;
+  border-radius: 9px;
+  color: #2a1a05;
+  background: linear-gradient(#ffe3a6, #e0a956);
+}
+.slot strong {
+  font: 600 11.5px Title, serif;
+  color: #ffe9bf;
+  letter-spacing: 0.4px;
+  margin-top: 3px;
+}
+.slot small {
+  font: 700 11px Sans;
+  color: var(--cyan);
+}
+.slot-copy {
+  display: none;
+}
+.role-note {
+  font-size: 13.5px;
+}
+.role-note strong {
+  color: var(--gold);
+}
+/* Party sheet: objective tiles and explorer cards. */
+.goals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+.goal {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 11px 6px 10px;
+  min-height: 92px;
+  border-radius: 12px;
+  border: 1px solid #f7ca8244;
+  background: linear-gradient(#0d2f36, #04191f);
+  color: #f7cd8b;
+  text-align: center;
+}
+.goal.lit {
+  border-color: #9ffff0;
+  color: var(--cyan);
+  box-shadow: 0 0 12px #66ffea55;
+}
+.goal .gems {
+  height: 24px;
+  gap: 7px;
+}
+.goal strong {
+  font: 600 15px Title, serif;
+  color: #fff2d8;
+}
+.goal small {
+  font-size: 10.5px;
+  letter-spacing: 0.4px;
+  color: #a8cbc8;
+  line-height: 1.2;
+}
+.crew {
+  display: grid;
+  gap: 8px;
+}
+.crew-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #92abaf40;
+  border-left: 3px solid var(--owner);
+  background: linear-gradient(90deg, #0d2f36, #04191f);
+}
+.crew-card.current {
+  border-color: #ffcf6f;
+  border-left-color: var(--owner);
+  box-shadow: 0 0 12px #ffb02033;
+}
+.crew-card .bust {
+  width: 52px;
+  height: 52px;
+  border-color: var(--owner);
+}
+.crew-who strong {
+  display: block;
+  font: 600 16px Title, serif;
+  color: #fff2d8;
+}
+.crew-who small {
+  color: #ffce8c;
+  font-size: 12px;
+}
+.crew-stats {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+.crew-where {
+  font: 700 13px Sans;
+  color: var(--cyan);
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: #020c0fb0;
+  border: 1px solid #9ffff055;
+}
+.crew-card.down .crew-where,
+.crew-card.lost .crew-where {
+  color: #ff8f7a;
+  border-color: #ff8f7a66;
+}
+.crew-card.escaped .crew-where {
+  color: var(--gold);
+  border-color: #f7ca8266;
+}
+.crew-card details {
+  grid-column: 1 / -1;
+}
+.crew-card summary {
+  font-size: 12px;
+  color: var(--gold);
+  letter-spacing: 0.6px;
+  cursor: pointer;
+}
+.crew-card details p {
+  font-size: 13px;
+  margin: 6px 0 0;
+}
