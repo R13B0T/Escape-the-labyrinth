@@ -57,10 +57,29 @@ function ringAction(a, sub) {
     art = portrait(seat);
     label = s.players[seat].name;
   } else if (sub && a.monster != null) label = a.monster ? 'Roaming' : 'Large';
+  // Banked actions (forced crossings, joint placements) show progress as pips:
+  // gold is already banked, cyan is paid by this tap, hollow is still owed.
+  let cost = ringCost(a),
+    small = '',
+    pips = null;
+  if (a.project) {
+    const total = a.banked + a.cost,
+      pay = Math.min(s.ap, a.cost);
+    pips = Array.from({ length: total }, (_, k) =>
+      k < a.banked ? 'banked' : k < a.banked + pay ? 'paying' : '',
+    );
+    if (a.cost > s.ap && s.ap) {
+      cost = 'Bank ' + s.ap;
+      small = 'Pay ' + pay + ' now · ' + (a.cost - pay) + ' later';
+    } else if (a.banked) small = a.banked + ' of ' + total + ' banked';
+  }
   return {
     art,
     label,
-    cost: ringCost(a),
+    cost,
+    small,
+    pips,
+    note: !!small,
     off: a.disabled,
     face: sub && seat != null ? ownerColour(seat) : '',
     run: () => (a.disabled ? notice(a.label + (a.price ? ' · ' + a.price : '')) : (ringClose(), act(a))),
@@ -122,8 +141,9 @@ function ringOpen(i, open = null) {
   const x = cx(i) + 38,
     y = cy(i) + 38,
     n = petals.length,
-    radius = n > 5 ? 92 : 80,
-    step = n > 1 ? Math.min(62, 300 / (n - 1)) : 0,
+    tall = petals.some((p) => p.small),
+    radius = n > 5 || tall ? 92 : 80,
+    step = n > 1 ? Math.min(tall ? 76 : 62, 300 / (n - 1)) : 0,
     centre = Math.abs(x - 190) + Math.abs(y - 190) < 1 ? -90 : (Math.atan2(190 - y, 190 - x) * 180) / Math.PI,
     start = centre - ((n - 1) * step) / 2;
   const veil = document.createElement('div');
@@ -156,14 +176,15 @@ function ringOpen(i, open = null) {
       (p.parent ? ' parent' : '') +
       (p.person ? ' person' : '') +
       (p.current ? ' current' : '') +
-      (p.off ? ' off' : '');
+      (p.off ? ' off' : '') +
+      (p.note ? ' note' : '');
     b.style.cssText = `left:${dx}px;top:${dy}px;--fx:${-dx}px;--fy:${-dy}px${p.face ? ';--face:' + p.face : ''}`;
     b.setAttribute('aria-label', p.label + (p.small ? ' · ' + p.small : '') + (p.cost ? ' · ' + p.cost : ''));
     if (p.off) b.setAttribute('aria-disabled', 'true');
     b.innerHTML =
       p.art +
       (p.cost ? `<b>${p.cost}</b>` : '') +
-      `<em>${p.label}${p.small ? `<small>${p.small}</small>` : ''}</em>`;
+      `<em>${p.label}${p.pips ? `<span class="pips">${p.pips.map((kind) => `<i class="${kind}"></i>`).join('')}</span>` : ''}${p.small ? `<small>${p.small}</small>` : ''}</em>`;
     b.onclick = (e) => {
       e.stopPropagation();
       if (!busy) p.run();

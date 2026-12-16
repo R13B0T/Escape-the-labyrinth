@@ -122,6 +122,14 @@ function render() {
     );
     b.onclick = () => tap(i);
   }
+  // Remind the explorer where they have AP banked toward a forced crossing.
+  for (const [key, paid] of Object.entries(p.projects || {})) {
+    const [kind, a, b] = key.split('-');
+    if (kind !== 'cross' || !paid) continue;
+    const mark = el('bank-mark', +a, `<span>${paid} banked</span>`);
+    mark.style.translate = `${(cx(+b) - cx(+a)) / 2}px ${(cy(+b) - cy(+a)) / 2}px`;
+    mark.setAttribute('aria-label', paid + ' AP banked toward crossing ' + E.at(+a) + ' to ' + E.at(+b));
+  }
   if (!guiding && trail.length > 1) {
     let d = trail.map((i, j) => (j ? ' L' : 'M') + (cx(i) + 38) + ' ' + (cy(i) + 43)).join('');
     board.insertAdjacentHTML(

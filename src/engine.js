@@ -755,7 +755,7 @@ function options(b){
   const add=(label,cost,run,project,meta={})=>{
     const banked=project?Math.min(cost,p.projects[project]||0):0;
     const due=cost-banked;
-    actions.push({label,cost:due,banked,price:project&&due>state.ap&&state.ap?`Bank ${state.ap} of ${due} AP`:`${due} AP${banked?` (${banked} banked)`:''}`,disabled:project?due>0&&state.ap===0:due>state.ap,...meta,tile:b,run:()=>{
+    actions.push({label,cost:due,banked,project,price:project&&due>state.ap&&state.ap?`Bank ${state.ap} of ${due} AP`:`${due} AP${banked?` (${banked} banked)`:''}`,disabled:project?due>0&&state.ap===0:due>state.ap,...meta,tile:b,run:()=>{
       if(guided)state.control=null;
       if(project){
         const pay=Math.min(state.ap,due);state.ap-=pay;

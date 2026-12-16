@@ -3304,6 +3304,53 @@ input:focus {
   color: #ff8f7a;
   text-transform: none;
 }
+.ring .opt.person em small {
+  color: #ff8f7a;
+}
+.ring .opt.note em small {
+  color: #9ffff0;
+}
+.ring .pips {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 3px 0 1px;
+}
+.ring .pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.4px solid #9ffff0;
+  background: #020c0f;
+}
+.ring .pips i.banked {
+  border-color: #fff1c4;
+  background: var(--gold);
+  box-shadow: 0 0 5px #f7ca82;
+}
+.ring .pips i.paying {
+  background: #71f8e2;
+  box-shadow: 0 0 5px #66ffea;
+}
+.bank-mark {
+  position: absolute;
+  z-index: 11;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.bank-mark span {
+  font: 700 10.5px/1 Sans;
+  color: #2a1a05;
+  padding: 4px 7px;
+  border-radius: 9px;
+  white-space: nowrap;
+  background: linear-gradient(#ffe3a6, #e0a956);
+  border: 1px solid #fff1c4;
+  box-shadow: 0 0 8px #f7ca8299, 0 2px 4px #000c;
+}
 @keyframes ring-pop {
   from {
     opacity: 0;
