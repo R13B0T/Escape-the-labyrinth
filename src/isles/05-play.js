@@ -172,7 +172,8 @@ function setup(chapter = null) {
     chapter,
     daily: null,
     difficulty: chapters[chapter]?.[1] || 'Standard',
-    solo: s?.solo ?? true,
+    // Pass & play is hidden for now: every new run is solo.
+    solo: true,
     count: chapterTeams[chapter]?.length ?? (s?.players.length || 3),
     party:
       chapter == null
@@ -185,7 +186,7 @@ function setup(chapter = null) {
   drawSetup();
 }
 function drawSetup() {
-  const { chapter, count, difficulty, solo, party } = draft,
+  const { chapter, count, difficulty, party } = draft,
     c = chapters[chapter];
   const opts = (arr, val) => arr.map((x) => `<option ${x == val ? 'selected' : ''}>${x}</option>`).join('');
   if (c) return chapterSetup(chapter);
@@ -195,7 +196,7 @@ function drawSetup() {
     `<div class="choices">
     <select id="difficulty" aria-label="Difficulty" onchange="draft.difficulty=this.value;drawSetup()">${opts(Object.keys(E.modes), difficulty)}</select>
  <select id="count" aria-label="Party size" onchange="draft.count=+this.value;drawSetup()">${[2, 3, 4].map((n) => `<option value="${n}" ${count === n ? 'selected' : ''}>${n} players</option>`).join('')}</select>
- <select aria-label="Play style" onchange="draft.solo=this.value==='Solo'">${opts(['Solo', 'Pass & play'], solo ? 'Solo' : 'Pass & play')}</select></div>
+</div>
  <details><summary>${rules.rounds} rounds · Rules</summary><p>${rules.description}</p></details>
  <div class="seats">${party
    .slice(0, count)

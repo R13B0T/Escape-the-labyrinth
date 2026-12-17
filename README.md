@@ -24,6 +24,8 @@ The Control Freak can **Guide** a teammate on the same or an adjacent tile. Choo
 
 New players see **Play the tutorial** on Home: a short guided game on a fixed training maze where a coach spotlights one action at a time (move, reveal, place a token, end the turn, search, use an item, hack). Other taps are held back, the lesson is never saved and any saved run is left untouched. Replay it from the menu or How to play.
 
+The **menu** is a hub: a Resume (in game) or Continue (on Home) card for the saved run, big tiles for New game, Campaign, Daily maze and Home or Tutorial, chips for Learn and Progress, settings as toggle tiles, and Update, Add to Home Screen and Export playtest in a quiet footer. Pass & play is hidden for now; every new run is solo.
+
 The illustrated **What’s new** bulletin opens on every load for returning players until they tick Mark as read. A first visit counts as read. Reopen it from the menu.
 
 The game copies a compatible existing run and campaign record on first use in the same browser. The new save is separate from the previous web edition. One run is active at a time. Starting a replacement asks for confirmation and keeps earned progress.
