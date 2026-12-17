@@ -426,6 +426,44 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       show('home');
     });
     console.log('Starter roster, campaign unlocks and Courier hand-off passed');
+    // A successful Hunter's repel stuns the large Minotaur for its next hunt.
+    const stun = await p.evaluate(() => {
+      s = E.start('Intro', [
+        { role: 8, name: 'Selene' },
+        { role: 1, name: 'Iris' },
+      ]);
+      Object.assign(s, { chapter: null, daily: null, solo: true, stream: configureRun(null, null) });
+      s.tiles.forEach((t) => Object.assign(t, { seen: true, mask: 15, kind: 'floor', trap: false, collapsed: false }));
+      Object.assign(s.players[0], { pos: 12 });
+      Object.assign(s.players[1], { pos: 0 });
+      s.monsters = [{ id: 0, pos: 13 }];
+      Object.assign(s, { active: 0, ap: 4, hold: false, introStep: null });
+      const rng = E.rng;
+      E.rng = () => 0.99;
+      E.options(13)
+        .find((a) => a.type === 'hunter')
+        .run();
+      E.rng = rng;
+      const stunned = !!s.monsters[0].stunned,
+        at = s.monsters[0].pos;
+      show('game');
+      render();
+      const marked = !!document.querySelector('.pawn.stunned .stun-mark');
+      s.events = [];
+      E.endTurn();
+      const titles = s.events.map((e) => e.title);
+      const result = { stunned, marked, stayed: s.monsters[0].pos === at, cleared: !s.monsters[0].stunned, titles };
+      s = null;
+      restore();
+      show('home');
+      return result;
+    });
+    assert.equal(stun.stunned, true);
+    assert.equal(stun.marked, true);
+    assert.equal(stun.stayed, true);
+    assert.equal(stun.cleared, true);
+    assert.ok(stun.titles.includes('Minotaur Stunned'));
+    console.log('Minotaur Hunter stun passed');
     // Randomised actions through UI handlers, including role, item and forced actions.
     for (const [i, difficulty] of ['Intro', 'Standard', 'Expert'].entries()) {
       await p.evaluate(() => show('home'));

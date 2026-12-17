@@ -44,7 +44,7 @@ function placeParty(tile, traveller = null, duration = 0) {
 }
 function renderParty() {
   const units = s.players.flatMap((q, j) => (E.inMaze(q) ? [{ i: q.pos, id: 'p' + j, img: j }] : []));
-  for (const m of s.monsters) units.push({ i: m.pos, id: 'm' + m.id, img: 4, roamer: m.id !== 0 });
+  for (const m of s.monsters) units.push({ i: m.pos, id: 'm' + m.id, img: 4, roamer: m.id !== 0, stunned: !!m.stunned });
   for (const u of units) {
     const active = u.img === (s.control ?? s.active),
       bull = u.img === 4;
@@ -53,6 +53,10 @@ function renderParty() {
       0,
       `<img alt="" draggable="false" src="${imgs[figureFor(u.img)]}">${active ? '<svg class="pointer" width="26" height="19"><path fill="#ffce56" stroke="#fff8b5" stroke-width="1.5" d="M2 3L13 7L24 3L13 16Z"/></svg>' : ''}`,
     );
+    if (u.stunned) {
+      a.classList.add('stunned');
+      a.insertAdjacentHTML('beforeend', '<i class="stun-mark" aria-label="Stunned">✦ ✦</i>');
+    }
     if (u.roamer) {
       a.classList.add('roamer');
       a.insertAdjacentHTML('beforeend', '<i class="roamer-mark"></i>');

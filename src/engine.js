@@ -35,7 +35,7 @@ const roles=[
   ['Treasure Hunter','Find items on a search roll of 3–6.'],
   ['Cursed','Unprotected tiles you enter turn 90°, and you choose the direction. Once per turn, sense an adjacent hidden tile through a wall for free.'],
   ['Over Achiever','Get 5 AP per turn while standing.'],
-  ['Minotaur Hunter','Use reusable repellent on a Minotaur on your tile or next to you for 1 AP. Succeeds on 3–6.'],
+  ['Minotaur Hunter','Use reusable repellent on a Minotaur on your tile or next to you for 1 AP. Succeeds on 3–6. A repelled large Minotaur is stunned and skips its next hunt.'],
   ['Mariner','Start with three Picks. Each opens a permanent crossing for 1 AP.'],
   ['Oracle','Start with three Torches. Each reveals any hidden tile for 1 AP.'],
   ['Courier','Start odd-numbered rounds with one extra AP. Once per turn, send or take a found item with a teammate up to 2 tiles away for 1 AP.'],
@@ -443,7 +443,11 @@ function repel(m,roll=null){
       {...details,repelFailed:true});
     return;
   }
-  if(roll!==null)announce('Repellent roll','Repellent Worked',`${monsterName(m)} must move away.`,details);
+  // A Minotaur Hunter's successful repel also stuns the large Minotaur: it sits
+  // out its next hunt.
+  const stun=roll!==null&&m.id===0;
+  if(stun)m.stunned=true;
+  if(roll!==null)announce('Repellent roll','Repellent Worked',`${monsterName(m)} must move away${stun?' and is stunned for its next hunt':''}.`,details);
   const before=boardScene();
   if(m.id===0)disperse(m.pos,[m]);
   else state.monsters=state.monsters.filter(other=>other.id!==m.id);
@@ -706,6 +710,11 @@ function endTurn(){
   const endOfRound=!state.players.slice(state.active+1).some(inMaze);
   rotateColumn();
   for(const m of minotaurPhaseDue()?[...state.monsters]:[]){
+    if(m.stunned){
+      delete m.stunned;
+      announce('Minotaur hunt','Minotaur Stunned',`${monsterName(m)} is still reeling at ${at(m.pos)} and skips this hunt.`,{focusTile:m.pos,icon:'✦'});
+      continue;
+    }
     const moves=(m.id===0||tune().packEnrage)&&state.openTurn&&tune().enrage?2:1;
     for(let s=1;s<=moves&&!state.lost&&!state.won&&state.monsters.includes(m);s++)moveMonster(m,moves>1?s:0);
     if(state.lost||state.won)break;

@@ -3797,3 +3797,29 @@ input:focus {
   width: 360px;
   top: 120px;
 }
+
+/* A stunned Minotaur sits out its next hunt: dimmed, with circling stars. */
+.pawn.stunned img {
+  filter: saturate(0.35) brightness(0.75);
+}
+.stun-mark {
+  position: absolute;
+  left: 50%;
+  top: -26%;
+  translate: -50% 0;
+  font-style: normal;
+  font-size: 34px;
+  white-space: nowrap;
+  z-index: 3;
+  letter-spacing: 2px;
+  color: #ffe58a;
+  text-shadow: 0 0 6px #ffcf4a, 0 1px 2px #000;
+  pointer-events: none;
+  animation: stun-spin 1.4s linear infinite;
+}
+@keyframes stun-spin {
+  50% {
+    translate: -50% -4px;
+    opacity: 0.7;
+  }
+}

@@ -1,7 +1,7 @@
 // One illustrated bulletin per issue. It opens on every load until the player
 // marks it read. A first visit counts as read: there is nothing new to them.
 const newsKey = 'labyrinth-news-build';
-const newsIssue = 'roster-2026-12-17';
+const newsIssue = 'roster-2026-12-17b';
 function updateNews() {
   let showUpdate = false;
   try {
@@ -33,6 +33,11 @@ function news() {
       img(roleArt(7)),
       'Earn your explorers',
       'Normal games now start with five explorers: Medic, Hacker, Adventurer, Treasure Hunter and Rogue. Clear campaign isles to unlock the other eight, ending with the Over Achiever on Last Eclipse. Daily mazes still use everyone.',
+    ],
+    [
+      img(roleArt(8)),
+      'Stun the Minotaur',
+      'When the Minotaur Hunter repels the large Minotaur, it is stunned and skips its next hunt. Look for the circling stars.',
     ],
     [
       img(roleArt(11)),
