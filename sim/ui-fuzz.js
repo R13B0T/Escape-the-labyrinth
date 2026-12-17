@@ -790,10 +790,10 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.ok(
       await p.evaluate(() =>
         [0, 1].every((id) => {
-          const colour = document.createElement('span').style;
-          colour.color = ownerColour(id);
+          const token = document.querySelectorAll('.sockets .token')[id];
           return (
-            document.querySelectorAll('.sockets .token')[id].style.backgroundColor === colour.color &&
+            token.style.getPropertyValue('--owner') === ownerColour(id) &&
+            token.querySelector('img')?.getAttribute('src') === roleArt(s.players[id].role) &&
             $('#p' + id).style.getPropertyValue('--owner') === ownerColour(id)
           );
         }),
