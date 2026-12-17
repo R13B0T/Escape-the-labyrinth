@@ -3372,11 +3372,15 @@ input:focus {
 }
 .ring .opt.hp em small {
   color: #ff5a4e;
-  font-size: 11.5px;
-  letter-spacing: 0.5px;
 }
-.ring .opt.hp em small .empty {
-  color: #ffffff4d;
+.ring .opt.hp .hearts {
+  display: flex;
+  justify-content: center;
+  gap: 1.5px;
+  padding-top: 2px;
+}
+.ring .opt.hp .hearts svg {
+  stroke-width: 2.4;
 }
 .ring .pips {
   display: flex;

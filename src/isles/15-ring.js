@@ -43,8 +43,10 @@ function ringGroups(i) {
 const ringCost = (a) => (a.price.match(/\d+ AP/) || [''])[0];
 const portrait = (seat) => `<img alt="" src="${imgs[figureFor(seat)]}">`;
 // Current health as five hearts, filled then hollow, so a Medic can see who needs it most.
+// Drawn as icons, not the ♥ character: iOS turns that into a red emoji that
+// ignores colour, so empty hearts looked full.
 const ringHearts = (hp) =>
-  `<span class="hearts" aria-hidden="true">${'♥'.repeat(hp)}<span class="empty">${'♥'.repeat(Math.max(0, 5 - hp))}</span></span>`;
+  `<span class="hearts" aria-hidden="true">${[0, 1, 2, 3, 4].map((j) => icon('heart', 11, j < hp ? 'currentColor' : 'none')).join('')}</span>`;
 function ringAction(a, sub) {
   const [pic, name] = ringLook[a.type] || ['mark', a.label];
   const seat = a.target ?? a.partner;
@@ -119,7 +121,9 @@ function ringPerson(q) {
   return {
     art: portrait(q.img),
     label: esc(q.name),
-    small: bull ? 'Minotaur' : hp ? '♥'.repeat(hp) : 'Down',
+    small: bull ? 'Minotaur' : hp ? ringHearts(hp) : 'Down',
+    said: bull ? '' : hp ? hp + ' of 5 health' : 'Down',
+    hp: !bull && hp > 0,
     person: true,
     current: q.active,
     face: bull ? '#ff5a2a' : ownerColour(q.img),
