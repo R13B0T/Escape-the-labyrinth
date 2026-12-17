@@ -1,7 +1,7 @@
 // One illustrated bulletin per issue. It opens on every load until the player
 // marks it read. A first visit counts as read: there is nothing new to them.
 const newsKey = 'labyrinth-news-build';
-const newsIssue = 'ring-2026-12-16b';
+const newsIssue = 'roster-2026-12-17';
 function updateNews() {
   let showUpdate = false;
   try {
@@ -29,6 +29,16 @@ function closeNews() {
 function news() {
   const img = (src) => `<img alt="" src="${src}">`;
   const stories = [
+    [
+      img(roleArt(7)),
+      'Earn your explorers',
+      'Normal games now start with five explorers: Medic, Hacker, Adventurer, Treasure Hunter and Rogue. Clear campaign isles to unlock the other eight, ending with the Over Achiever on Last Eclipse. Daily mazes still use everyone.',
+    ],
+    [
+      img(roleArt(11)),
+      'Courier hand-offs',
+      'Once per turn for 1 AP, the Courier can send or take a found item with a teammate up to 2 tiles away, even through walls. Tap the teammate’s tile and choose the item.',
+    ],
     [
       img(roleArt(2)),
       'Play the tutorial',

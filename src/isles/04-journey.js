@@ -162,7 +162,7 @@ const voyages = [
     'Even rounds cost 1 AP outside the cross. Expect 1–6 rotations and double hunts once the gate opens.',
     'Eclipse crown',
     { field: 'eclipse', packEnrage: true, rotationCount: 'full' },
-    [11, 4, 8],
+    [7, 4, 8],
     'Eclipse',
     'sun',
     '#ffbf5b',
@@ -205,9 +205,23 @@ const awards = [
   ['Master of Crete', 'Clear the first six chapters', () => record.best.slice(0, 6).every(Boolean)],
   ['Beyond the Storm', 'Clear all 16 chapters', () => record.best.every(Boolean)],
 ];
-const unlockedCount = () => [0, 2, 4].filter((i) => record.best[i]).length;
-// The Rogue is a starting role. Keep existing role IDs stable for saves.
-const roster = () => [...Array(9 + unlockedCount()).keys(), 12];
+// Five explorers start unlocked for normal games: Medic, Hacker, Adventurer,
+// Treasure Hunter and Rogue. Each other explorer joins the roster the first time
+// you clear an isle they crew, as [chapter, role]. Daily mazes use everyone.
+const starters = [1, 2, 3, 5, 12];
+const unlocks = [
+  [1, 9],
+  [2, 6],
+  [3, 4],
+  [5, 8],
+  [7, 0],
+  [9, 10],
+  [11, 11],
+  [15, 7],
+];
+const unlockAt = (role) => unlocks.find(([, r]) => r === role)?.[0];
+const roleOpen = (role) => starters.includes(role) || !!record.best[unlockAt(role)];
+const roster = () => roles.map((_, r) => r).filter(roleOpen);
 const atlas = (id, slot = 'chapters') =>
   `<span aria-hidden="true" class="atlas ${slot}" style="background-position:${(id % 3) * 50}% ${Math.floor(id / 3) * 50}%"></span>`;
 // AEST stays at UTC+10 even during daylight saving in Sydney.
@@ -245,7 +259,7 @@ function finishRecord() {
     if (i != null) {
       if (!record.best[i]) {
         rewards.push(chapters[i][3]);
-        if ([0, 2, 4].includes(i)) rewards.push(roles[9 + i / 2][0] + ' unlocked');
+        for (const [c, r] of unlocks) if (c === i) rewards.push(roles[r][0] + ' unlocked');
       }
       record.best[i] = Math.max(record.best[i], s.stars);
     }

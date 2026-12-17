@@ -169,6 +169,25 @@ Deck: Pick 4, Torch 4, Repellent 4, Medpac 4, Rotate Tile 5, Clinging Idol 3.
 | **Cursed** | Every tile you enter **must turn 90°, and you choose left or right**. Once per turn, free: **second sight** reveals an adjacent hidden tile, even through a wall. |
 | **Over Achiever** | 5 AP per turn while standing. |
 | **Minotaur Hunter** | 1 AP: reusable repellent on a Minotaur on your tile or next to you. It works on 3–6. |
+| **Mariner** | Starts with three Picks. Each opens a permanent crossing for 1 AP. |
+| **Oracle** | Starts with three Torches. Each reveals any hidden tile for 1 AP. |
+| **Courier** | One extra AP at the start of odd-numbered rounds. Once per turn for 1 AP, **send or take a found item** with a teammate up to 2 tiles away, walls or not. Starting kits (Mariner Picks, Oracle Torches) and the Clinging Idol can't be passed. |
+| **Rogue** | Once per turn for 2 AP, permanently disable a marked trap on your tile or next to you. |
+
+### Unlocking explorers
+
+Normal games start with five explorers: **Medic, Hacker, Adventurer, Treasure Hunter and Rogue**. Clear campaign isles to add the rest. Daily mazes always use the full roster.
+
+| Clear | Unlocks |
+|---|---|
+| II Flooded Depths | Mariner |
+| III Cursed Catacombs | Cursed |
+| IV Ember Vault | Engineer |
+| VI Minotaur’s Domain | Minotaur Hunter |
+| VIII Sun Court | Control Freak |
+| X Frost Keep | Oracle |
+| XII Bronze Forge | Courier |
+| XVI Last Eclipse | Over Achiever |
 
 ## Escape, stars and difficulty
 

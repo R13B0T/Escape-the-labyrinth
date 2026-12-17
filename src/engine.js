@@ -38,7 +38,7 @@ const roles=[
   ['Minotaur Hunter','Use reusable repellent on a Minotaur on your tile or next to you for 1 AP. Succeeds on 3–6.'],
   ['Mariner','Start with three Picks. Each opens a permanent crossing for 1 AP.'],
   ['Oracle','Start with three Torches. Each reveals any hidden tile for 1 AP.'],
-  ['Courier','Start odd-numbered rounds with one extra AP.'],
+  ['Courier','Start odd-numbered rounds with one extra AP. Once per turn, send or take a found item with a teammate up to 2 tiles away for 1 AP.'],
   ['Rogue','Once per turn, spend 2 AP to permanently disable a marked trap on your tile or an adjacent tile.']
 ];
 const roleDirections=[
@@ -53,7 +53,7 @@ const roleDirections=[
   'Tap a Minotaur on your tile or next to you, then choose Hunter’s repellent.',
   'Select a revealed neighbouring tile to use your Pick.',
   'Inspect any unexplored tile to use a Torch.',
-  'Rounds 1, 3, 5 and 7 give you five AP while standing.',
+  'Rounds 1, 3, 5 and 7 give you five AP while standing. Tap a teammate up to 2 tiles away, then Courier, to send or take a found item.',
   'Tap Disarm, then a marked trap here or one tile away. Costs 2 AP, once per turn.'
 ];
 // rounds: the labyrinth falls at the end of this round. collapseFrom: first round whose end collapses a tile.
@@ -156,7 +156,7 @@ function start(modeName,party,teach=false){
   const lair=shuffle(cells.filter(i=>i!==gate&&players.every(p=>dist(p.pos,i)>=(T.safeStarts?2:1))));
   const monster=lair[0]??shuffle(cells.filter(i=>players.every(p=>p.pos!==i)))[0];
   state={version:4,events:[],introStep:teach?0:null,mode:modeName,tiles,gate,players,monsters:[{id:0,pos:monster}],nextMonster:1,links:{},contributions:{},
-    active:0,turn:1,ap:0,column:random(5),openTurn:0,won:false,lost:null,hold:false,engineer:false,rescued:[],pendingTurn:null,sensed:false,control:null,
+    active:0,turn:1,ap:0,column:random(5),openTurn:0,won:false,lost:null,hold:false,engineer:false,rescued:[],pendingTurn:null,sensed:false,couriered:false,control:null,
     deck:Object.fromEntries(Object.entries(decks).map(([k,v])=>[k,shuffle(v)])),log:[],
     stats:{breaches:0,braced:0,downed:0,revived:0,rotation:0,pedestals:0,collapsed:0,trapsSprung:0,searches:0,items:0,hits:0}};
   // Saves made before scaling retain the original rules and monster positions.
@@ -389,7 +389,7 @@ function beginTurn(){
     state.ap--;
     note(`Rising tide · ${p.name} starts in water at ${at(p.pos)} and loses 1 AP.`);
   }
-  p.debt=0;state.rescued=[];if(state.engineer&&state.engineer.player===state.active)state.engineer=false;state.sensed=false;state.hacked=false;state.disarmed=false;state.control=null;
+  p.debt=0;state.rescued=[];if(state.engineer&&state.engineer.player===state.active)state.engineer=false;state.sensed=false;state.couriered=false;state.hacked=false;state.disarmed=false;state.control=null;
   note(`${p.name} began their turn with ${state.ap} AP.`);
 }
 function search(p,guided){
@@ -844,6 +844,19 @@ function options(b){
     state.disarmed=true;
     disarm(b,p);
   },null,{type:'disarm'});
+  // Courier hand-off: once per turn, send or take a found item with a teammate up
+  // to 2 tiles away, walls or not. Starting kits and the Clinging Idol stay put.
+  if(role===11&&!state.couriered&&dist(a,b)<=2){
+    const found=q=>new Set(q.items.slice(q.starterCount).filter(item=>item!==curse));
+    const hand=(from,to,item)=>()=>{
+      from.items.splice(from.items.lastIndexOf(item),1);to.items.push(item);state.couriered=true;
+      announce('Courier','Item delivered',`${from.name} passed ${item} to ${to.name}. ${items[item]}`,{icon:itemIcon[item]});
+    };
+    for(const {q,j} of crew){
+      for(const item of found(p))add(`Send ${item} to ${q.name}`,1,hand(p,q,item),null,{type:'courier',target:j,item,give:true});
+      for(const item of found(q))add(`Take ${item} from ${q.name}`,1,hand(q,p,item),null,{type:'courier',target:j,item,give:false});
+    }
+  }
   for(const item of new Set(p.items)){
     const cost=itemCost(p,item);
     const consume=()=>{
