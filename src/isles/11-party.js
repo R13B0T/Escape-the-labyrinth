@@ -44,7 +44,8 @@ function placeParty(tile, traveller = null, duration = 0) {
 }
 function renderParty() {
   const units = s.players.flatMap((q, j) => (E.inMaze(q) ? [{ i: q.pos, id: 'p' + j, img: j }] : []));
-  for (const m of s.monsters) units.push({ i: m.pos, id: 'm' + m.id, img: 4, roamer: m.id !== 0, stunned: !!m.stunned });
+  for (const m of s.monsters)
+    units.push({ i: m.pos, id: 'm' + m.id, img: 4, roamer: m.id !== 0, stunned: !!m.stunned });
   for (const u of units) {
     const active = u.img === (s.control ?? s.active),
       bull = u.img === 4;

@@ -433,7 +433,9 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         { role: 1, name: 'Iris' },
       ]);
       Object.assign(s, { chapter: null, daily: null, solo: true, stream: configureRun(null, null) });
-      s.tiles.forEach((t) => Object.assign(t, { seen: true, mask: 15, kind: 'floor', trap: false, collapsed: false }));
+      s.tiles.forEach((t) =>
+        Object.assign(t, { seen: true, mask: 15, kind: 'floor', trap: false, collapsed: false }),
+      );
       Object.assign(s.players[0], { pos: 12 });
       Object.assign(s.players[1], { pos: 0 });
       s.monsters = [{ id: 0, pos: 13 }];
@@ -452,7 +454,13 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       s.events = [];
       E.endTurn();
       const titles = s.events.map((e) => e.title);
-      const result = { stunned, marked, stayed: s.monsters[0].pos === at, cleared: !s.monsters[0].stunned, titles };
+      const result = {
+        stunned,
+        marked,
+        stayed: s.monsters[0].pos === at,
+        cleared: !s.monsters[0].stunned,
+        titles,
+      };
       s = null;
       restore();
       show('home');
