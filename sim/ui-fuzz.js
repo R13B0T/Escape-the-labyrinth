@@ -115,6 +115,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await hear('hunt');
     const beforeHunt = await p.evaluateHandle(() => playing.source);
     await tap('#end');
+    if (await p.locator('#end-confirm').isVisible()) await tap('#end-confirm');
     assert.ok(await p.evaluate((source) => playing.source === source && !decoding, beforeHunt));
     await beforeHunt.dispose();
     assert.equal(await p.locator('.thread').count(), 0);
@@ -460,6 +461,30 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.locator('.ring .opt[data-type="party"]').count(), 0);
     await tap('.ring .opt[data-type="courier"]:has-text("Medpac")');
     assert.deepEqual(await p.evaluate(() => s.players[0].items.includes('Medpac')), true);
+    // End turn with AP left asks first; Keep playing changes nothing.
+    const turnBefore = await p.evaluate(() => {
+      s.events = [];
+      s.ap = 2;
+      render();
+      return s.turn;
+    });
+    await p.tap('#end');
+    await p.waitForSelector('#end-confirm');
+    assert.match(await p.locator('.sheet').innerText(), /2 AP/);
+    await p.tap('#keep-playing');
+    assert.deepEqual(await p.evaluate(() => [s.turn, s.ap, $('#overlay.on') == null]), [turnBefore, 2, true]);
+    await p.tap('#end');
+    await tap('#end-confirm');
+    assert.equal(await p.evaluate(() => s.turn), turnBefore + 1);
+    // With no AP left there is nothing to lose, so End turn goes straight through.
+    await p.evaluate(() => {
+      s.events = [];
+      s.ap = 0;
+      render();
+    });
+    await tap('#end');
+    assert.equal(await p.locator('#end-confirm').isVisible(), false);
+    assert.equal(await p.evaluate(() => s.turn), turnBefore + 2);
     await p.evaluate(() => {
       s = null;
       restore();
@@ -1383,6 +1408,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       E.rng = () => rolls.shift() ?? 0.12;
     });
     await tap('#end');
+    if (await p.locator('#end-confirm').isVisible()) await tap('#end-confirm');
     assert.deepEqual(
       await p.evaluate(() => [s.tiles[13].mask, s.tiles[13].turns ?? 0, s.tiles[3].turns, s.stats.rotation]),
       [5, 0, 1, 1],
