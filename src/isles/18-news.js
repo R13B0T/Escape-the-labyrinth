@@ -1,7 +1,7 @@
 // One illustrated bulletin per issue. It opens on every load until the player
 // marks it read. A first visit counts as read: there is nothing new to them.
 const newsKey = 'labyrinth-news-build';
-const newsIssue = 'roster-2026-12-17d';
+const newsIssue = 'names-2026-12-17e';
 function updateNews() {
   let showUpdate = false;
   try {
@@ -29,6 +29,26 @@ function closeNews() {
 function news() {
   const img = (src) => `<img alt="" src="${src}">`;
   const stories = [
+    [
+      icon('shield', 30),
+      'Name your explorers',
+      'Give every character their own name in Menu → Explorers → Names. It sticks to that character in every new game, campaign chapter and Daily maze. Renaming someone on the New game screen saves it too. Leave a box empty for the default.',
+    ],
+    [
+      img(roleArt(10)),
+      'Whose token is whose',
+      'Tokens on a pedestal now show their owner’s face. The Hacker is a deeper blue and the Oracle is ivory, so the two no longer look alike.',
+    ],
+    [
+      icon('heal', 30),
+      'Heal who needs it',
+      'When the Medic chooses who to heal, each teammate’s hearts show under their portrait.',
+    ],
+    [
+      icon('place', 30),
+      'Clearer pedestals',
+      'Pedestal shrines are smaller and their sockets sit either side, so you can see every opening on the tile.',
+    ],
     [
       icon('menu', 30),
       'A new menu',
