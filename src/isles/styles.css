@@ -3276,6 +3276,25 @@ input:focus {
   filter: saturate(0) brightness(0.6);
   box-shadow: 0 4px 10px #000c;
 }
+/* A heal the player cannot afford still shows true health: grey out the
+   portrait and cost, never the hearts. */
+.ring .opt.off.hp,
+.ring .opt.off.hp[style*='--face'] {
+  filter: none;
+  background: #050f11;
+  border-color: #5d6463;
+  box-shadow:
+    0 0 0 2px #020c0f,
+    0 4px 10px #000c;
+}
+.ring .opt.off.hp em {
+  color: #9b927f;
+}
+.ring .opt.off.hp > img,
+.ring .opt.off.hp > svg,
+.ring .opt.off.hp > b {
+  filter: saturate(0) brightness(0.6);
+}
 .ring .opt > img,
 .ring .faces img {
   width: 44px;
