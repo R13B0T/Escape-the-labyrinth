@@ -259,7 +259,9 @@ function notice(text) {
     : s.pendingTurn
       ? 'Choose your rotation'
       : mode
-        ? 'Select a glowing tile'
+        ? mode === 'courier'
+          ? 'Tap a glowing teammate to send or take'
+          : 'Select a glowing tile'
         : s.openTurn
           ? 'Gate open · ' + E.at(s.gate)
           : E.minotaurPhaseDue()

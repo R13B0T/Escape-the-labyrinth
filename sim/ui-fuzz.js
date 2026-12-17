@@ -430,6 +430,21 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.deepEqual(courier.theirs, ['Torch']);
     assert.equal(courier.ap, 3);
     assert.equal(courier.again, false);
+    // The Pack offers Hand off, which marks teammates in reach.
+    await p.evaluate(() => {
+      s.couriered = false;
+      s.ap = 4;
+      Object.assign(s.players[1], { pos: 1, items: ['Medpac'], starterCount: 0 });
+      render();
+    });
+    await tap('#pack');
+    await tap('.pack-ring .opt[data-type="courier"]');
+    assert.equal(await p.evaluate(() => mode), 'courier');
+    await p.tap('#tap1', { force: true });
+    await p.waitForSelector('.ring .opt[data-type="courier"]');
+    assert.equal(await p.locator('.ring .opt[data-type="party"]').count(), 0);
+    await tap('.ring .opt[data-type="courier"]:has-text("Medpac")');
+    assert.deepEqual(await p.evaluate(() => s.players[0].items.includes('Medpac')), true);
     await p.evaluate(() => {
       s = null;
       restore();
@@ -975,6 +990,8 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     if (await p.locator('.ring .opt.parent:has-text("Hack")').count())
       await tap('.ring .opt.parent:has-text("Hack")');
     assert.equal(await p.locator('.ring .opt:has-text("180°")').count(), 1);
+    assert.equal(await p.locator('.ring .opt:has-text("270°")').count(), 1);
+    assert.match(await p.locator('.ring .opt:has-text("270°")').innerText(), /3 turns/);
     await tap('.ring .opt:has-text("90°")');
     assert.deepEqual(await p.evaluate(() => [s.hacked, !!$('.ring')]), [true, false]);
     // Braces start only against a wall, but finish even after a rotation opens the edge.

@@ -161,7 +161,7 @@ function makeBot(E){
     // Blocked: cheapest way through.
     const pick=find(v,'pick');if(pick)return pick;
     if(p.role===2||p.items.includes('Rotate Tile')){
-      for(const t of [here,v])for(const k of [1,2]){
+      for(const t of [here,v])for(const k of [1,2,3]){
         const keep=s.tiles[t].mask;s.tiles[t].mask=E.spin(keep,k);
         const opens=!E.blocked(here,v);s.tiles[t].mask=keep;
         if(opens){const a=find(t,p.role===2?'hack':'rotate-item',x=>x.turns===k);if(a)return a;}

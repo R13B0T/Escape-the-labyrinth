@@ -151,7 +151,7 @@ Draw an item on a successful search. The item deck doesn't refill. Using an item
 | **Torch** | Reveal any hidden tile without moving. Any trap stays hidden until someone steps onto it. |
 | **Repellent** | Drive the large Minotaur to an adjacent tile, or remove a roaming Minotaur. It must be on your tile or next to you. |
 | **Medpac** | Everyone on your tile gains 2 health, up to 5. Revives downed players. |
-| **Rotate Tile** | Turn your tile or a revealed adjacent tile 90° or 180° clockwise. |
+| **Rotate Tile** | Turn your tile or a revealed adjacent tile 90°, 180° or 270° clockwise (1, 2 or 3 turns). |
 | **Clinging Idol** (3 in the deck) | Takes effect when drawn: lose 1 AP at the start of your next turn, to a minimum of 1. |
 
 Deck: Pick 4, Torch 4, Repellent 4, Medpac 4, Rotate Tile 5, Clinging Idol 3.
@@ -162,7 +162,7 @@ Deck: Pick 4, Torch 4, Repellent 4, Medpac 4, Rotate Tile 5, Clinging Idol 3.
 |---|---|
 | **Control Freak** | 1 AP: guide a teammate **on your tile or next to you** one legal step. |
 | **Medic** | 1 AP: heal yourself, or a player on your tile or next to you, by 2. A player further down a straight connected corridor gets 1. Revives downed players. |
-| **Hacker** | Once per turn for 1 AP, turn your tile or a revealed adjacent tile 90° or 180° clockwise. |
+| **Hacker** | Once per turn for 1 AP, turn your tile or a revealed adjacent tile 90°, 180° or 270° clockwise (1, 2 or 3 turns). |
 | **Adventurer** | Dodge Minotaurs, traps and rubble on one extra face. |
 | **Engineer** | Once per turn, free: **shore up** your tile and the 8 around it. Those tiles can't rotate or collapse until the start of your next turn. |
 | **Treasure Hunter** | Searches find items on 3–6. |
@@ -171,7 +171,7 @@ Deck: Pick 4, Torch 4, Repellent 4, Medpac 4, Rotate Tile 5, Clinging Idol 3.
 | **Minotaur Hunter** | Once per turn for 2 AP: reusable repellent on a Minotaur on your tile or next to you. It **always works**. A repelled **large Minotaur is stunned**: it skips its next hunt and can't hurt anyone who enters its tile until then. |
 | **Mariner** | Starts with three Picks. Each opens a permanent crossing for 1 AP. |
 | **Oracle** | Starts with three Torches. Each reveals any hidden tile for 1 AP. |
-| **Courier** | One extra AP at the start of odd-numbered rounds. Once per turn for 1 AP, **send or take a found item** with a teammate up to 2 tiles away, walls or not. Starting kits (Mariner Picks, Oracle Torches) and the Clinging Idol can't be passed. |
+| **Courier** | One extra AP at the start of odd-numbered rounds. Once per turn for 1 AP, **send or take a found item** with a teammate up to 2 tiles away, walls or not. Starting kits (Mariner Picks, Oracle Torches) and the Clinging Idol can't be passed. Open the Pack and tap **Hand off**, or tap the teammate's tile. |
 | **Rogue** | Once per turn for 2 AP, permanently disable a marked trap on your tile or next to you. |
 
 ### Unlocking explorers
