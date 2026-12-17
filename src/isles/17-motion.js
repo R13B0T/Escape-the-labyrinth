@@ -29,6 +29,8 @@ function sparkles(i) {
     ).finished.then(() => a.remove());
   }
 }
+// Walk cycles exist for figures 0–12: strides.webp rows 0–4, extra.webp rows 5–12.
+const walkFrames = 12;
 // Every figure keeps its own walk cycle, even after changing seats.
 // Scale and position belong to the entire figure. Only the gait changes pose.
 async function walk(node, from, to, monster, charging = false) {
@@ -47,22 +49,39 @@ async function walk(node, from, to, monster, charging = false) {
   const gait = document.createElement('span');
   const figure = Number(node.dataset.figure);
   const extra = figure >= 5;
-  gait.className = extra ? 'gait extra' : 'gait';
-  gait.style.backgroundPositionY = (extra ? ((figure - 5) * 100) / 7 : figure * 25) + '%';
-  gait.style.transform = 'scaleX(' + direction + ')';
-  node.append(gait);
-  node.classList.add('moving');
   node.style.zIndex = 22;
-  const pose = gait.animate(
-    (extra ? [0, 1, 2, 3] : [5, 0, 1, 2, 3, 4])
-      .map((n, k) => ({
-        backgroundPositionX: n * (extra ? 100 / 3 : 20) + '%',
-        offset: k / (extra ? 4 : 6),
-        easing: 'steps(1, end)',
-      }))
-      .concat([{ backgroundPositionX: extra ? '100%' : '80%' }]),
-    { duration, fill: 'forwards' },
-  );
+  let pose;
+  if (figure > walkFrames) {
+    // No walk cycle drawn for this figure yet (the Rogue): stride with its own
+    // art, a bob and lean, rather than borrowing another explorer's frames.
+    const art = node.querySelector('img');
+    pose = (art || gait).animate(
+      [
+        { translate: '0 0', rotate: '0deg' },
+        { translate: '0 -7%', rotate: direction * 5 + 'deg', offset: 0.25 },
+        { translate: '0 0', rotate: '0deg', offset: 0.5 },
+        { translate: '0 -7%', rotate: direction * -4 + 'deg', offset: 0.75 },
+        { translate: '0 0', rotate: '0deg' },
+      ],
+      { duration },
+    );
+  } else {
+    gait.className = extra ? 'gait extra' : 'gait';
+    gait.style.backgroundPositionY = (extra ? ((figure - 5) * 100) / 7 : figure * 25) + '%';
+    gait.style.transform = 'scaleX(' + direction + ')';
+    node.append(gait);
+    node.classList.add('moving');
+    pose = gait.animate(
+      (extra ? [0, 1, 2, 3] : [5, 0, 1, 2, 3, 4])
+        .map((n, k) => ({
+          backgroundPositionX: n * (extra ? 100 / 3 : 20) + '%',
+          offset: k / (extra ? 4 : 6),
+          easing: 'steps(1, end)',
+        }))
+        .concat([{ backgroundPositionX: extra ? '100%' : '80%' }]),
+      { duration, fill: 'forwards' },
+    );
+  }
   const stepping = monster ? 'danger' : 'step';
   foley(stepping, duration * 0.0003);
   foley(stepping, duration * 0.00082);
