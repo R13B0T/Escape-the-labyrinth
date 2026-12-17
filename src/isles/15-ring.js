@@ -25,6 +25,7 @@ const ringLook = {
   escape: ['escape', 'Escape'],
   secure: ['gem', 'Secure'],
   curse: ['right', 'Curse'],
+  courier: ['pack', 'Courier'],
 };
 function ringClose() {
   board.querySelectorAll('.ring,.ring-veil').forEach((n) => n.remove());
@@ -53,6 +54,9 @@ function ringAction(a, sub) {
   } else if (a.type === 'curse') {
     art = icon(a.dir < 0 ? 'left' : 'right', 24);
     label = a.dir < 0 ? 'Turn left' : 'Turn right';
+  } else if (a.type === 'courier') {
+    art = itemArt(a.item, 30);
+    label = a.item;
   } else if (a.type === 'secure' && !sub) {
     art = portrait(a.partner);
     label = 'Secure';
@@ -65,6 +69,7 @@ function ringAction(a, sub) {
   let cost = ringCost(a),
     small = '',
     pips = null;
+  if (a.type === 'courier') small = (a.give ? 'To ' : 'From ') + s.players[a.target].name;
   if (a.project) {
     const total = a.banked + a.cost,
       pay = Math.min(s.ap, a.cost);
@@ -234,8 +239,7 @@ function packOpen() {
       small: action ? ringCost(action) || 'Free' : 'Not here',
       note: true,
       off: !action,
-      run: () =>
-        action ? (packClose(), chooseAction(type)) : notice(name + ' · nothing to use it on here'),
+      run: () => (action ? (packClose(), chooseAction(type)) : notice(name + ' · nothing to use it on here')),
     };
   });
   for (const a of known.filter((a) => a.type === 'recall'))

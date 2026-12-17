@@ -365,6 +365,67 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.evaluate(() => localStorage.getItem(key)), savedRun);
     assert.equal(await p.evaluate(() => localStorage.getItem('labyrinth-tutorial')), 'done');
     console.log('Guided tutorial passed');
+    // Five starters, campaign unlocks, and the Courier hand-off.
+    const roster = await p.evaluate(() => {
+      const kept = [...record.best];
+      record.best.fill(0);
+      const fresh = roster();
+      setup();
+      const locked = document.querySelectorAll('.seat select option[disabled]').length / draft.count;
+      record.best[1] = 1;
+      const afterII = roster();
+      record.best.splice(0, record.best.length, ...kept);
+      closeSheet(false);
+      return { fresh, locked, afterII };
+    });
+    assert.deepEqual(roster.fresh, [1, 2, 3, 5, 12]);
+    assert.equal(roster.locked, 8);
+    assert.deepEqual(roster.afterII, [1, 2, 3, 5, 9, 12]);
+    const courier = await p.evaluate(() => {
+      s = E.start('Standard', [
+        { role: 11, name: 'Orion' },
+        { role: 10, name: 'Selene' },
+      ]);
+      Object.assign(s, { chapter: null, daily: null, solo: true, stream: configureRun(null, null) });
+      Object.assign(s.players[0], { pos: 0, items: ['Torch'], starterCount: 0 });
+      Object.assign(s.players[1], { pos: 2, items: ['Torch', 'Pick'], starterCount: 1 });
+      s.monsters = [{ id: 0, pos: 24 }];
+      s.active = 0;
+      s.ap = 4;
+      show('game');
+      const labels = E.options(2)
+        .filter((a) => a.type === 'courier')
+        .map((a) => a.label);
+      const far = E.options(3).some((a) => a.type === 'courier');
+      ringOpen(2);
+      const petals = document.querySelectorAll('.ring .opt[data-type="courier"]').length;
+      ringClose();
+      E.options(2)
+        .find((a) => a.label === 'Take Pick from Selene')
+        .run();
+      return {
+        labels,
+        far,
+        petals,
+        mine: s.players[0].items,
+        theirs: s.players[1].items,
+        ap: s.ap,
+        again: E.options(2).some((a) => a.type === 'courier'),
+      };
+    });
+    assert.deepEqual(courier.labels, ['Send Torch to Selene', 'Take Pick from Selene']);
+    assert.equal(courier.far, false);
+    assert.ok(courier.petals >= 1);
+    assert.deepEqual(courier.mine, ['Torch', 'Pick']);
+    assert.deepEqual(courier.theirs, ['Torch']);
+    assert.equal(courier.ap, 3);
+    assert.equal(courier.again, false);
+    await p.evaluate(() => {
+      s = null;
+      restore();
+      show('home');
+    });
+    console.log('Starter roster, campaign unlocks and Courier hand-off passed');
     // Randomised actions through UI handlers, including role, item and forced actions.
     for (const [i, difficulty] of ['Intro', 'Standard', 'Expert'].entries()) {
       await p.evaluate(() => show('home'));
@@ -1070,11 +1131,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
             s.turn = 4;
             p.pos = 0;
             E.beginTurn();
-            if (s.ap !== 3) throw Error('Eclipse penalty');
+            if (s.ap !== 4) throw Error('Eclipse penalty'); // Over Achiever 5, minus 1
             p.pos = 12;
             E.beginTurn();
             render();
-            if (s.ap !== 4 || document.querySelectorAll('.totality').length !== 9)
+            if (s.ap !== 5 || document.querySelectorAll('.totality').length !== 9)
               throw Error('Eclipse shelter');
           }
         }

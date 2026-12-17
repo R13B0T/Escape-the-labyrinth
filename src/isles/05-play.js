@@ -125,11 +125,11 @@ function collection() {
       )
       .join('') +
       '<h3>Explorer unlocks</h3>' +
-      roles
-        .slice(9, 12)
+      `<p>Starters · ${starters.map((r) => roles[r][0]).join(', ')}</p>` +
+      unlocks
         .map(
-          ([name], j) =>
-            `<p>${name} · ${record.best[2 * j] ? 'Unlocked' : 'Clear chapter ' + roman[2 * j]}</p>`,
+          ([c, r]) =>
+            `<p>${roles[r][0]} · ${record.best[c] ? 'Unlocked' : 'Clear ' + roman[c] + ' ' + chapters[c][0]}</p>`,
         )
         .join('') +
       row('Records', 'records()'),
@@ -177,7 +177,7 @@ function setup(chapter = null) {
     party:
       chapter == null
         ? defaultNames.map((name, i) => ({
-            role: [1, 6, 2, 4][i],
+            role: [1, 2, 3, 5][i],
             name: s && !s.daily && s.chapter == null ? s.players[i]?.name || name : name,
           }))
         : fixedParty(chapterTeams[chapter]),
@@ -206,6 +206,9 @@ function drawSetup() {
      ) => `<div class="seat" style="--owner:${roleColours[q.role]}"><img src="${roleArt(q.role)}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value">
  <select aria-label="Role ${j + 1}" onchange="assign(${j},+this.value)">${draftRoles(chapter)
    .map((r) => `<option value="${r}" ${q.role === r ? 'selected' : ''}>${roles[r][0]}</option>`)
+   .join('')}${unlocks
+   .filter(([, r]) => !roleOpen(r))
+   .map(([c, r]) => `<option disabled>${roles[r][0]} · clear ${roman[c]}</option>`)
    .join('')}</select></div></div>`,
    )
    .join('')}</div>
