@@ -1656,6 +1656,20 @@ input:focus {
 .role-line img {
   width: 50px;
 }
+.name-line {
+  padding: 4px 0;
+}
+.name-line h3 {
+  margin: 0 0 3px;
+  color: var(--owner);
+}
+.name-line input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.name-line div {
+  flex: 1;
+}
 .gateway {
   width: 66px;
   height: 66px;

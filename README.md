@@ -28,7 +28,7 @@ The **menu** is a hub: a Resume (in game) or Continue (on Home) card for the sav
 
 The illustrated **What’s new** bulletin opens on every load for returning players until they tick Mark as read. A first visit counts as read. Reopen it from the menu.
 
-The game copies a compatible existing run and campaign record on first use in the same browser. The new save is separate from the previous web edition. One run is active at a time. Starting a replacement asks for confirmation and keeps earned progress.
+The game copies a compatible existing run and campaign record on first use in the same browser. The new save is separate from the previous web edition. **Menu → Names** gives each character type its own name. It sticks to that character in every new game, campaign chapter and Daily maze, and editing a name on the New game screen saves it too. Leave a box empty for the default. One run is active at a time. Starting a replacement asks for confirmation and keeps earned progress.
 
 - **Play:** open `Escape-the-Labyrinth.html` in Safari on iPhone or iPad. It's a single offline file, so add it to the Home Screen for full screen.
 - **Rules:** [`Escape-the-Labyrinth-Rules.md`](Escape-the-Labyrinth-Rules.md)

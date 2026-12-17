@@ -1,6 +1,36 @@
 const key = 'labyrinth-isles-1',
   buildId = $('meta[name="labyrinth-build"]').content;
-const defaultNames = ['Nikos', 'Thalia', 'Ariadne', 'Orion'];
+// Each character type keeps one name, set in Menu → Names or on the setup
+// screen, and it follows that character into every new game.
+const stockNames = [
+  'Clio',
+  'Iris',
+  'Theo',
+  'Nikos',
+  'Damon',
+  'Thalia',
+  'Lyra',
+  'Leander',
+  'Ariadne',
+  'Galen',
+  'Selene',
+  'Orion',
+  'Myra',
+];
+const roleNameKey = 'maze-role-names';
+let roleNames = {};
+try {
+  roleNames = JSON.parse(localStorage.getItem(roleNameKey)) || {};
+} catch {}
+const roleName = (role) => (typeof roleNames[role] === 'string' && roleNames[role].trim()) || stockNames[role];
+function nameRole(role, name) {
+  name = String(name).trim().slice(0, 18);
+  if (!name || name === stockNames[role]) delete roleNames[role];
+  else roleNames[role] = name;
+  try {
+    localStorage.setItem(roleNameKey, JSON.stringify(roleNames));
+  } catch {}
+}
 let draft,
   warning = false;
 function preference(k, v) {
@@ -145,26 +175,25 @@ function records() {
       row('Treasures', 'collection()'),
   );
 }
+// Menu → Names: one name per character type, kept between games.
+function namesSheet() {
+  sheet(
+    'Names',
+    `<p>Each character keeps this name in every new game, campaign chapter and Daily maze. Leave a box empty for the default.</p>` +
+      roles
+        .map(
+          ([title], id) =>
+            `<label class="role-line name-line" style="--owner:${roleColours[id]}"><img alt="" src="${roleArt(id)}"><div><h3>${title}</h3><input id="role-name-${id}" aria-label="${title} name" maxlength="18" placeholder="${esc(stockNames[id])}" value="${esc(roleNames[id] || '')}" oninput="nameRole(${id},this.value)"></div></label>`,
+        )
+        .join('') +
+      row('Back to menu', 'menu()'),
+  );
+}
 function draftRoles(chapter) {
   return chapterTeams[chapter] ?? roster();
 }
 function fixedParty(ids) {
-  const names = [
-    'Clio',
-    'Iris',
-    'Theo',
-    'Nikos',
-    'Damon',
-    'Thalia',
-    'Lyra',
-    'Leander',
-    'Ariadne',
-    'Galen',
-    'Selene',
-    'Orion',
-    'Myra',
-  ];
-  return ids.map((role) => ({ role, name: names[role] }));
+  return ids.map((role) => ({ role, name: roleName(role) }));
 }
 function setup(chapter = null) {
   if (chapter != null && (!chapters[chapter] || locked(chapter))) return;
@@ -177,10 +206,7 @@ function setup(chapter = null) {
     count: chapterTeams[chapter]?.length ?? (s?.players.length || 3),
     party:
       chapter == null
-        ? defaultNames.map((name, i) => ({
-            role: [1, 2, 3, 5][i],
-            name: s && !s.daily && s.chapter == null ? s.players[i]?.name || name : name,
-          }))
+        ? fixedParty([1, 2, 3, 5])
         : fixedParty(chapterTeams[chapter]),
   };
   drawSetup();
@@ -204,7 +230,7 @@ function drawSetup() {
      (
        q,
        j,
-     ) => `<div class="seat" style="--owner:${roleColours[q.role]}"><img src="${roleArt(q.role)}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value">
+     ) => `<div class="seat" style="--owner:${roleColours[q.role]}"><img src="${roleArt(q.role)}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value;nameRole(draft.party[${j}].role,this.value)">
  <select aria-label="Role ${j + 1}" onchange="assign(${j},+this.value)">${draftRoles(chapter)
    .map((r) => `<option value="${r}" ${q.role === r ? 'selected' : ''}>${roles[r][0]}</option>`)
    .join('')}${unlocks
@@ -224,12 +250,16 @@ function assign(i, role) {
   const other = draft.party.find((q) => q.role === role);
   if (other) other.role = draft.party[i].role;
   draft.party[i].role = role;
+  for (const q of draft.party) q.name = roleName(q.role);
   drawSetup();
 }
 function randomise() {
   if (draft.chapter != null || draft.daily) return;
   const remaining = [...draftRoles(draft.chapter)];
-  for (const q of draft.party) q.role = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0];
+  for (const q of draft.party) {
+    q.role = remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0];
+    q.name = roleName(q.role);
+  }
   drawSetup();
 }
 function roleInfo() {
@@ -270,7 +300,7 @@ function startRun() {
   faces.clear();
   s = E.start(
     difficulty,
-    party.map(({ role, name }, j) => ({ role, name: name.trim() || defaultNames[j] })),
+    party.map(({ role, name }) => ({ role, name: name.trim() || roleName(role) })),
   );
   Object.assign(s, { chapter, daily, solo, stream });
   if (chapter === 0) {

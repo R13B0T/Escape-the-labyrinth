@@ -391,6 +391,21 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.deepEqual(roster.fresh, [1, 2, 3, 5, 12]);
     assert.equal(roster.locked, 8);
     assert.deepEqual(roster.afterII, [1, 2, 3, 5, 9, 12]);
+    // Menu → Names: a character's name sticks to that character in every new game.
+    const named = await p.evaluate(() => {
+      namesSheet();
+      const box = $('#role-name-2');
+      box.value = '  Hexa ';
+      box.dispatchEvent(new Event('input'));
+      setup();
+      const seat = draft.party.find((q) => q.role === 2).name;
+      const chapter = fixedParty([2, 1]).map((q) => q.name);
+      const stored = JSON.parse(localStorage.getItem(roleNameKey))[2];
+      nameRole(2, '');
+      closeSheet(false);
+      return { seat, chapter, stored, reset: roleName(2) };
+    });
+    assert.deepEqual(named, { seat: 'Hexa', chapter: ['Hexa', 'Iris'], stored: 'Hexa', reset: 'Theo' });
     const courier = await p.evaluate(() => {
       s = E.start('Standard', [
         { role: 11, name: 'Orion' },
