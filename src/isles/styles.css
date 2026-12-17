@@ -1285,26 +1285,31 @@ input:focus {
   opacity: 0.001;
 }
 
+/* The shrine and its two sockets stay inside the tile's walls so every
+   opening on the edges stays visible. */
+.landmark.pedestal svg {
+  width: 36px;
+  translate: 0 -6px;
+}
 .deco.sockets {
   z-index: 14;
   align-items: end;
-  padding-bottom: 2px;
+  padding-bottom: 13px;
 }
 .sockets div {
   display: flex;
-  gap: 4px;
-  padding: 2px 4px;
-  border: 1px solid #dbaa5d;
-  background: linear-gradient(#78542d, #28170c);
-  border-radius: 10px;
-  box-shadow: 0 1px 3px #000c;
+  gap: 14px;
 }
 .sockets .token {
   position: relative;
   width: 18px;
   height: 18px;
   overflow: hidden;
-  background: #281d0c;
+  background: radial-gradient(circle at 50% 40%, #120a04, #3a2712);
+  border: 2px solid #dbaa5d;
+  box-shadow:
+    0 0 0 1px #321e10,
+    0 2px 4px black;
 }
 .sockets .token.owned {
   border: 2px solid var(--owner);
