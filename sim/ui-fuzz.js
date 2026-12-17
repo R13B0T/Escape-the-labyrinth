@@ -426,6 +426,69 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       show('home');
     });
     console.log('Starter roster, campaign unlocks and Courier hand-off passed');
+    // A successful Hunter's repel stuns the large Minotaur for its next hunt.
+    const stun = await p.evaluate(() => {
+      s = E.start('Intro', [
+        { role: 8, name: 'Selene' },
+        { role: 1, name: 'Iris' },
+      ]);
+      Object.assign(s, { chapter: null, daily: null, solo: true, stream: configureRun(null, null) });
+      s.tiles.forEach((t) =>
+        Object.assign(t, { seen: true, mask: 15, kind: 'floor', trap: false, collapsed: false }),
+      );
+      Object.assign(s.players[0], { pos: 12 });
+      Object.assign(s.players[1], { pos: 0 });
+      s.monsters = [{ id: 0, pos: 13 }];
+      Object.assign(s, { active: 0, ap: 4, hold: false, introStep: null });
+      const rng = E.rng;
+      E.rng = () => 0.99;
+      E.options(13)
+        .find((a) => a.type === 'hunter')
+        .run();
+      E.rng = rng;
+      const stunned = !!s.monsters[0].stunned,
+        at = s.monsters[0].pos,
+        spent = s.ap,
+        once =
+          s.repelled &&
+          (s.monsters.push({ id: 1, pos: 11 }), !E.options(11).some((a) => a.type === 'hunter'));
+      s.monsters.pop();
+      // Walking into a stunned Minotaur does no harm.
+      const hp = s.players[1].hp;
+      s.players[1].pos = at;
+      E.enter(1, at);
+      const harmless = s.players[1].hp === hp;
+      s.players[1].pos = 0;
+      show('game');
+      render();
+      const marked = !!document.querySelector('.pawn.stunned .stun-mark');
+      s.events = [];
+      E.endTurn();
+      const titles = s.events.map((e) => e.title);
+      const result = {
+        stunned,
+        marked,
+        stayed: s.monsters[0].pos === at,
+        cleared: !s.monsters[0].stunned,
+        titles,
+        spent,
+        once,
+        harmless,
+      };
+      s = null;
+      restore();
+      show('home');
+      return result;
+    });
+    assert.equal(stun.stunned, true);
+    assert.equal(stun.marked, true);
+    assert.equal(stun.stayed, true);
+    assert.equal(stun.cleared, true);
+    assert.ok(stun.titles.includes('Minotaur Stunned'));
+    assert.equal(stun.spent, 2);
+    assert.equal(stun.once, true);
+    assert.equal(stun.harmless, true);
+    console.log('Minotaur Hunter stun passed');
     // Randomised actions through UI handlers, including role, item and forced actions.
     for (const [i, difficulty] of ['Intro', 'Standard', 'Expert'].entries()) {
       await p.evaluate(() => show('home'));
@@ -485,35 +548,48 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       trail = [12];
       render();
     });
-    for (const roll of [1, 2, 3, 6]) {
-      await p.evaluate((roll) => {
-        s.monsters = [{ id: roll === 6 ? 1 : 0, pos: 13 }];
-        E.rng = () => (roll - 0.5) / 6;
-        render();
-      }, roll);
-      const ap = await p.evaluate(() => s.ap);
+    // The Hunter's repel always works, whatever the dice would say.
+    for (const [roll, id] of [
+      [1, 0],
+      [6, 1],
+    ]) {
+      await p.evaluate(
+        ([roll, id]) => {
+          s.monsters = [{ id, pos: 13 }];
+          // Once per turn: start each attempt fresh.
+          Object.assign(s, { ap: 4, repelled: false });
+          E.rng = () => (roll - 0.5) / 6;
+          render();
+        },
+        [roll, id],
+      );
       await ringAct('hunter', 13);
-      assert.equal(await p.locator('#overlay.on .repel-failed').count(), roll <= 2 ? 1 : 0);
-      if (roll <= 2) {
-        assert.equal(await p.locator('.repel-failed h2').textContent(), 'Repel failed');
-        assert.equal(await p.evaluate(() => s.monsters[0].pos), 13);
-        await tap('#repel-continue');
-      } else {
-        assert.equal(await p.locator('#overlay.on').count(), 0);
-        assert.ok(await p.evaluate(() => !s.monsters.some((m) => m.pos === 13)));
-      }
-      assert.equal(await p.evaluate(() => s.ap), ap - 1);
+      assert.equal(await p.locator('#overlay.on').count(), 0);
+      assert.ok(await p.evaluate(() => !s.monsters.some((m) => m.pos === 13)));
+      assert.equal(await p.evaluate(() => s.ap), 2);
+      assert.equal(await p.evaluate(() => s.monsters.some((m) => m.stunned)), id === 0);
     }
+    // Boxed in, the large Minotaur cannot be driven off but is still stunned.
     await p.evaluate(() => {
-      s.ap = 1;
+      Object.assign(s, { ap: 2, repelled: false });
       s.monsters = [{ id: 0, pos: 12 }];
       for (const j of E.adjacent[12]) s.tiles[j].collapsed = true;
       render();
     });
     await ringAct('hunter', 12);
+    assert.equal(await p.locator('#overlay.on .repel-failed').count(), 0);
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.monsters[0].pos, s.monsters[0].stunned]), [0, 12, true]);
+    // The Repellent item still fails against a boxed-in Minotaur, and never stuns.
+    await p.evaluate(() => {
+      s.monsters = [{ id: 0, pos: 12 }];
+      Object.assign(E.player(), { items: ['Repellent'], starterCount: 0 });
+      render();
+    });
+    await ringAct('repellent', 12);
+    assert.equal(await p.locator('.repel-failed h2').textContent(), 'Repel failed');
     await tap('#repel-continue');
-    assert.deepEqual(await p.evaluate(() => [s.ap, s.monsters[0].pos]), [0, 12]);
-    console.log('Missed, blocked and successful Repel outcomes passed');
+    assert.equal(await p.evaluate(() => !!s.monsters[0].stunned), false);
+    console.log('Guaranteed and boxed-in Hunter repel outcomes passed');
     // Search with the last AP, reload and use the result from Pack. Starting
     // equipment of the same kind stays in the pack and keeps its original cost.
     for (const [name, role, target] of [
