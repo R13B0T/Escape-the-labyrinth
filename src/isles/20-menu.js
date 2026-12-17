@@ -88,45 +88,71 @@ function exportRun() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
+// The menu is a hub: the current run up top, big tiles to start playing, then
+// Learn and Progress chips, settings as toggle tiles and app tools in a footer.
 function menu() {
-  const web = /^https?:$/.test(location.protocol);
+  const web = /^https?:$/.test(location.protocol),
+    inGame = !!$('.game.on'),
+    saved = running() || s?.trapResult;
+  const tile = (id, ic, label, sub, action) =>
+    `<button class="hub-tile" id="${id}" onclick="${action}">${icon(ic, 26)}<strong>${label}</strong><small>${sub}</small></button>`;
+  const chip = (id, ic, label, action, dot = false) =>
+    `<button class="hub-chip" id="${id}" onclick="${action}">${icon(ic, 18)}${label}${dot ? '<b class="hub-dot"></b>' : ''}</button>`;
+  const toggle = (id, ic, label, on, action) =>
+    `<button class="hub-toggle${on ? ' on' : ''}" id="${id}" role="switch" aria-checked="${on}" onclick="${action}">${icon(ic, 22)}<span>${label}</span><small>${on ? 'On' : 'Off'}</small></button>`;
+  let hero = '';
+  if (saved) {
+    const where = s.daily
+      ? 'Daily maze'
+      : s.chapter != null
+        ? roman[s.chapter] + ' · ' + chapters[s.chapter][0]
+        : s.mode + ' game';
+    const faces = s.players.map((p) => `<img src="${roleArt(p.role)}" alt="">`).join('');
+    const clock = s.race?.started ? ' · ' + formatTime(raceTime()) : '';
+    hero = `<button class="hub-hero" id="menu-resume" onclick="${inGame ? 'closeSheet()' : "show('game')"}">
+      <span class="hub-hero-text"><small class="over">${esc(where)}</small><strong>${inGame ? 'Resume' : 'Continue'} expedition</strong>
+      <span class="hub-meta">Round ${round()} of ${E.mode().rounds}${clock}<span class="hub-faces">${faces}</span></span></span>
+      <span class="hub-go">${icon('forward', 26)}</span></button>`;
+  }
+  const cleared = record.best.filter(Boolean).length,
+    dailyDone = record.daily?.[today()] != null,
+    unread = (() => {
+      try {
+        return localStorage.getItem(newsKey) !== newsIssue;
+      } catch {
+        return false;
+      }
+    })();
   sheet(
-    'Labyrinth',
-    ($('.game.on')
-      ? row('Resume', 'closeSheet()') +
-        row('Home', "show('home')") +
-        row('New game', 'setup()') +
-        row('Campaign', "show('map')") +
-        row('Daily maze', 'dailyMenu()') +
-        row('Dice & movement', 'historySheet()')
-      : '') +
-      row('Music', 'toggleAudio(true)', musicOn ? 'On' : 'Off') +
-      row('Sound effects', 'toggleAudio(false)', soundOn ? 'On' : 'Off') +
-      row('How to play', 'guide()') +
-      (tut ? '' : row('Tutorial', 'tutorialStart()', 'Play')) +
-      (hosted && !installedApp() ? row('Add to Home Screen', 'installGuide()') : '') +
-      row('What’s new', 'news()') +
-      row('Collection', 'collection()') +
-      row('Records', 'records()') +
-      (web
-        ? `<button class="row" id="refresh-game" onclick="updateGame(this)">Update game<span>Build ${buildId}</span></button>`
-        : '') +
-      (phoneScreen()
-        ? row(icon('lock', 18) + 'Portrait lock', 'togglePortrait()', portraitLock ? 'On' : 'Off')
-        : '') +
-      row('Quick taps', "quick=!quick;preference('maze-quick',quick);menu()", quick ? 'On' : 'Off') +
-      row(
-        'Reduced motion',
-        "fast=!fast;preference('maze-fast',fast);$('.game').classList.toggle('still',fast);menu()",
-        fast ? 'On' : 'Off',
-      ) +
-      (s
-        ? (s.daily
-            ? ''
-            : row('Play style', 's.solo=!s.solo;save();menu()', s.solo ? 'Solo' : 'Pass & play')) +
-          row('Export playtest', 'exportRun()')
-        : ''),
+    '',
+    hero +
+      `<div class="hub-tiles">
+        ${tile('menu-new', 'place', 'New game', 'Choose your party', 'setup()')}
+        ${tile('menu-campaign', 'compass', 'Campaign', cleared + ' of ' + chapters.length + ' isles', "show('map')")}
+        ${tile('menu-daily', 'sun', 'Daily maze', dailyDone ? 'Cleared today' : 'Today’s board', 'dailyMenu()')}
+        ${inGame ? tile('menu-home', 'back', 'Home', 'Title screen', "show('home')") : tut ? '' : tile('menu-tutorial', 'forward', 'Tutorial', 'Learn by playing', 'tutorialStart()')}
+      </div>
+      <div class="hub-head">Learn</div>
+      <div class="hub-chips">${chip('menu-guide', 'book', 'How to play', 'guide()')}${inGame && !tut ? chip('menu-tutorial', 'forward', 'Tutorial', 'tutorialStart()') : ''}${chip('menu-news', 'scroll', 'What’s new', 'news()', unread)}</div>
+      <div class="hub-head">Progress</div>
+      <div class="hub-chips">${chip('menu-collection', 'gem', 'Collection', 'collection()')}${chip('menu-records', 'heart', 'Records', 'records()')}${s ? chip('menu-dice', 'hack', 'Dice log', 'historySheet()') : ''}</div>
+      <div class="hub-head">Settings</div>
+      <div class="hub-toggles">
+        ${toggle('menu-music', 'bolt', 'Music', musicOn, 'toggleAudio(true)')}
+        ${toggle('menu-sound', 'waves', 'Sounds', soundOn, 'toggleAudio(false)')}
+        ${toggle('menu-quick', 'fist', 'Quick taps', quick, "quick=!quick;preference('maze-quick',quick);menu()")}
+        ${toggle('menu-motion', 'halfturn', 'Less motion', fast, "fast=!fast;preference('maze-fast',fast);$('.game').classList.toggle('still',fast);menu()")}
+        ${phoneScreen() ? toggle('menu-portrait', 'lock', 'Portrait', portraitLock, 'togglePortrait()') : ''}
+      </div>
+      <div class="hub-foot">${
+        web
+          ? `<button id="refresh-game" onclick="updateGame(this)">${icon('recall', 15)} Update · ${buildId}</button>`
+          : ''
+      }${hosted && !installedApp() ? `<button onclick="installGuide()">${icon('share', 15)} Add to Home Screen</button>` : ''}${
+        s ? `<button onclick="exportRun()">${icon('share', 15)} Export playtest</button>` : ''
+      }</div>`,
   );
+  $('.sheet').classList.add('hub');
 }
 async function updateGame(button) {
   const ctrl = new AbortController(),

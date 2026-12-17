@@ -233,7 +233,17 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       }),
     );
     await tap('.game .nav .coin');
-    await tap('.sheet .row:has-text("Music")');
+    // The menu hub: a Resume card for the live run, play tiles, toggle tiles,
+    // and no Pass & play anywhere.
+    assert.equal(await p.locator('#menu-resume').isVisible(), true);
+    assert.equal(await p.locator('.hub-tile').count(), 4);
+    assert.equal(await p.locator('.sheet:has-text("Pass & play")').count(), 0);
+    const quickBefore = await p.evaluate(() => quick);
+    await tap('#menu-quick');
+    assert.equal(await p.locator('#menu-quick').getAttribute('aria-checked'), String(!quickBefore));
+    await tap('#menu-quick');
+    await tap('#menu-music');
+    assert.equal(await p.locator('#menu-music').getAttribute('aria-checked'), 'false');
     assert.equal(await p.evaluate(() => playing), null);
     await tap('.sheet .x');
     console.log('Continuous Minotaur Hunt through exploration, menu and gate music, and mute passed');
@@ -1350,10 +1360,10 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await p.setViewportSize({ width: 844, height: 390 });
     await p.waitForFunction(() => $('main').style.transform.includes('rotate(-90deg)'));
     await p.evaluate(() => menu());
-    await tap('.sheet .row:has-text("Portrait lock")');
+    await tap('#menu-portrait');
     assert.equal(await p.evaluate(() => localStorage.getItem(portraitKey)), 'off');
     assert.ok(await p.evaluate(() => $('main').style.transform.includes('rotate(0deg)')));
-    await tap('.sheet .row:has-text("Portrait lock")');
+    await tap('#menu-portrait');
     assert.equal(await p.evaluate(() => localStorage.getItem(portraitKey)), 'on');
     console.log('Joint securing, AP banking, Shore Up and phone orientation checks passed');
     assert.deepEqual(errors, []);

@@ -12,7 +12,7 @@ function chapterSetup(i) {
  ${ruleLine(i)}
  <div class="roster-title"><span class="over">${icon('lock', 15)} Chapter team</span><button class="quiet" onclick="roleInfo()">Abilities</button></div>
  ${teamStrip(chapterTeams[i])}
- <div class="chapter-reward"><span>${icon('gem', 17)} ${reward}</span><select aria-label="Play style" onchange="draft.solo=this.value==='Solo'"><option ${draft.solo ? 'selected' : ''}>Solo</option><option ${draft.solo ? '' : 'selected'}>Pass &amp; play</option></select></div>
+ <div class="chapter-reward"><span>${icon('gem', 17)} ${reward}</span></div>
  <p class="chapter-clock">${record.chapterTimes[i] != null ? 'Best · ' + chapterTime(record.chapterTimes[i]) + ' · ' : ''}Timer starts on your first action and keeps running if you leave.</p>
  <button class="gold" id="start-game" onclick="confirmStart()">Enter chapter</button>`,
   );

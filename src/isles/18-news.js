@@ -1,7 +1,7 @@
 // One illustrated bulletin per issue. It opens on every load until the player
 // marks it read. A first visit counts as read: there is nothing new to them.
 const newsKey = 'labyrinth-news-build';
-const newsIssue = 'roster-2026-12-17b';
+const newsIssue = 'roster-2026-12-17c';
 function updateNews() {
   let showUpdate = false;
   try {
@@ -29,6 +29,11 @@ function closeNews() {
 function news() {
   const img = (src) => `<img alt="" src="${src}">`;
   const stories = [
+    [
+      icon('menu', 30),
+      'A new menu',
+      'The menu is now a hub: resume your expedition from the top card, start a game from the big tiles, and flip settings with one tap. Every game is solo for now.',
+    ],
     [
       img(roleArt(7)),
       'Earn your explorers',
