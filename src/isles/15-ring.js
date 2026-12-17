@@ -60,6 +60,10 @@ function ringAction(a, sub) {
   } else if (a.type === 'courier') {
     art = itemArt(a.item, 30);
     label = a.item;
+  } else if ((a.type === 'heal' || a.type === 'rescue') && !sub && a.target != null) {
+    // A single heal target still shows who it is, with their health underneath.
+    art = portrait(a.target);
+    label = name + ' ' + s.players[a.target].name;
   } else if (a.type === 'secure' && !sub) {
     art = portrait(a.partner);
     label = 'Secure';
@@ -102,7 +106,10 @@ function ringAction(a, sub) {
     note: !!small,
     hp: !!said,
     off: a.disabled,
-    face: sub && seat != null ? ownerColour(seat) : '',
+    face:
+      seat != null && (sub || ((a.type === 'heal' || a.type === 'rescue') && a.target != null))
+        ? ownerColour(seat)
+        : '',
     run: () => (a.disabled ? notice(a.label + (a.price ? ' · ' + a.price : '')) : (ringClose(), act(a))),
   };
 }
@@ -147,6 +154,7 @@ function ringOpen(i, open = null) {
             cost: '',
             off: g.items.every((a) => a.disabled),
             art: icon(ringLook[g.type]?.[0] || 'mark', 24),
+            face: '',
             parent: true,
             run: () => ringOpen(i, g.type),
           }

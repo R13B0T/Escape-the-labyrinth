@@ -485,6 +485,32 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('#end');
     assert.equal(await p.locator('#end-confirm').isVisible(), false);
     assert.equal(await p.evaluate(() => s.turn), turnBefore + 2);
+    // A lone heal target shows their portrait and true hearts, even when unaffordable.
+    const heal = await p.evaluate(() => {
+      s = E.start('Standard', [
+        { role: 1, name: 'Iris' },
+        { role: 4, name: 'Damon' },
+      ]);
+      Object.assign(s, { chapter: null, daily: null, solo: true, stream: configureRun(null, null) });
+      s.players.forEach((q) => Object.assign(q, { pos: 12, started: true }));
+      s.players[1].hp = 2;
+      s.monsters = [{ id: 0, pos: 24 }];
+      s.active = 0;
+      s.ap = 0;
+      s.events = [];
+      render();
+      ringOpen(12);
+      const b = document.querySelector('.ring .opt[data-type="heal"]');
+      const out = {
+        label: b.getAttribute('aria-label'),
+        face: b.querySelector(':scope > img')?.getAttribute('src') === roleArt(4),
+        full: b.querySelector('.hearts').childNodes[0].textContent,
+        filter: getComputedStyle(b).filter,
+      };
+      ringClose();
+      return out;
+    });
+    assert.deepEqual(heal, { label: 'Heal Damon · 2 of 5 health · 1 AP', face: true, full: '♥♥', filter: 'none' });
     await p.evaluate(() => {
       s = null;
       restore();
