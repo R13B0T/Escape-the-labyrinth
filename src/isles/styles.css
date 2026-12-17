@@ -1292,12 +1292,34 @@ input:focus {
 }
 .sockets div {
   display: flex;
-  gap: 5px;
+  gap: 4px;
   padding: 2px 4px;
   border: 1px solid #dbaa5d;
   background: linear-gradient(#78542d, #28170c);
   border-radius: 10px;
   box-shadow: 0 1px 3px #000c;
+}
+.sockets .token {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  background: #281d0c;
+}
+.sockets .token.owned {
+  border: 2px solid var(--owner);
+  background: radial-gradient(circle at 50% 35%, #fff3, transparent 70%), var(--owner);
+  box-shadow:
+    0 0 0 1px #321e10,
+    0 0 5px var(--owner),
+    0 2px 4px black;
+}
+.sockets .token img {
+  position: absolute;
+  width: 250%;
+  left: -75%;
+  top: -12%;
+  max-width: none;
 }
 .landmark.occupied.pedestal {
   z-index: 14;

@@ -46,9 +46,10 @@ function render() {
           [0, 1]
             .map(
               (j) =>
-                '<i class="token" style="background:' +
-                (t.tokens[j] == null ? '#281d0c' : ownerColour(t.tokens[j])) +
-                '"></i>',
+                // Colour alone is not enough with 13 roles, so each token carries its owner's face.
+                t.tokens[j] == null
+                  ? '<i class="token"></i>'
+                  : `<i class="token owned" style="--owner:${ownerColour(t.tokens[j])}" title="${esc(s.players[t.tokens[j]].name)}"><img alt="" src="${roleArt(s.players[t.tokens[j]].role)}"></i>`,
             )
             .join('') +
           '</div>',
