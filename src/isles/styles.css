@@ -3310,6 +3310,14 @@ input:focus {
 .ring .opt.note em small {
   color: #9ffff0;
 }
+.ring .opt.hp em small {
+  color: #ff5a4e;
+  font-size: 11.5px;
+  letter-spacing: 0.5px;
+}
+.ring .opt.hp em small .empty {
+  color: #ffffff4d;
+}
 .ring .pips {
   display: flex;
   justify-content: center;
