@@ -30,6 +30,11 @@ function news() {
   const img = (src) => `<img alt="" src="${src}">`;
   const stories = [
     [
+      icon('fist', 30),
+      'No more early ends',
+      'Tap End turn with AP left and the game checks first. Keep playing is the big button, so a double tap won’t end your turn by accident.',
+    ],
+    [
       icon('shield', 30),
       'Name your explorers',
       'Give every character their own name in Menu → Explorers → Names. It sticks to that character in every new game, campaign chapter and Daily maze. Renaming someone on the New game screen saves it too. Leave a box empty for the default.',

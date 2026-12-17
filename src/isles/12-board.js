@@ -202,7 +202,7 @@ function render() {
     `<span>${guiding ? esc(p.name) + '’s pack' : 'Pack'}</span>${thumbs ? `<span class="thumbs">${thumbs}</span>` : ''}</button>`;
   let end = guiding
     ? '<button id="cancel-guide" class="gold" onclick="stopTarget()">Cancel</button>'
-    : '<button id="end" class="gold" onclick="finishTurn()">End turn</button>';
+    : '<button id="end" class="gold" onclick="askEndTurn()">End turn</button>';
   let bar = satchel + end;
   if (s.pendingTurn)
     bar =

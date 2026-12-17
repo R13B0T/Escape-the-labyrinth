@@ -388,6 +388,21 @@ async function act(a) {
     busy = false;
   }
 }
+// Unused AP is lost, so ending a turn early asks first. The tutorial and
+// an empty AP bar end straight away.
+function askEndTurn() {
+  if (busy || s.pendingTurn || s.trapResult) return;
+  if (!s.ap || tut) return finishTurn();
+  const p = E.actor();
+  sheet(
+    'End turn?',
+    `<p>${esc(p.name)} still has ${s.ap} AP. Unused AP is lost when the turn ends.</p>` +
+      // The safe choice sits where the thumb already is, so a double tap
+      // on End turn keeps playing instead of ending the turn.
+      `<button class="row" id="end-confirm" onclick="closeSheet();finishTurn()">End turn<span>Lose ${s.ap} AP</span></button>` +
+      `<button class="gold" id="keep-playing" onclick="closeSheet()">Keep playing</button>`,
+  );
+}
 async function finishTurn() {
   if (busy || s.pendingTurn || s.trapResult || tutBlock('end')) return;
   busy = true;
