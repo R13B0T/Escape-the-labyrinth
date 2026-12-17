@@ -35,7 +35,7 @@ const roles=[
   ['Treasure Hunter','Find items on a search roll of 3–6.'],
   ['Cursed','Unprotected tiles you enter turn 90°, and you choose the direction. Once per turn, sense an adjacent hidden tile through a wall for free.'],
   ['Over Achiever','Get 5 AP per turn while standing.'],
-  ['Minotaur Hunter','Once per turn, spend 2 AP on reusable repellent against a Minotaur on your tile or next to you. Succeeds on 3–6. A repelled large Minotaur is stunned: harmless and still until after its next hunt.'],
+  ['Minotaur Hunter','Once per turn, spend 2 AP on reusable repellent against a Minotaur on your tile or next to you. It always works, and the large Minotaur is stunned: harmless and still until after its next hunt.'],
   ['Mariner','Start with three Picks. Each opens a permanent crossing for 1 AP.'],
   ['Oracle','Start with three Torches. Each reveals any hidden tile for 1 AP.'],
   ['Courier','Start odd-numbered rounds with one extra AP. Once per turn, send or take a found item with a teammate up to 2 tiles away for 1 AP.'],
@@ -431,27 +431,23 @@ function disperse(i,targets=monstersAt(i)){
   targets.forEach(m=>{m.pos=safe;monsterArrives(m,safe);});
   return true;
 }
-function repel(m,roll=null){
+function repel(m,hunter=false){
   const from=m.pos;
-  const missed=roll!==null&&roll<3;
   const trapped=m.id===0&&!adjacent[from].some(j=>j>=0&&open(j));
-  const details={focusTile:from,icon:'♨'};
-  if(roll!==null)Object.assign(details,{roll,rule:'Minotaur Hunter succeeds on 3–6.'});
-  if(missed||trapped){
-    announce(roll===null?'Repellent':'Repellent roll','Repel failed',
-      missed?`${monsterName(m)} stayed put.`:'The large Minotaur has nowhere to move.',
-      {...details,repelFailed:true});
+  // The Minotaur Hunter's repel always works and stuns the large Minotaur: it
+  // sits out its next hunt and can't hurt anyone who walks into it until then.
+  const stun=hunter&&m.id===0;
+  if(stun)m.stunned=true;
+  if(trapped){
+    announce(hunter?'Hunter’s repellent':'Repellent',stun?'Minotaur Stunned':'Repel failed',
+      `The large Minotaur has nowhere to move${stun?', but it is stunned and harmless until after its next hunt':''}.`,
+      {focusTile:from,icon:'♨',repelFailed:!stun});
     return;
   }
-  // A Minotaur Hunter's successful repel also stuns the large Minotaur: it sits
-  // out its next hunt and cannot hurt anyone who walks into it until then.
-  const stun=roll!==null&&m.id===0;
-  if(stun)m.stunned=true;
-  if(roll!==null)announce('Repellent roll','Repellent Worked',`${monsterName(m)} must move away${stun?'. It is stunned and harmless until after its next hunt':''}.`,details);
   const before=boardScene();
   if(m.id===0)disperse(m.pos,[m]);
   else state.monsters=state.monsters.filter(other=>other.id!==m.id);
-  announce('Repellent','Minotaur Driven Off',m.id===0?`The large Minotaur was driven from ${at(from)} to ${at(m.pos)}.`:'A roaming Minotaur fled the maze.',
+  announce(hunter?'Hunter’s repellent':'Repellent','Minotaur Driven Off',m.id===0?`The large Minotaur was driven from ${at(from)} to ${at(m.pos)}.${stun?' It is stunned and harmless until after its next hunt.':''}`:'A roaming Minotaur fled the maze.',
     {image:'minotaur-token',before,focusTile:m.id===0?m.pos:from});
 }
 function place(i,ids){
@@ -847,7 +843,7 @@ function options(b){
   }
   if(role===0&&(a===b||near))for(const {j,q} of crew)simple(`Guide ${q.name} · choose an action`,()=>{state.control=j;},{type:'guide',target:j});
   if(role===4&&a===b&&!state.engineer)add('Shore up · protect this area',0,()=>{state.engineer={player:id,tile:b};note(`${p.name} shored up the tiles around ${at(b)}.`);},null,{type:'shore'});
-  if(role===8&&!state.repelled&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,2,()=>{state.repelled=true;repel(m,die());},null,{type:'hunter',monster:m.id});
+  if(role===8&&!state.repelled&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,2,()=>{state.repelled=true;repel(m,true);},null,{type:'hunter',monster:m.id});
   const marked=(near||a===b)&&trapVisible(b);
   if(role===12&&marked&&!state.disarmed)add('Disarm trap',2,()=>{
     state.disarmed=true;

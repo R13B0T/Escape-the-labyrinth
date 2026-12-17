@@ -548,28 +548,28 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       trail = [12];
       render();
     });
-    for (const roll of [1, 2, 3, 6]) {
-      await p.evaluate((roll) => {
-        s.monsters = [{ id: roll === 6 ? 1 : 0, pos: 13 }];
-        // Once per turn: start each attempt fresh.
-        Object.assign(s, { ap: 4, repelled: false });
-        E.rng = () => (roll - 0.5) / 6;
-        render();
-      }, roll);
-      const ap = await p.evaluate(() => s.ap);
+    // The Hunter's repel always works, whatever the dice would say.
+    for (const [roll, id] of [
+      [1, 0],
+      [6, 1],
+    ]) {
+      await p.evaluate(
+        ([roll, id]) => {
+          s.monsters = [{ id, pos: 13 }];
+          // Once per turn: start each attempt fresh.
+          Object.assign(s, { ap: 4, repelled: false });
+          E.rng = () => (roll - 0.5) / 6;
+          render();
+        },
+        [roll, id],
+      );
       await ringAct('hunter', 13);
-      assert.equal(await p.locator('#overlay.on .repel-failed').count(), roll <= 2 ? 1 : 0);
-      if (roll <= 2) {
-        assert.equal(await p.locator('.repel-failed h2').textContent(), 'Repel failed');
-        assert.equal(await p.evaluate(() => s.monsters[0].pos), 13);
-        await tap('#repel-continue');
-      } else {
-        assert.equal(await p.locator('#overlay.on').count(), 0);
-        assert.ok(await p.evaluate(() => !s.monsters.some((m) => m.pos === 13)));
-      }
-      assert.equal(await p.evaluate(() => s.ap), ap - 2);
-      assert.equal(await p.evaluate(() => E.options(13).some((a) => a.type === 'hunter')), false);
+      assert.equal(await p.locator('#overlay.on').count(), 0);
+      assert.ok(await p.evaluate(() => !s.monsters.some((m) => m.pos === 13)));
+      assert.equal(await p.evaluate(() => s.ap), 2);
+      assert.equal(await p.evaluate(() => s.monsters.some((m) => m.stunned)), id === 0);
     }
+    // Boxed in, the large Minotaur cannot be driven off but is still stunned.
     await p.evaluate(() => {
       Object.assign(s, { ap: 2, repelled: false });
       s.monsters = [{ id: 0, pos: 12 }];
@@ -577,9 +577,19 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       render();
     });
     await ringAct('hunter', 12);
+    assert.equal(await p.locator('#overlay.on .repel-failed').count(), 0);
+    assert.deepEqual(await p.evaluate(() => [s.ap, s.monsters[0].pos, s.monsters[0].stunned]), [0, 12, true]);
+    // The Repellent item still fails against a boxed-in Minotaur, and never stuns.
+    await p.evaluate(() => {
+      s.monsters = [{ id: 0, pos: 12 }];
+      Object.assign(E.player(), { items: ['Repellent'], starterCount: 0 });
+      render();
+    });
+    await ringAct('repellent', 12);
+    assert.equal(await p.locator('.repel-failed h2').textContent(), 'Repel failed');
     await tap('#repel-continue');
-    assert.deepEqual(await p.evaluate(() => [s.ap, s.monsters[0].pos]), [0, 12]);
-    console.log('Missed, blocked and successful Repel outcomes passed');
+    assert.equal(await p.evaluate(() => !!s.monsters[0].stunned), false);
+    console.log('Guaranteed and boxed-in Hunter repel outcomes passed');
     // Search with the last AP, reload and use the result from Pack. Starting
     // equipment of the same kind stays in the pack and keeps its original cost.
     for (const [name, role, target] of [

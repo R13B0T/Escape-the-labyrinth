@@ -37,7 +37,7 @@ function news() {
     [
       img(roleArt(8)),
       'Stun the Minotaur',
-      'Once per turn for 2 AP, the Minotaur Hunter can repel. A repelled large Minotaur is stunned: it skips its next hunt and is harmless until then. Look for the circling stars.',
+      'Once per turn for 2 AP, the Minotaur Hunter’s repel always works. A repelled large Minotaur is stunned: it skips its next hunt and is harmless until then. Look for the circling stars.',
     ],
     [
       img(roleArt(11)),
