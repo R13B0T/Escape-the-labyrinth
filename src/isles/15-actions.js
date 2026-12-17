@@ -15,7 +15,7 @@ function chooseAction(type) {
   closeSheet();
   let arr = known.filter((a) => a.type === type && !a.disabled);
   if (type === 'guide' && arr.length > 1) return sheet('Guide a teammate', list(arr));
-  if (arr.length === 1 && !['disarm', 'disable-item', 'brace'].includes(type)) return act(arr[0]);
+  if (arr.length === 1 && !['disarm', 'disable-item', 'brace', 'courier'].includes(type)) return act(arr[0]);
   if (!arr.length) return;
   mode = type;
   render();
@@ -46,7 +46,7 @@ function tap(i) {
   if (quick && !inspect && !mode && live.length === 1 && ['move', 'reveal'].includes(live[0].type))
     return act(live[0]);
   inspect = false;
-  if ((mode == 'hack' || mode == 'rotate-item') && arr.length == 2) {
+  if ((mode == 'hack' || mode == 'rotate-item') && arr.length >= 2) {
     document.querySelectorAll('.cue').forEach((a) => a.remove());
     el('cue chosen', i);
     $('.commands').innerHTML =
@@ -61,7 +61,7 @@ function tap(i) {
             '" onclick="act(known[' +
             known.indexOf(a) +
             '])">' +
-            icon(a.turns === 2 ? 'halfturn' : 'right', 27) +
+            icon('turn' + a.turns, 27) +
             90 * a.turns +
             '°</button>',
         )

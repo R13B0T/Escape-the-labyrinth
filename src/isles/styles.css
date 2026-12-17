@@ -3825,17 +3825,17 @@ input:focus {
 }
 
 /* Menu hub: run card, play tiles, chips, toggle tiles and a quiet footer. */
-.sheet.hub h2:empty {
+.sheet.menu-hub h2:empty {
   margin: 0;
   height: 30px;
 }
-.hub .over {
+.menu-hub .over {
   color: var(--cyan);
   letter-spacing: 2px;
   font-size: 11px;
   text-transform: uppercase;
 }
-.hub button {
+.menu-hub button {
   font: 16px Sans;
   cursor: pointer;
 }

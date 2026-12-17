@@ -71,7 +71,7 @@ const actionGuide = {
     'turn',
     'Hack',
     '1 AP',
-    'Once per turn, Hacker rotates their tile or a revealed adjacent tile by 90° or 180° clockwise.',
+    'Once per turn, Hacker rotates their tile or a revealed adjacent tile by 90°, 180° or 270° clockwise (1, 2 or 3 turns).',
   ],
   shore: [
     'shore',

@@ -152,7 +152,7 @@ function menu() {
         s ? `<button onclick="exportRun()">${icon('share', 15)} Export playtest</button>` : ''
       }</div>`,
   );
-  $('.sheet').classList.add('hub');
+  $('.sheet').classList.add('menu-hub');
 }
 async function updateGame(button) {
   const ctrl = new AbortController(),

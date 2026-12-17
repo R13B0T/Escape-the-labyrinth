@@ -1,7 +1,7 @@
 // One illustrated bulletin per issue. It opens on every load until the player
 // marks it read. A first visit counts as read: there is nothing new to them.
 const newsKey = 'labyrinth-news-build';
-const newsIssue = 'roster-2026-12-17c';
+const newsIssue = 'roster-2026-12-17d';
 function updateNews() {
   let showUpdate = false;
   try {
@@ -40,6 +40,11 @@ function news() {
       'Normal games now start with five explorers: Medic, Hacker, Adventurer, Treasure Hunter and Rogue. Clear campaign isles to unlock the other eight, ending with the Over Achiever on Last Eclipse. Daily mazes still use everyone.',
     ],
     [
+      icon('turn3', 30),
+      'Three ways to turn',
+      'Hackers and the Rotate Tile item now offer 90°, 180° and 270° clockwise, shown as 1, 2 or 3 turns.',
+    ],
+    [
       img(roleArt(8)),
       'Stun the Minotaur',
       'Once per turn for 2 AP, the Minotaur Hunter’s repel always works. A repelled large Minotaur is stunned: it skips its next hunt and is harmless until then. Look for the circling stars.',
@@ -47,7 +52,7 @@ function news() {
     [
       img(roleArt(11)),
       'Courier hand-offs',
-      'Once per turn for 1 AP, the Courier can send or take a found item with a teammate up to 2 tiles away, even through walls. Tap the teammate’s tile and choose the item.',
+      'Once per turn for 1 AP, the Courier can send or take a found item with a teammate up to 2 tiles away, even through walls. Open the Pack and tap Hand off, then tap a glowing teammate and choose the item.',
     ],
     [
       img(roleArt(2)),

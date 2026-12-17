@@ -831,7 +831,7 @@ function options(b){
   if(!p.hp)return actions;
   const rotate=(name,consume,type,cost=1)=>{
     if(!tile.seen||!(a===b||near)||shored(b))return;
-    for(const k of [1,2])add(`${name} · rotate ${k*90}°`,cost,()=>{const before=boardScene();if(!turnTile(b,k))return;consume?.();announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
+    for(const k of [1,2,3])add(`${name} · rotate ${k*90}°`,cost,()=>{const before=boardScene();if(!turnTile(b,k))return;consume?.();announce('Tile rotation',`Rotate ${at(b)}`,`${p.name} rotated this tile ${k*90}° clockwise.`,{before,focusTile:b,spin:{tile:b,degrees:k*90}});},null,{type,turns:k});
   };
   if(role===2&&!state.hacked)rotate('Hack',()=>{state.hacked=true;},'hack');
   if(role===1&&(a===b||near||straight(a,b))){

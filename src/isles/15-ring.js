@@ -25,7 +25,7 @@ const ringLook = {
   escape: ['escape', 'Escape'],
   secure: ['gem', 'Secure'],
   curse: ['right', 'Curse'],
-  courier: ['pack', 'Courier'],
+  courier: ['share', 'Hand off'],
 };
 function ringClose() {
   board.querySelectorAll('.ring,.ring-veil').forEach((n) => n.remove());
@@ -49,7 +49,7 @@ function ringAction(a, sub) {
     label = name;
   if (a.type === 'recall' && /unsecure/i.test(a.label)) label = 'Unsecure';
   if (a.turns && sub) {
-    art = icon(a.turns === 2 ? 'halfturn' : 'right', 24);
+    art = icon('turn' + a.turns, 26);
     label = a.turns * 90 + '°';
   } else if (a.type === 'curse') {
     art = icon(a.dir < 0 ? 'left' : 'right', 24);
@@ -70,6 +70,7 @@ function ringAction(a, sub) {
     small = '',
     pips = null;
   if (a.type === 'courier') small = (a.give ? 'To ' : 'From ') + s.players[a.target].name;
+  if (a.turns && sub) small = a.turns + (a.turns > 1 ? ' turns' : ' turn') + ' ↻';
   if (a.project) {
     const total = a.banked + a.cost,
       pay = Math.min(s.ap, a.cost);
@@ -113,7 +114,8 @@ function ringOpen(i, open = null) {
   ringClose();
   const groups = ringGroups(i),
     people = occupants(i),
-    crowd = people.length > 1 || (people.length === 1 && !people[0].active),
+    // While choosing a target for one action, the ring shows only that action.
+    crowd = !mode && (people.length > 1 || (people.length === 1 && !people[0].active)),
     choices = groups.length + (crowd ? 1 : 0);
   if (!choices) return false;
   // Skip a level when there is only one thing to open.
@@ -127,6 +129,10 @@ function ringOpen(i, open = null) {
       g.items.length > 1
         ? {
             ...ringAction(g.items[0]),
+            label: ringLook[g.type]?.[1] || g.items[0].label,
+            small: '',
+            note: false,
+            pips: null,
             cost: '',
             off: g.items.every((a) => a.disabled),
             art: icon(ringLook[g.type]?.[0] || 'mark', 24),
@@ -242,6 +248,30 @@ function packOpen() {
       run: () => (action ? (packClose(), chooseAction(type)) : notice(name + ' · nothing to use it on here')),
     };
   });
+  // The Courier's hand-off lives in the Pack too, so it can be found. It marks
+  // the teammates in reach, then their tile's ring offers send or take.
+  if (p.role === 11 && s.control == null) {
+    const live = known.some((a) => a.type === 'courier' && !a.disabled),
+      reach = s.players.some((q, j) => j !== s.active && E.inMaze(q) && E.dist(p.pos, q.pos) <= 2),
+      why = s.couriered
+        ? 'Used this turn'
+        : !reach
+          ? 'No one in reach'
+          : live
+            ? ''
+            : s.ap
+              ? 'Nothing to pass'
+              : 'Needs 1 AP';
+    petals.push({
+      type: 'courier',
+      art: icon('share', 24),
+      label: 'Hand off',
+      small: why || '1 AP',
+      note: true,
+      off: !!why,
+      run: () => (why ? notice('Hand off · ' + why) : (packClose(), chooseAction('courier'))),
+    });
+  }
   for (const a of known.filter((a) => a.type === 'recall'))
     petals.push({
       type: 'recall',
