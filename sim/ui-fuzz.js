@@ -447,7 +447,18 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         .run();
       E.rng = rng;
       const stunned = !!s.monsters[0].stunned,
-        at = s.monsters[0].pos;
+        at = s.monsters[0].pos,
+        spent = s.ap,
+        once =
+          s.repelled &&
+          (s.monsters.push({ id: 1, pos: 11 }), !E.options(11).some((a) => a.type === 'hunter'));
+      s.monsters.pop();
+      // Walking into a stunned Minotaur does no harm.
+      const hp = s.players[1].hp;
+      s.players[1].pos = at;
+      E.enter(1, at);
+      const harmless = s.players[1].hp === hp;
+      s.players[1].pos = 0;
       show('game');
       render();
       const marked = !!document.querySelector('.pawn.stunned .stun-mark');
@@ -460,6 +471,9 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         stayed: s.monsters[0].pos === at,
         cleared: !s.monsters[0].stunned,
         titles,
+        spent,
+        once,
+        harmless,
       };
       s = null;
       restore();
@@ -471,6 +485,9 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(stun.stayed, true);
     assert.equal(stun.cleared, true);
     assert.ok(stun.titles.includes('Minotaur Stunned'));
+    assert.equal(stun.spent, 2);
+    assert.equal(stun.once, true);
+    assert.equal(stun.harmless, true);
     console.log('Minotaur Hunter stun passed');
     // Randomised actions through UI handlers, including role, item and forced actions.
     for (const [i, difficulty] of ['Intro', 'Standard', 'Expert'].entries()) {
@@ -534,6 +551,8 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     for (const roll of [1, 2, 3, 6]) {
       await p.evaluate((roll) => {
         s.monsters = [{ id: roll === 6 ? 1 : 0, pos: 13 }];
+        // Once per turn: start each attempt fresh.
+        Object.assign(s, { ap: 4, repelled: false });
         E.rng = () => (roll - 0.5) / 6;
         render();
       }, roll);
@@ -548,10 +567,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         assert.equal(await p.locator('#overlay.on').count(), 0);
         assert.ok(await p.evaluate(() => !s.monsters.some((m) => m.pos === 13)));
       }
-      assert.equal(await p.evaluate(() => s.ap), ap - 1);
+      assert.equal(await p.evaluate(() => s.ap), ap - 2);
+      assert.equal(await p.evaluate(() => E.options(13).some((a) => a.type === 'hunter')), false);
     }
     await p.evaluate(() => {
-      s.ap = 1;
+      Object.assign(s, { ap: 2, repelled: false });
       s.monsters = [{ id: 0, pos: 12 }];
       for (const j of E.adjacent[12]) s.tiles[j].collapsed = true;
       render();

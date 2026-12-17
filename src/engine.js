@@ -35,7 +35,7 @@ const roles=[
   ['Treasure Hunter','Find items on a search roll of 3–6.'],
   ['Cursed','Unprotected tiles you enter turn 90°, and you choose the direction. Once per turn, sense an adjacent hidden tile through a wall for free.'],
   ['Over Achiever','Get 5 AP per turn while standing.'],
-  ['Minotaur Hunter','Use reusable repellent on a Minotaur on your tile or next to you for 1 AP. Succeeds on 3–6. A repelled large Minotaur is stunned and skips its next hunt.'],
+  ['Minotaur Hunter','Once per turn, spend 2 AP on reusable repellent against a Minotaur on your tile or next to you. Succeeds on 3–6. A repelled large Minotaur is stunned: harmless and still until after its next hunt.'],
   ['Mariner','Start with three Picks. Each opens a permanent crossing for 1 AP.'],
   ['Oracle','Start with three Torches. Each reveals any hidden tile for 1 AP.'],
   ['Courier','Start odd-numbered rounds with one extra AP. Once per turn, send or take a found item with a teammate up to 2 tiles away for 1 AP.'],
@@ -156,7 +156,7 @@ function start(modeName,party,teach=false){
   const lair=shuffle(cells.filter(i=>i!==gate&&players.every(p=>dist(p.pos,i)>=(T.safeStarts?2:1))));
   const monster=lair[0]??shuffle(cells.filter(i=>players.every(p=>p.pos!==i)))[0];
   state={version:4,events:[],introStep:teach?0:null,mode:modeName,tiles,gate,players,monsters:[{id:0,pos:monster}],nextMonster:1,links:{},contributions:{},
-    active:0,turn:1,ap:0,column:random(5),openTurn:0,won:false,lost:null,hold:false,engineer:false,rescued:[],pendingTurn:null,sensed:false,couriered:false,control:null,
+    active:0,turn:1,ap:0,column:random(5),openTurn:0,won:false,lost:null,hold:false,engineer:false,rescued:[],pendingTurn:null,sensed:false,couriered:false,repelled:false,control:null,
     deck:Object.fromEntries(Object.entries(decks).map(([k,v])=>[k,shuffle(v)])),log:[],
     stats:{breaches:0,braced:0,downed:0,revived:0,rotation:0,pedestals:0,collapsed:0,trapsSprung:0,searches:0,items:0,hits:0}};
   // Saves made before scaling retain the original rules and monster positions.
@@ -321,7 +321,7 @@ function enter(id,i){
     if(!t.trapKnown){t.trapKnown=true;}
     trap(id);
   }
-  for(const m of waiting)hit(id,1,'minotaur',monsterName(m));
+  for(const m of waiting)if(!m.stunned)hit(id,1,'minotaur',monsterName(m));
   if(p.role===6&&inMaze(p)&&!state.lost&&t.mask!==15&&t.mask!==0){
     state.pendingTurn={tile:i,player:id};
     // No direction choice is needed if neither direction can turn.
@@ -389,7 +389,7 @@ function beginTurn(){
     state.ap--;
     note(`Rising tide · ${p.name} starts in water at ${at(p.pos)} and loses 1 AP.`);
   }
-  p.debt=0;state.rescued=[];if(state.engineer&&state.engineer.player===state.active)state.engineer=false;state.sensed=false;state.couriered=false;state.hacked=false;state.disarmed=false;state.control=null;
+  p.debt=0;state.rescued=[];if(state.engineer&&state.engineer.player===state.active)state.engineer=false;state.sensed=false;state.couriered=false;state.repelled=false;state.hacked=false;state.disarmed=false;state.control=null;
   note(`${p.name} began their turn with ${state.ap} AP.`);
 }
 function search(p,guided){
@@ -444,10 +444,10 @@ function repel(m,roll=null){
     return;
   }
   // A Minotaur Hunter's successful repel also stuns the large Minotaur: it sits
-  // out its next hunt.
+  // out its next hunt and cannot hurt anyone who walks into it until then.
   const stun=roll!==null&&m.id===0;
   if(stun)m.stunned=true;
-  if(roll!==null)announce('Repellent roll','Repellent Worked',`${monsterName(m)} must move away${stun?' and is stunned for its next hunt':''}.`,details);
+  if(roll!==null)announce('Repellent roll','Repellent Worked',`${monsterName(m)} must move away${stun?'. It is stunned and harmless until after its next hunt':''}.`,details);
   const before=boardScene();
   if(m.id===0)disperse(m.pos,[m]);
   else state.monsters=state.monsters.filter(other=>other.id!==m.id);
@@ -847,7 +847,7 @@ function options(b){
   }
   if(role===0&&(a===b||near))for(const {j,q} of crew)simple(`Guide ${q.name} · choose an action`,()=>{state.control=j;},{type:'guide',target:j});
   if(role===4&&a===b&&!state.engineer)add('Shore up · protect this area',0,()=>{state.engineer={player:id,tile:b};note(`${p.name} shored up the tiles around ${at(b)}.`);},null,{type:'shore'});
-  if(role===8&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,1,()=>repel(m,die()),null,{type:'hunter',monster:m.id});
+  if(role===8&&!state.repelled&&(near||a===b))for(const m of monstersAt(b))add(`Hunter’s repellent · ${m.id?'roaming':'large'}`,2,()=>{state.repelled=true;repel(m,die());},null,{type:'hunter',monster:m.id});
   const marked=(near||a===b)&&trapVisible(b);
   if(role===12&&marked&&!state.disarmed)add('Disarm trap',2,()=>{
     state.disarmed=true;

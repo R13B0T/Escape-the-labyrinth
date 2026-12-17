@@ -94,7 +94,7 @@ const actionGuide = {
   hunter: [
     'repel',
     'Hunter’s repellent',
-    '1 AP',
-    'Roll 3–6 to drive off a Minotaur on your tile or next to you. The large one moves away and a roaming one leaves the board. The power is reusable.',
+    '2 AP',
+    'Once per turn, roll 3–6 to drive off a Minotaur on your tile or next to you. The large one moves away stunned: it skips its next hunt and is harmless until then. A roaming one leaves the board. The power is reusable.',
   ],
 };
