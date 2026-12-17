@@ -504,13 +504,13 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       const out = {
         label: b.getAttribute('aria-label'),
         face: b.querySelector(':scope > img')?.getAttribute('src') === roleArt(4),
-        full: b.querySelector('.hearts').childNodes[0].textContent,
+        full: [...b.querySelectorAll('.hearts svg')].map((h) => h.getAttribute('fill')).join(),
         filter: getComputedStyle(b).filter,
       };
       ringClose();
       return out;
     });
-    assert.deepEqual(heal, { label: 'Heal Damon · 2 of 5 health · 1 AP', face: true, full: '♥♥', filter: 'none' });
+    assert.deepEqual(heal, { label: 'Heal Damon · 2 of 5 health · 1 AP', face: true, full: 'currentColor,currentColor,none,none,none', filter: 'none' });
     await p.evaluate(() => {
       s = null;
       restore();
