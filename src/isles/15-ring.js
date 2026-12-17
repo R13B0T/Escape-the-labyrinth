@@ -42,6 +42,9 @@ function ringGroups(i) {
 }
 const ringCost = (a) => (a.price.match(/\d+ AP/) || [''])[0];
 const portrait = (seat) => `<img alt="" src="${imgs[figureFor(seat)]}">`;
+// Current health as five hearts, filled then hollow, so a Medic can see who needs it most.
+const ringHearts = (hp) =>
+  `<span class="hearts" aria-hidden="true">${'♥'.repeat(hp)}<span class="empty">${'♥'.repeat(Math.max(0, 5 - hp))}</span></span>`;
 function ringAction(a, sub) {
   const [pic, name] = ringLook[a.type] || ['mark', a.label];
   const seat = a.target ?? a.partner;
@@ -69,7 +72,13 @@ function ringAction(a, sub) {
   let cost = ringCost(a),
     small = '',
     pips = null;
+  let said = '';
   if (a.type === 'courier') small = (a.give ? 'To ' : 'From ') + s.players[a.target].name;
+  if ((a.type === 'heal' || a.type === 'rescue') && a.target != null) {
+    const hp = s.players[a.target].hp;
+    small = hp ? ringHearts(hp) : 'Down';
+    said = hp ? hp + ' of 5 health' : 'Down';
+  }
   if (a.turns && sub) small = a.turns + (a.turns > 1 ? ' turns' : ' turn') + ' ↻';
   if (a.project) {
     const total = a.banked + a.cost,
@@ -89,7 +98,9 @@ function ringAction(a, sub) {
     cost,
     small,
     pips,
+    said,
     note: !!small,
+    hp: !!said,
     off: a.disabled,
     face: sub && seat != null ? ownerColour(seat) : '',
     run: () => (a.disabled ? notice(a.label + (a.price ? ' · ' + a.price : '')) : (ringClose(), act(a))),
@@ -203,9 +214,10 @@ function placePetals(ring, petals, start, step, radius, leftToRight = false) {
       (p.item ? ' item' : '') +
       (p.current ? ' current' : '') +
       (p.off ? ' off' : '') +
-      (p.note ? ' note' : '');
+      (p.note ? ' note' : '') +
+      (p.hp ? ' hp' : '');
     b.style.cssText = `left:${dx}px;top:${dy}px;--fx:${-dx}px;--fy:${-dy}px${p.face ? ';--face:' + p.face : ''}`;
-    b.setAttribute('aria-label', p.label + (p.small ? ' · ' + p.small : '') + (p.cost ? ' · ' + p.cost : ''));
+    b.setAttribute('aria-label', p.label + (p.small ? ' · ' + (p.said || p.small) : '') + (p.cost ? ' · ' + p.cost : ''));
     if (p.type) b.dataset.type = p.type;
     if (p.off) b.setAttribute('aria-disabled', 'true');
     b.innerHTML =

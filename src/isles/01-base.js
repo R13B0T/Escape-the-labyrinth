@@ -21,7 +21,7 @@ const $ = (q) => document.querySelector(q),
 const roleColours = [
   '#e13e89',
   '#53da7c',
-  '#40caff',
+  '#2f7dff',
   '#13cfbe',
   '#d88947',
   '#ffd13b',
@@ -29,7 +29,7 @@ const roleColours = [
   '#bada3e',
   '#ff4840',
   '#b9545a',
-  '#bcdfff',
+  '#f4efe2',
   '#9458ee',
   '#ff7825',
 ];

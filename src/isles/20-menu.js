@@ -136,6 +136,8 @@ function menu() {
       <div class="hub-chips">${chip('menu-guide', 'book', 'How to play', 'guide()')}${inGame && !tut ? chip('menu-tutorial', 'forward', 'Tutorial', 'tutorialStart()') : ''}${chip('menu-news', 'scroll', 'What’s new', 'news()', unread)}</div>
       <div class="hub-head">Progress</div>
       <div class="hub-chips">${chip('menu-collection', 'gem', 'Collection', 'collection()')}${chip('menu-records', 'heart', 'Records', 'records()')}${s ? chip('menu-dice', 'hack', 'Dice log', 'historySheet()') : ''}</div>
+      <div class="hub-head">Explorers</div>
+      <div class="hub-chips">${chip('menu-names', 'shield', 'Names', 'namesSheet()')}</div>
       <div class="hub-head">Settings</div>
       <div class="hub-toggles">
         ${toggle('menu-music', 'bolt', 'Music', musicOn, 'toggleAudio(true)')}
