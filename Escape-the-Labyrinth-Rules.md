@@ -50,7 +50,7 @@ Secured pedestals survive rotations and tremors. The same pair can secure multip
 
 ## On your turn
 
-You have **4 AP** (Over Achiever 5). A downed player has **1 AP**. Unused AP is lost unless you bank it.
+You have **4 AP** (Over Achiever 5). If you start your turn downed, you have **1 AP**. If you go down during your turn, you immediately drop to **0 AP**. Unused AP is lost unless you bank it.
 
 | Action | Cost | How it works |
 |---|---:|---|
@@ -137,7 +137,7 @@ The Adventurer dodges on one extra face for traps and rubble too. The trap deck 
 
 ## Health, downed and lost
 
-Health runs from 0 to 5. At 0 you're **downed**: you get 1 AP, can move, can work on crossings and pedestals, and can reach the gate. You can't search or use items or active powers. A teammate on your tile can rescue you for 2 AP. A Medic or a Medpac can also revive you.
+Health runs from 0 to 5. At 0 health you're **downed** and lose any AP left on your turn. Each turn you start downed gives you **1 AP**. You can move, work on crossings and pedestals, and reach the gate. You can't search or use items or active powers. A teammate on your tile can rescue you for 2 AP. A Medic or a Medpac can also revive you.
 
 **If a downed player is hit again, by a Minotaur, a trap or falling rubble, they're lost. Other explorers can still escape.**
 
