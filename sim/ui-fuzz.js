@@ -120,7 +120,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await beforeHunt.dispose();
     assert.equal(await p.locator('.thread').count(), 0);
     // Finish each chapter from a controlled last move. Verify unlocks survive reload.
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 20; i++) {
       assert.equal(await p.evaluate(() => s.chapter), i);
       await p.evaluate(() => {
         s.openTurn = s.turn;
@@ -148,7 +148,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         await tap('#sail');
         await tap('#start-game');
         await tap('#begin-hunt');
-      } else if (i < 15) {
+      } else if (i < 19) {
         await tap('.sheet button:has-text("Next chapter")');
         await tap('#start-game');
         await tap('#begin-hunt');
@@ -158,14 +158,29 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.evaluate(() => record.badges.includes('Beyond the Storm')), true);
     await p.reload();
     assert.deepEqual(await p.evaluate(() => [record.wins, roster().length, record.best]), [
-      16,
+      20,
       13,
-      Array(16).fill(3),
+      Array(20).fill(3),
     ]);
-    assert.ok(await p.evaluate(() => Object.keys(record.chapterTimes).length === 16 && !record.times));
+    assert.ok(await p.evaluate(() => Object.keys(record.chapterTimes).length === 20 && !record.times));
+    // A Crown Sea victory opens independent cosmetics and a single optional rule.
+    await p.evaluate(() => setup());
+    await tap('#outfit');
+    await tap('.looks button:has-text("Glacier")');
+    await tap('.mannequins [aria-label="Minotaur"]');
+    await tap('.looks button:has-text("Firebird")');
+    await tap('.mannequins [aria-label="Modifier"]');
+    await tap('.looks button:has-text("Bloom")');
+    await tap('.fittings .gold');
+    assert.deepEqual(await p.evaluate(() => {
+      const kit = loadout(draft);
+      const daily = loadout({...draft,daily:today()});
+      return [kit.skins[1],kit.bullSkin,kit.modifier,daily.skins[1],daily.bullSkin,daily.modifier];
+    }), [0,1,2,null,null,null]);
+    await p.evaluate(() => closeSheet());
     // New attempts reset the clock. A loss or slower win cannot replace a clear time.
     await p.evaluate(() => {
-      record.chapterTimes[15] = 60000;
+      record.chapterTimes[19] = 60000;
       replay();
       closeSheet();
     });
@@ -188,7 +203,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         },
         [won, ms],
       );
-      assert.equal(await p.evaluate(() => record.chapterTimes[15]), expected);
+      assert.equal(await p.evaluate(() => record.chapterTimes[19]), expected);
       assert.equal(await p.locator('.share-daily').count(), 0);
       assert.match(await p.locator('.sheet .target').innerText(), won ? /Clear time/ : /Time/);
       if (expected === 60000) {
@@ -198,10 +213,10 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     }
     assert.match(await p.locator('.sheet').innerText(), /Previous best/);
     await p.reload();
-    assert.deepEqual(await p.evaluate(() => [record.chapterTimes[15], record.best[15]]), [59000, 3]);
+    assert.deepEqual(await p.evaluate(() => [record.chapterTimes[19], record.best[19]]), [59000, 3]);
     assert.deepEqual(
       await p.evaluate(() => chapterTeams.flatMap((team, i) => (team.includes(12) ? [i + 1] : []))),
-      [3, 11, 13],
+      [3, 11, 13, 17],
     );
     assert.deepEqual(
       await p.evaluate(() =>
@@ -382,6 +397,10 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       record.best.fill(0);
       const fresh = roster();
       setup();
+      wardrobe(draft.count+1);
+      if (document.querySelectorAll('.looks button:disabled').length !== 4) throw Error('Unreleased skins');
+      if (loadout({...draft,bullSkin:0,modifier:1}).modifier != null) throw Error('Locked modifier');
+      drawSetup();
       const locked = document.querySelectorAll('.seat select option[disabled]').length / draft.count;
       record.best[1] = 1;
       const afterII = roster();
@@ -1378,11 +1397,34 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
               throw Error('Eclipse shelter');
           }
         }
+        if (i >= 16) {
+          if (s.bullSkin !== i-16 || s.skins[E.player().role] !== i-16) throw Error('Missing trial skin');
+          if (i === 16) {
+            s.monsters = [];
+            for (const j of [12,13]) Object.assign(s.tiles[j], {mask:5,seen:true,trap:false});
+            E.options(13).find(a=>a.type==='force').run();
+            if (!s.links['12-13']) throw Error('Ice bridges');
+          }
+          if (i === 17 && !s.players.every(q=>q.items.includes('Repellent'))) throw Error('Kit');
+          if (i === 18) {
+            s.monsters = [];
+            s.players[0].hp = 2;
+            s.players[1].pos=12;
+            Object.assign(s.tiles[12],{seen:true,kind:'pedestal',tokens:[]});
+            E.options(12).find(a=>a.type==='secure').run();
+            if (s.players[0].hp!==3) throw Error('Bloom');
+            s.tiles[12].tokens=[];
+            s.ap=4;
+            E.options(12).find(a=>a.type==='secure').run();
+            if (s.players[0].hp!==3) throw Error('Repeated Bloom');
+          }
+          if (i === 19 && s.tiles.some(t=>t.kind==='pedestal'&&!t.seen)) throw Error('Hidden pedestal');
+        }
         teams.add(expected);
       }
       return [teams.size, new Set(roles.map((_, i) => roleArt(i))).size];
     });
-    assert.deepEqual(campaign, [16, 13]);
+    assert.deepEqual(campaign, [20, 13]);
     await p.setViewportSize({ width: 1024, height: 768 });
     await p.waitForSelector('main.wide');
     await p.evaluate(() => {

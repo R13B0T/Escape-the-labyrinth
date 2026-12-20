@@ -204,7 +204,7 @@ const roman = [
   'XIII',
   'XIV',
   'XV',
-  'XVI',
+  'XVI', 'XVII', 'XVIII', 'XIX', 'XX',
 ];
 const islandMap = document.createElement('div');
 islandMap.className = 'island-map';
@@ -246,6 +246,7 @@ const regions = [
       [45, 15],
     ],
   },
+  {name:'Crown Sea',start:16,stops:[[28,65],[73,48],[31,34],[73,19]]},
 ];
 function browseRegion(index) {
   const { start, stops } = regions[index];

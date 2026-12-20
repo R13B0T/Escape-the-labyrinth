@@ -152,6 +152,8 @@ function start(modeName,party,teach=false){
     return {...p,pos:starts[i],hp:5,items,starterCount:items.length,projects:{},debt:0,curseAP:0};
   });
   players.forEach(p=>{tiles[p.pos].seen=true;});
+  if(T.supplied)for(const p of players)p.items.push('Repellent');
+  if(T.starMap)for(const t of tiles)if(t.kind==='pedestal')t.seen=true;
   // The large Minotaur starts at least two steps from every player and off the gate.
   const lair=shuffle(cells.filter(i=>i!==gate&&players.every(p=>dist(p.pos,i)>=(T.safeStarts?2:1))));
   const monster=lair[0]??shuffle(cells.filter(i=>players.every(p=>p.pos!==i)))[0];
@@ -467,6 +469,14 @@ function place(i,ids){
   note(`${ids.map(id=>state.players[id].name).join(' and ')} placed ${ids.length===2?'tokens':'a token'} at ${at(i)}.`);
   if(tile.tokens.length===2){
     state.stats.pedestals++;
+    if(tune().bloom&&!tile.bloomed){
+      tile.bloomed=true;
+      for(const p of state.players)if(inMaze(p)&&p.hp<5){
+        if(!p.hp)state.stats.revived++;
+        p.hp++;
+      }
+      note('Bloom · the first seal at '+at(i)+' restored 1 HP to each injured explorer.');
+    }
     if(tune().forge){
       for(const j of adjacent[i])if(j>=0&&open(j))openPassage(i,j);
       note(`Forge · passages around ${at(i)} opened permanently.`);
@@ -795,7 +805,7 @@ function options(b){
     if(tile.seen&&!blocked(a,b))add('Move here',1,()=>enter(id,b),null,{type:'move'});
     if(!tile.seen&&floorOpening(a,b))add('Reveal tile',1,()=>{noise(b,1);tile.seen=true;note(`${p.name} revealed ${at(b)}.`);},null,{type:'reveal'});
     const obstructed=tile.seen?blocked(a,b):!floorOpening(a,b);
-    if(obstructed)add('Force a crossing',tune().field==='ice'&&fieldAt(a)?2:breachCost,()=>{state.stats.breaches++;noise(b,2);enter(id,b);},`cross-${a}-${b}`,{type:'force'});
+    if(obstructed)add('Force a crossing',tune().field==='ice'&&fieldAt(a)?2:breachCost,()=>{state.stats.breaches++;noise(b,2);if(tune().permanentForce)openPassage(a,b);enter(id,b);},`cross-${a}-${b}`,{type:'force'});
     // A brace starts only against a wall. Once started it can be finished from
     // either end, even if a rotation has since lined the exits up.
     const link=edge(a,b),prior=state.contributions[link];

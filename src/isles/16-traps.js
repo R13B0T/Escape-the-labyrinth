@@ -60,11 +60,11 @@ function showTrap({ tile, spawn, explorer, hit, title, extraHit, attacked, knock
   const caption = spawn ? 'Roamer at ' + E.at(spawn.pos) : hit?.damage ? '−' + hit.damage + ' HP' : result;
   const rocks = title === 'Falling Stones' ? '<i class="rockfall"></i>' : '';
   bar.innerHTML = `<div class="trap-scene ${reaction}" aria-hidden="true">
-    ${trapEmblem()}${rocks}<img alt="" src="${spawn || !hit ? imgs[4] : roleArt(player.role)}"></div>
+    ${trapEmblem()}${rocks}<img alt="" src="${spawn || !hit ? bullArt() : playArt(player.role)}"></div>
     <div class="trap-caption"><small>Trap at ${E.at(tile)} · ${esc(player.name)}</small><strong>${caption}</strong></div>`;
   bar.setAttribute('aria-label', `Trap at ${E.at(tile)} · ${player.name} · ${result}`);
   $('.dock').innerHTML = `<div class="trap-result">
-    <div class="bust${spawn ? ' roamer' : ''}"><img src="${hit ? roleArt(player.role) : imgs[4]}" alt=""></div>
+    <div class="bust${spawn ? ' roamer' : ''}"><img src="${hit ? playArt(player.role) : bullArt()}" alt=""></div>
     <div id="trap-summary"><h2>${esc(result)}</h2><small>${spawn ? '<i class="roamer-mark"></i>' : ''}${esc(detail)}</small></div>
   </div><button class="gold" id="accept-trap" aria-describedby="trap-summary" onclick="acceptTrap()">Accept result</button>`;
   $('#accept-trap').focus({ preventScroll: true });

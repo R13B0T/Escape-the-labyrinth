@@ -22,7 +22,8 @@ let roleNames = {};
 try {
   roleNames = JSON.parse(localStorage.getItem(roleNameKey)) || {};
 } catch {}
-const roleName = (role) => (typeof roleNames[role] === 'string' && roleNames[role].trim()) || stockNames[role];
+const roleName = (role) =>
+  (typeof roleNames[role] === 'string' && roleNames[role].trim()) || stockNames[role];
 function nameRole(role, name) {
   name = String(name).trim().slice(0, 18);
   if (!name || name === stockNames[role]) delete roleNames[role];
@@ -70,7 +71,8 @@ function restore() {
     )
       return;
     s = E.set(data);
-    s.stream = configureRun(s.chapter, s.daily, s.stream?.value);
+    Object.assign(s, loadout(s));
+    s.stream = configureRun(s.chapter, s.daily, s.stream?.value, s.modifier);
     s.solo ??= true;
     trail = s.trail ?? [E.player().pos];
     if (s.introStep != null) {
@@ -126,9 +128,14 @@ function nextChapter() {
 const locked = (i) => i > 0 && !record.best[i - 1];
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const sceneStyle = (i) =>
-  i < 6
-    ? `background-position:${(i % 2) * 100}% ${Math.floor(i / 2) * 50}%`
-    : `--landscape:var(--horizons);--grid:200% 500%;background-position:${(i % 2) * 100}% ${Math.floor((i - 6) / 2) * 25}%`;
+  i >= crownStart
+    ? sceneStyle([9, 13, 6, 14][i - crownStart]) +
+      ';background-color:' +
+      palette[i] +
+      '55;background-blend-mode:color'
+    : i < 6
+      ? `background-position:${(i % 2) * 100}% ${Math.floor(i / 2) * 50}%`
+      : `--landscape:var(--horizons);--grid:200% 500%;background-position:${(i % 2) * 100}% ${Math.floor((i - 6) / 2) * 25}%`;
 function isle(i) {
   drawRegion(regions.findIndex((r) => i >= r.start && i < r.start + r.stops.length));
   document.querySelectorAll('.pin').forEach((b) => {
@@ -154,6 +161,13 @@ function collection() {
           `<div class="prize ${record.best[i] ? '' : 'locked'}">${i < 6 ? atlas(i + 3, 'treasures') : `<span class="atlas relic" style="--metal:${palette[i]}">${icon(chapterIcons[i], 29)}</span>`}<div>${record.best[i] ? c[3] : 'Chapter ' + roman[i]}<br><small>${c[0]} · ${stars(record.best[i])}</small></div></div>`,
       )
       .join('') +
+      '<h3>Skins & modifiers</h3>' +
+      regalia
+        .map(
+          ({ name, rule }, n) =>
+            `<p>${roman[crownStart + n]} · ${name} + ${rule} · ${earnedSkin(n) == null ? 'Locked' : 'Unlocked'}</p>`,
+        )
+        .join('') +
       '<h3>Explorer unlocks</h3>' +
       `<p>Starters · ${starters.map((r) => roles[r][0]).join(', ')}</p>` +
       unlocks
@@ -200,14 +214,14 @@ function setup(chapter = null) {
   draft = {
     chapter,
     daily: null,
+    skins: [],
+    bullSkin: null,
+    modifier: null,
     difficulty: chapters[chapter]?.[1] || 'Standard',
     // Pass & play is hidden for now: every new run is solo.
     solo: true,
     count: chapterTeams[chapter]?.length ?? (s?.players.length || 3),
-    party:
-      chapter == null
-        ? fixedParty([1, 2, 3, 5])
-        : fixedParty(chapterTeams[chapter]),
+    party: chapter == null ? fixedParty([1, 2, 3, 5]) : fixedParty(chapterTeams[chapter]),
   };
   drawSetup();
 }
@@ -230,7 +244,7 @@ function drawSetup() {
      (
        q,
        j,
-     ) => `<div class="seat" style="--owner:${roleColours[q.role]}"><img src="${roleArt(q.role)}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value;nameRole(draft.party[${j}].role,this.value)">
+     ) => `<div class="seat" style="--owner:${roleColours[q.role]}"><img src="${dressed(roleModels[q.role], draft.skins[q.role])}" alt=""><div><input aria-label="Explorer ${j + 1}" value="${esc(q.name)}" maxlength="18" oninput="draft.party[${j}].name=this.value;nameRole(draft.party[${j}].role,this.value)">
  <select aria-label="Role ${j + 1}" onchange="assign(${j},+this.value)">${draftRoles(chapter)
    .map((r) => `<option value="${r}" ${q.role === r ? 'selected' : ''}>${roles[r][0]}</option>`)
    .join('')}${unlocks
@@ -240,6 +254,7 @@ function drawSetup() {
    )
    .join('')}</div>
  <div class="choices"><button class="quiet" id="draw-remaining" onclick="randomise()">${icon('hack', 18)} Shuffle</button><button class="quiet" onclick="roleInfo()">Abilities</button></div>
+ <button class="quiet wardrobe-open" id="outfit" onclick="wardrobe()">${icon('shield', 18)} Skins & modifiers <small>${regalia[draft.modifier]?.rule || regalia.filter((_, n) => earnedSkin(n) != null).length + ' / 4 sets'}</small></button>
  <button class="gold" id="start-game" onclick="confirmStart()">Enter the maze</button>`,
   );
   $('.sheet').classList.add('setup');
@@ -296,13 +311,14 @@ function startRun() {
       : draft.party.slice(0, draft.count);
   const difficulty = daily ? 'Standard' : (chapters[chapter]?.[1] ?? draft.difficulty);
   const solo = daily ? true : draft.solo;
-  const stream = configureRun(chapter, daily);
+  const kit = loadout(draft);
+  const stream = configureRun(chapter, daily, undefined, kit.modifier);
   faces.clear();
   s = E.start(
     difficulty,
     party.map(({ role, name }) => ({ role, name: name.trim() || roleName(role) })),
   );
-  Object.assign(s, { chapter, daily, solo, stream });
+  Object.assign(s, { chapter, daily, solo, stream, ...kit });
   if (chapter === 0) {
     s.threadTile = s.tiles.findIndex((t) => t.kind === 'pedestal');
     s.tiles[s.threadTile].seen = true;

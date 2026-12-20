@@ -52,7 +52,7 @@ function renderParty() {
     const a = el(
       'pawn' + (active ? ' active' : '') + (bull ? ' bull' : ''),
       0,
-      `<img alt="" draggable="false" src="${imgs[figureFor(u.img)]}">${active ? '<svg class="pointer" width="26" height="19"><path fill="#ffce56" stroke="#fff8b5" stroke-width="1.5" d="M2 3L13 7L24 3L13 16Z"/></svg>' : ''}`,
+      `<img alt="" draggable="false" src="${pawnArt(u.img)}">${active ? '<svg class="pointer" width="26" height="19"><path fill="#ffce56" stroke="#fff8b5" stroke-width="1.5" d="M2 3L13 7L24 3L13 16Z"/></svg>' : ''}`,
     );
     if (u.stunned) {
       a.classList.add('stunned');
@@ -92,7 +92,7 @@ function partyPanel() {
     ${s.players
       .map(
         (q, j) => `<div class="crew-row ${j === s.active ? 'current' : ''}" style="--seat:${ownerColour(j)}">
-      <img src="${roleArt(q.role)}" alt="">
+      <img src="${playArt(q.role)}" alt="">
       <div><strong>${esc(q.name)}</strong><small>${roles[q.role][0]}</small></div>
       <span>${q.escaped ? 'Escaped' : q.lost ? 'Lost' : E.at(q.pos)}</span>
       <span>${E.inMaze(q) ? q.hp + ' ' + icon('heart', 13, 'currentColor') : ''}</span>

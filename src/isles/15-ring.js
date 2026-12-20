@@ -41,7 +41,7 @@ function ringGroups(i) {
   return groups;
 }
 const ringCost = (a) => (a.price.match(/\d+ AP/) || [''])[0];
-const portrait = (seat) => `<img alt="" src="${imgs[figureFor(seat)]}">`;
+const portrait = (seat) => `<img alt="" src="${pawnArt(seat)}">`;
 // Current health as five hearts, filled then hollow, so a Medic can see who needs it most.
 // Drawn as icons, not the ♥ character: iOS turns that into a red emoji that
 // ignores colour, so empty hearts looked full.

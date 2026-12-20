@@ -4088,3 +4088,44 @@ input:focus {
   color: #8fb3ad;
   font-size: 13px !important;
 }
+
+/* Crown Sea */
+.island-map[data-region='3'] .art {
+  background-position: right center;
+  filter: hue-rotate(54deg) saturate(1.35);
+}
+.island-map[data-region='3'] .pin { width:51px; height:51px; font-size:13px; }
+[data-isle='16'] .rain i { width:5px; height:5px; border-radius:0; rotate:45deg; }
+[data-isle='17'] .rain i { height:11px; animation-direction:reverse; }
+[data-isle='18'] .rain i { width:8px; height:5px; border-radius:100% 0; }
+[data-isle='19'] .rain i { width:10px; height:10px; clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); }
+.wardrobe-open {
+  width:100%; margin-top:6px; gap:8px;
+  border:1px solid #d4b17466; color:var(--gold); background:#112b30;
+}
+.wardrobe-open small { color:#adebdc; margin-left:auto; }
+.mannequins, .looks { display:grid; gap:7px; }
+.mannequins { grid-auto-flow:column; grid-auto-columns:1fr; }
+.fittings button:not(.gold) {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:4px; padding:6px 2px; min-height:52px; border-radius:10px; border:1px solid #ffffff27;
+  color:var(--glint,var(--gold)); background:radial-gradient(ellipse at 50% 42%,color-mix(in srgb,var(--glint,#b0ece3) 20%,#061a20),#05161a);
+  font:700 14px Sans;
+}
+.fittings button[aria-pressed=true] { outline:2px solid #86fae4; outline-offset:-2px; }
+.mannequins img { width:100%; max-width:54px; height:46px; object-fit:contain; }
+.fittings h3 { margin:14px 0 10px; text-align:center; }
+.looks { grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; }
+.looks button:disabled { opacity:.72; }
+.looks:not(.ruleset) button { font-size:clamp(10px,3.1vw,13px); min-height:62px; background:#0a252a; }
+.dress-preview { display:flex; align-items:center; justify-content:center; gap:10px; padding:6px 0 16px; background:radial-gradient(ellipse at 35% 50%,color-mix(in srgb,var(--glint) 18%,transparent),transparent 60%); }
+.dress-preview img { width:46%; max-width:174px; }
+.dress-preview div { width:42%; }
+.dress-preview strong { color:var(--glint); font:600 21px Title; }
+.dress-preview small { display:block; font-size:14px; color:#e3e4d4; }
+.looks small { display:block; color:#d0ded9; font:12px/1.3 Sans; }
+.looks small svg { vertical-align:middle; }
+.looks.ruleset { grid-template-columns:1fr; }
+.looks.ruleset button { flex-direction:row; justify-content:start; text-align:left; padding:8px 12px; gap:12px; }
+.looks.ruleset svg { flex-shrink:0; }
+.fittings .gold { width:100%; margin-top:14px; }

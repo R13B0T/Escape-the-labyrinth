@@ -36,7 +36,7 @@ function showSearchResult({ kind, title }, explorer) {
 
 function showRepelFailed() {
   sheet(
-    `<span class="find-art" aria-hidden="true"><img alt="" src="${imgs[4]}"></span>Repel failed`,
+    `<span class="find-art" aria-hidden="true"><img alt="" src="${bullArt()}"></span>Repel failed`,
     '<button id="repel-continue" class="gold" onclick="closeSheet()">Continue</button>',
   );
   const panel = $('.sheet');

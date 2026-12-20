@@ -167,6 +167,50 @@ const voyages = [
     'sun',
     '#ffbf5b',
   ],
+  [
+    'Shatter Strait',
+    'Expert',
+    'Forced crossings stay open. Force from the moving ice for 2 AP.',
+    'Glacier seal',
+    { field: 'ice', permanentForce: true },
+    [9, 2, 12],
+    'Ice bridges',
+    'frost',
+    '#89edff',
+  ],
+  [
+    'Pyre of Icarus',
+    'Expert',
+    'Start with a free Repellent each. Marked tremors begin in round 2.',
+    'Firebird plume',
+    { supplied: true, forecast: true, collapseFrom: 2 },
+    [11, 3, 8],
+    'Repellent kit',
+    'fire',
+    '#ff9759',
+  ],
+  [
+    'Sacred Grove',
+    'Expert',
+    'Each pedestal’s first seal heals all explorers by 1 HP. Thorns drain 1 AP.',
+    'Dryad branch',
+    { bloom: true, field: 'briar' },
+    [1, 0, 7],
+    'Bloom',
+    'vine',
+    '#b3ff8c',
+  ],
+  [
+    'Vault of Stars',
+    'Expert',
+    'All pedestals start revealed. Expect 1–6 rotations and double hunts after the gate opens.',
+    'Starfall diadem',
+    { starMap: true, rotationCount: 'full', packEnrage: true },
+    [10, 6, 5],
+    'Star map',
+    'moon',
+    '#e2acff',
+  ],
 ];
 for (const [title, difficulty, rule, relic, settings, team, effect, symbol, colour] of voyages) {
   chapters.push([title, difficulty, rule, relic, settings]);
@@ -203,7 +247,8 @@ const awards = [
   ['Pathfinder', 'Reveal the entire board', () => s.tiles.every((t) => t.seen)],
   ['Daybreak', 'Win a daily maze', () => s.daily && s.won],
   ['Master of Crete', 'Clear the first six chapters', () => record.best.slice(0, 6).every(Boolean)],
-  ['Beyond the Storm', 'Clear all 16 chapters', () => record.best.every(Boolean)],
+  ['Beyond the Storm', 'Clear the first 16 chapters', () => record.best.slice(0, 16).every(Boolean)],
+  ['Crown of the sea', 'Clear all 20 chapters', () => record.best.every(Boolean)],
 ];
 // Five explorers start unlocked for normal games: Medic, Hacker, Adventurer,
 // Treasure Hunter and Rogue. Each other explorer joins the roster the first time
@@ -227,8 +272,9 @@ const atlas = (id, slot = 'chapters') =>
 // AEST stays at UTC+10 even during daylight saving in Sydney.
 const aestOffset = 10 * 60 * 60 * 1000;
 const today = () => new Date(Date.now() + aestOffset).toISOString().slice(0, 10);
-function configureRun(chapter, daily, seed) {
-  E.tuning = { ...E.defaultTuning(), ...chapters[chapter]?.[4] };
+function configureRun(chapter, daily, seed, modifier) {
+  const custom = !daily && chapter == null ? regalia[earnedSkin(modifier)] : null;
+  E.tuning = { ...E.defaultTuning(), ...chapters[chapter]?.[4], ...custom?.tuning };
   E.rng = Math.random;
   if (!daily) return null;
   // Seed E.start before it shuffles the tiles and assigns starting positions
@@ -259,6 +305,8 @@ function finishRecord() {
     if (i != null) {
       if (!record.best[i]) {
         rewards.push(chapters[i][3]);
+        const set = regalia[i - crownStart];
+        if (set) rewards.push(set.name + ' explorer & Minotaur skins', set.rule + ' modifier · New game');
         for (const [c, r] of unlocks) if (c === i) rewards.push(roles[r][0] + ' unlocked');
       }
       record.best[i] = Math.max(record.best[i], s.stars);

@@ -44,12 +44,11 @@ function render() {
         i,
         '<div>' +
           [0, 1]
-            .map(
-              (j) =>
-                // Colour alone is not enough with 13 roles, so each token carries its owner's face.
-                t.tokens[j] == null
-                  ? '<i class="token"></i>'
-                  : `<i class="token owned" style="--owner:${ownerColour(t.tokens[j])}" title="${esc(s.players[t.tokens[j]].name)}"><img alt="" src="${roleArt(s.players[t.tokens[j]].role)}"></i>`,
+            .map((j) =>
+              // Colour alone is not enough with 13 roles, so each token carries its owner's face.
+              t.tokens[j] == null
+                ? '<i class="token"></i>'
+                : `<i class="token owned" style="--owner:${ownerColour(t.tokens[j])}" title="${esc(s.players[t.tokens[j]].name)}"><img alt="" src="${playArt(s.players[t.tokens[j]].role)}"></i>`,
             )
             .join('') +
           '</div>',
@@ -173,7 +172,7 @@ function render() {
   if (s.trapResult) return showTrap(s.trapResult);
   let actor =
     `<button class="actor" style="--owner:${ownerColour(id)}" onclick="progress()"><div class="bust"><img src="` +
-    roleArt(p.role) +
+    playArt(p.role) +
     '"></div><div class="who"><h2>' +
     esc(p.name) +
     '</h2><small>' +
@@ -246,7 +245,7 @@ function turnQueue() {
       .map((q) =>
         q === 'hunt'
           ? `<i class="hunt-turn">${icon('bull', 13)}</i>`
-          : `<i style="--seat:${ownerColour(q)}"><img alt="" src="${roleArt(s.players[q].role)}"></i>`,
+          : `<i style="--seat:${ownerColour(q)}"><img alt="" src="${playArt(s.players[q].role)}"></i>`,
       )
       .join('') +
     '</span>'
@@ -273,7 +272,14 @@ function notice(text) {
   const bar = $('.hunt');
   bar.classList.remove('alarm');
   const countBadge = s.monsters.length > 1 ? '<b>×' + s.monsters.length + '</b>' : '';
-  const effect = s.chapter != null && !mode && !inspect && !s.pendingTurn ? chapterStatus() : '';
+  const effect =
+    mode || inspect || s.pendingTurn
+      ? ''
+      : s.chapter != null
+        ? chapterStatus()
+        : regalia[s.modifier]
+          ? `<span class="effect-label">${icon(chapterIcons[crownStart + s.modifier], 16)}${regalia[s.modifier].rule}</span>`
+          : '';
   const guidance =
     s.control != null
       ? icon('compass', 20) + ' Guiding ' + esc(E.actor().name) + ' · ' + (mode ? hint : 'Choose an action')

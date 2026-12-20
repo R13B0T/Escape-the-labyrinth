@@ -1,5 +1,5 @@
-function teamStrip(ids) {
-  return `<div class="fixed-team">${ids.map((id) => `<div style="--owner:${roleColours[id]}"><img alt="" src="${roleArt(id)}"><span>${roles[id][0]}</span></div>`).join('')}</div>`;
+function teamStrip(ids, skin) {
+  return `<div class="fixed-team">${ids.map((id) => `<div style="--owner:${roleColours[id]}"><img alt="" src="${dressed(roleModels[id], skin)}"><span>${roles[id][0]}</span></div>`).join('')}</div>`;
 }
 function ruleLine(i) {
   return `<div class="rule-line" style="--accent:${palette[i]}">${icon(chapterIcons[i], 26)}<div><strong>${chapterEffects[i]}</strong><span>${chapters[i][2]}</span></div></div>`;
@@ -11,8 +11,8 @@ function chapterSetup(i) {
     `<div class="banner" style="${sceneStyle(i)}"><small>Chapter ${roman[i]} · ${difficulty} · ${E.modes[difficulty].rounds} rounds</small></div>
  ${ruleLine(i)}
  <div class="roster-title"><span class="over">${icon('lock', 15)} Chapter team</span><button class="quiet" onclick="roleInfo()">Abilities</button></div>
- ${teamStrip(chapterTeams[i])}
- <div class="chapter-reward"><span>${icon('gem', 17)} ${reward}</span></div>
+ ${teamStrip(chapterTeams[i], i - crownStart)}
+ <div class="chapter-reward"><span>${icon('gem', 17)} ${regalia[i - crownStart] ? regalia[i - crownStart].name + ' skins + ' + regalia[i - crownStart].rule : reward}</span></div>
  <p class="chapter-clock">${record.chapterTimes[i] != null ? 'Best · ' + chapterTime(record.chapterTimes[i]) + ' · ' : ''}Timer starts on your first action and keeps running if you leave.</p>
  <button class="gold" id="start-game" onclick="confirmStart()">Enter chapter</button>`,
   );
@@ -39,6 +39,10 @@ function chapterStatus() {
     s.forecast ? E.at(s.forecast.tile) + (E.round() >= 5 || s.openTurn ? ' + 1' : ' · tremor') : 'Tremors R2',
     'Pair +1 AP',
     E.round() % 2 === 0 ? 'Eclipse −1 AP' : 'Eclipse next',
+    'Ice · row ' + (E.tideRow() + 1),
+    s.forecast ? 'Tremor · ' + E.at(s.forecast.tile) : 'Repellent kit',
+    'Bloom +1 HP',
+    'Star map',
   ][i];
   return `<span class="effect-label">${icon(chapterIcons[i], 16)}${marker}</span>`;
 }

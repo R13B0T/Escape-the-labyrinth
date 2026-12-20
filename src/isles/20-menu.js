@@ -35,7 +35,7 @@ function progress() {
           const where = p.escaped ? 'Escaped' : !E.inMaze(p) ? 'Lost' : (p.hp ? '' : 'Down · ') + E.at(p.pos);
           const state = p.escaped ? 'escaped' : !E.inMaze(p) ? 'lost' : !p.hp ? 'down' : '';
           return `<div class="crew-card ${state}${j === s.active ? ' current' : ''}" style="--owner:${ownerColour(j)}">
-            <div class="bust"><img src="${roleArt(p.role)}" alt=""></div>
+            <div class="bust"><img src="${playArt(p.role)}" alt=""></div>
             <div class="crew-who"><strong>${esc(p.name)}</strong><small>${roles[p.role][0]}</small>
               <div class="crew-stats"><span class="life">${[0, 1, 2, 3, 4].map((n) => icon('heart', 13, n < p.hp ? 'currentColor' : 'none')).join('')}</span>
               <span class="pocket">${[0, 1].map((n) => `<i class="${n < E.available(j) ? 'held' : ''}"></i>`).join('')}</span></div></div>
@@ -107,7 +107,7 @@ function menu() {
       : s.chapter != null
         ? roman[s.chapter] + ' · ' + chapters[s.chapter][0]
         : s.mode + ' game';
-    const faces = s.players.map((p) => `<img src="${roleArt(p.role)}" alt="">`).join('');
+    const faces = s.players.map((p) => `<img src="${playArt(p.role)}" alt="">`).join('');
     const clock = s.race?.started ? ' · ' + formatTime(raceTime()) : '';
     hero = `<button class="hub-hero" id="menu-resume" onclick="${inGame ? 'closeSheet()' : "show('game')"}">
       <span class="hub-hero-text"><small class="over">${esc(where)}</small><strong>${inGame ? 'Resume' : 'Continue'} expedition</strong>

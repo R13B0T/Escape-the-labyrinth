@@ -43,7 +43,7 @@ function huntBriefing(opening = false) {
     'The hunt',
     `<div class="hunt-art"><div class="over">${context}</div><strong>${timing}</strong></div>
  ${opening ? '' : `<div class="hunt-locations">${s.monsters.map((m) => `<span>${m.id ? '<i class="roamer-mark"></i>' : icon('bull', 17)}${m.id ? 'Roamer' : 'Large'} · ${E.at(m.pos)}</span>`).join('')}</div>`}
- ${s.chapter != null ? ruleLine(s.chapter) : ''}
+ ${s.chapter != null ? ruleLine(s.chapter) : regalia[s.modifier] ? '<p>'+regalia[s.modifier].rule+' · '+regalia[s.modifier].text+'</p>' : ''}
  <div class="hunt-lines">${lines.map(([name, body]) => `<div><strong>${name}</strong><span>${body}</span></div>`).join('')}</div>
  <div class="enrage">${icon('bull', 21)}${E.tuning.packEnrage ? 'Once the gate opens, every Minotaur moves twice per hunt.' : 'Once the gate opens, the large Minotaur moves twice per hunt.'}</div>
  <button class="gold" id="begin-hunt" onclick="closeSheet()">${opening ? 'Begin turn' : 'Back to board'}</button>
@@ -82,7 +82,7 @@ function actionReference() {
   const playing = !!$('.game.on') && s;
   const rules = playing ? E.mode() : null;
   const current = playing
-    ? `<h3>${labelRun()} · ${rules.rounds} rounds</h3><p>Tremors from round ${rules.collapseFrom}. ${E.trapsHidden() ? 'Traps are hidden.' : 'Traps are visible.'} ${chapters[s.chapter]?.[2] || ''}</p>
+    ? `<h3>${labelRun()} · ${rules.rounds} rounds</h3><p>Tremors from round ${rules.collapseFrom}. ${E.trapsHidden() ? 'Traps are hidden.' : 'Traps are visible.'} ${chapters[s.chapter]?.[2] || regalia[s.modifier]?.text || ''}</p>
  <details><summary>Minotaur movement rolls</summary><p>${esc(E.minotaurRule())}</p></details>`
     : '';
   sheet(

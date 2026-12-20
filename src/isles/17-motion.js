@@ -51,8 +51,8 @@ async function walk(node, from, to, monster, charging = false) {
   const extra = figure >= 5;
   node.style.zIndex = 22;
   let pose;
-  if (figure > walkFrames) {
-    // No walk cycle drawn for this figure yet (the Rogue): stride with its own
+  if (figure > walkFrames || (monster ? s.bullSkin : s.skins?.[roleModels.indexOf(figure)]) != null) {
+    // The Rogue and custom costumes stride with their own
     // art, a bob and lean, rather than borrowing another explorer's frames.
     const art = node.querySelector('img');
     pose = (art || gait).animate(
