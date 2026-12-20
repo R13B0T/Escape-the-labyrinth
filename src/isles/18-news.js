@@ -1,7 +1,7 @@
 // One illustrated bulletin per issue. It opens on every load until the player
 // marks it read. A first visit counts as read: there is nothing new to them.
 const newsKey = 'labyrinth-news-build';
-const newsIssue = 'crown-sea-1';
+const newsIssue = 'four-routes-1';
 function updateNews() {
   let showUpdate = false;
   try {
@@ -38,19 +38,19 @@ function storyList(stories) {
 
 function news() {
   const stories = regalia.map(({ name, rule, text }, n) => {
-    const i = crownStart + n;
+    const region = rewardRegion(n);
     return [
       `<img alt="" src="${dressed([5, 4, 2, 3][n], n)}">`,
-      roman[i] + ' · ' + chapters[i][0],
+      region.name + ' · ' + roman[region.start] + '–' + roman[region.start + 3],
       `<b style="color:${regalia[n].light}">${name}</b> · ${rule}<br>${text}`,
     ];
   });
   sheet(
     'What’s new',
     `<div class="dispatch"><img alt="" src="${dressed(4, 3)}">
-      <div><small class="over">Campaign · XVII – XX</small>
-      <h3>The Crown Sea</h3><p>Clear Last Eclipse to sail to four new isles.</p></div></div>
-     <p>Each victory unlocks a look for all 13 explorers and both types of Minotaur, plus a rule for single games.</p>
+      <div><small class="over">Campaign · XVII – XXXII</small>
+      <h3>Four new maps</h3><p>Clear Last Eclipse to begin 16 more chapters.</p></div></div>
+     <p>Clear all four stops on a map to unlock its skins for explorers and Minotaurs, plus a single-game modifier. Previously earned sets stay yours.</p>
      ${storyList(stories)}
      <p class="news-tip">In <strong>New game → Skins & modifiers</strong>, tap a portrait to try a skin. Tap Rules to pick one modifier. Daily mazes stay the same for everyone.</p>
      <label class="news-read"><input type="checkbox" id="news-read"> Mark as read · stop showing this</label>
@@ -152,7 +152,7 @@ function previousNews() {
   ];
   sheet(
     'Previous news',
-    `<button class="quiet" id="latest-news" onclick="news()">${icon('forward', 16)} Latest · The Crown Sea</button>
+    `<button class="quiet" id="latest-news" onclick="news()">${icon('forward', 16)} Latest · Four new maps</button>
     <div class="dispatch"><div class="mini-ring" aria-hidden="true"><span></span>
       <i style="left:4px;top:2px">${icon('fist', 18)}</i><i class="parent" style="left:44px;top:10px">${icon('hack', 18)}</i><i style="left:58px;top:50px">${icon('brace', 18)}</i></div>
       <div><small class="over">Tile actions</small>

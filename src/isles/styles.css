@@ -4139,3 +4139,14 @@ input:focus {
   width: 100%;
   color: var(--gold);
 }
+
+.island-map[data-region='4'] .art {filter:sepia(.45) hue-rotate(311deg) saturate(1.55)}
+.island-map[data-region='5'] .art {background-position:right center; transform:scaleX(-1); filter:hue-rotate(284deg)}
+.island-map[data-region='6'] .art {transform:scaleX(-1); filter:hue-rotate(74deg) brightness(.78)}
+.island-map:is([data-region='4'],[data-region='5'],[data-region='6']) .pin {width:54px;height:54px;font-size:12px;letter-spacing:0}
+.page-reward {position:absolute;z-index:2;bottom:25%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;padding:7px 12px;border:1px solid #dcba73aa;border-radius:20px;background:#061e25ed;color:#ffdb96;font:600 13px Sans;pointer-events:none}
+
+.wide .page-reward {bottom:4%}
+.route-prize {display:flex;justify-content:center;align-items:center;gap:8px;border-block:1px solid #d1a45855;background:linear-gradient(90deg,transparent,#e5a5301a,transparent);padding:10px 0;margin:10px 0;color:var(--gold);text-align:center}
+.route-prize img {width:20%;max-width:78px}
+.route-prize small {display:block;color:#d0eade;margin-top:4px}

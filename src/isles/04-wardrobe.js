@@ -1,5 +1,4 @@
-// Each Crown Sea chapter lends its regalia for the voyage. Winning lets the
-// player mix those looks and one of the island rules in a regular game.
+// Each four-stop route awards a set for regular games.
 const regalia = [
   {
     name: 'Glacier',
@@ -41,9 +40,26 @@ const regalia = [
   },
 ];
 const crownStart = 16;
-const earnedSkin = (n) => (Number.isInteger(n) && regalia[n] && record.best[crownStart + n] ? n : null);
+const rewardRegion = (n) => regions[3 + n];
+const pageFor = (i) => Math.floor((i - crownStart) / 4);
+const pageClears = (n) => {
+  const { start, stops } = rewardRegion(n);
+  return record.best.slice(start, start + stops.length).filter(Boolean).length;
+};
+const earnedSkin = (n) =>
+  Number.isInteger(n) &&
+  regalia[n] &&
+  (record.legacySets?.[n] || pageClears(n) === rewardRegion(n).stops.length)
+    ? n
+    : null;
+function pageReward(i) {
+  const n = pageFor(i),
+    set = regalia[n];
+  if (!set) return chapters[i][3];
+  return pageClears(n) + '/4 · ' + set.name + ' skins + ' + set.rule;
+}
 function loadout(d) {
-  const trial = d.chapter == null ? null : d.chapter - crownStart;
+  const trial = d.chapter == null ? null : pageFor(d.chapter);
   const pick = (n) => (d.daily ? null : trial == null ? earnedSkin(n) : regalia[trial] ? trial : null);
   return {
     skins: roles.map((_, r) => pick(d.skins?.[r])),
@@ -121,7 +137,7 @@ function wardrobe(slot = 0, preview) {
   const shown = preview ?? selected;
   const lockedPreview = shown != null && earnedSkin(shown) == null;
   const note = lockedPreview
-    ? 'Clear ' + roman[crownStart + shown] + ' · ' + chapters[crownStart + shown][0]
+    ? 'Clear ' + rewardRegion(shown).name + ' · ' + pageClears(shown) + '/4'
     : 'Equipped';
   sheet(
     'Skins & modifiers',
@@ -142,7 +158,7 @@ function wardrobe(slot = 0, preview) {
     ${rules ? icon(item ? chapterIcons[crownStart + n] : 'mark', 26) : icon(locked ? 'lock' : item ? chapterIcons[crownStart + n] : 'mark', 21)}
     <span>${rules ? item?.rule || 'No modifier' : item?.name || 'Original'}
     ${rules && item ? '<small>' + item.text + '</small>' : ''}
-    ${locked && rules ? '<small>' + icon('lock', 12) + ' Clear ' + roman[crownStart + n] + '</small>' : ''}</span></button>`;
+    ${locked && rules ? '<small>' + icon('lock', 12) + ' Clear ' + rewardRegion(n).name + '</small>' : ''}</span></button>`;
     })
     .join('')}</div>
   <button class="gold" onclick="drawSetup()">Done</button></div>`,

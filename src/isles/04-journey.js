@@ -211,6 +211,141 @@ const voyages = [
     'moon',
     '#e2acff',
   ],
+  // Ember Coast
+  [
+    'Ash Harbour',
+    'Expert',
+    'Start with a free Repellent. Searches reveal adjacent tiles and attract hunters.',
+    'Ember compass',
+    { supplied: true, echo: true, noise: true },
+    [5, 9, 8],
+    'Echo search',
+    'fire',
+    '#ffb46c',
+  ],
+  [
+    'Sun Kiln',
+    'Expert',
+    'Start in the sunbeam for +1 AP. Sealing a pedestal opens the surrounding passages.',
+    'Sun hammer',
+    { field: 'sun', forge: true },
+    [2, 4, 11],
+    'Sun +1 AP',
+    'sun',
+    '#ffd774',
+  ],
+  [
+    'Smoke Pass',
+    'Expert',
+    'The beam exposes traps in one column. Marked tremors start in round 2.',
+    'Smoke mirror',
+    { field: 'beam', forecast: true, collapseFrom: 2 },
+    [10, 3, 1],
+    'Trap beam',
+    'bolt',
+    '#ffa886',
+  ],
+  [
+    'Firebird Roost',
+    'Expert',
+    'Start with free Repellent. Hunters follow noise and move twice once the gate opens.',
+    'Firebird crest',
+    { supplied: true, noise: true, packEnrage: true },
+    [8, 0, 4],
+    'Blood hunt',
+    'fire',
+    '#ff804b',
+  ],
+  // Jade Isles
+  [
+    'Fern Hollow',
+    'Expert',
+    'Springs heal 1 HP. Searching reveals adjacent tiles. Hunters follow noise.',
+    'Fern scroll',
+    { field: 'spring', echo: true, noise: true },
+    [5, 1, 6],
+    'Spring +1 HP',
+    'heal',
+    '#79e7ac',
+  ],
+  [
+    'Rootbound',
+    'Expert',
+    'Thorns drain 1 AP. Forced crossings become permanent passages.',
+    'Root key',
+    { field: 'briar', permanentForce: true },
+    [9, 7, 3],
+    'Thorns −1 AP',
+    'vine',
+    '#bce883',
+  ],
+  [
+    'Orchid Falls',
+    'Expert',
+    'The first seal on each pedestal heals everyone by 1 HP. The tide drains 1 AP.',
+    'Orchid pearl',
+    { bloom: true, tide: true },
+    [1, 11, 2],
+    'Tide',
+    'waves',
+    '#72eacd',
+  ],
+  [
+    'Jade Citadel',
+    'Expert',
+    'Each first seal heals 1 HP and opens nearby passages. Expect 1–6 rotations per turn.',
+    'Jade crown',
+    { bloom: true, forge: true, rotationCount: 'full' },
+    [0, 4, 5],
+    'Bloom · 1–6',
+    'vine',
+    '#99f799',
+  ],
+  // Star Sea
+  [
+    'North Star',
+    'Expert',
+    'Pedestals and traps are marked from the start. Hunters follow noise.',
+    'Pole star',
+    { starMap: true, trapsHidden: false, noise: true },
+    [6, 3, 11],
+    'Star map',
+    'sense',
+    '#c2cfff',
+  ],
+  [
+    'Twin Moons',
+    'Expert',
+    'Start together for +1 AP. Forced crossings stay open. Hunters follow noise.',
+    'Twin rings',
+    { field: 'moon', permanentForce: true, noise: true },
+    [7, 2, 10],
+    'Pair +1 AP',
+    'moon',
+    '#c2b2ff',
+  ],
+  [
+    'Dark Meridian',
+    'Expert',
+    'On even rounds the cross shields you from losing 1 AP. Searches reveal adjacent tiles.',
+    'Midnight dial',
+    { field: 'eclipse', echo: true },
+    [5, 10, 1],
+    'Eclipse',
+    'sun',
+    '#efbafa',
+  ],
+  [
+    'Starfall Gate',
+    'Expert',
+    'All pedestals start revealed. Tremors begin in round 2. All hunters rage when the gate opens.',
+    'Starfall crown',
+    { starMap: true, forecast: true, collapseFrom: 2, packEnrage: true, noise: true },
+    [8, 6, 11],
+    'Starfall',
+    'moon',
+    '#db9bff',
+  ],
 ];
 for (const [title, difficulty, rule, relic, settings, team, effect, symbol, colour] of voyages) {
   chapters.push([title, difficulty, rule, relic, settings]);
@@ -238,7 +373,10 @@ try {
     JSON.parse(localStorage.getItem(profileKey) ?? localStorage.getItem('labyrinth-campaign-1')),
   );
 } catch {}
-// Pad existing six-chapter saves before testing locks or completion.
+// The original twenty-chapter release awarded a set per Crown Sea stop.
+// Keep those unlocks, without granting stars for new levels.
+if (record.best?.length === 20 && !record.legacySets)
+  record.legacySets = record.best.slice(16, 20).map(Boolean);
 record.best = chapters.map((_, i) => record.best?.[i] || 0);
 const awards = [
   ['First light', 'Escape the maze', () => s.won],
@@ -248,7 +386,10 @@ const awards = [
   ['Daybreak', 'Win a daily maze', () => s.daily && s.won],
   ['Master of Crete', 'Clear the first six chapters', () => record.best.slice(0, 6).every(Boolean)],
   ['Beyond the Storm', 'Clear the first 16 chapters', () => record.best.slice(0, 16).every(Boolean)],
-  ['Crown of the sea', 'Clear all 20 chapters', () => record.best.every(Boolean)],
+  ['Crown of the sea', 'Clear the first 20 chapters', () => record.best.slice(0, 20).every(Boolean)],
+  ['Keeper of the flame', 'Clear Ember Coast', () => pageClears(1) === 4],
+  ['Guardian of the grove', 'Clear Jade Isles', () => pageClears(2) === 4],
+  ['Beyond the horizon', 'Clear all 32 chapters', () => record.best.every(Boolean)],
 ];
 // Five explorers start unlocked for normal games: Medic, Hacker, Adventurer,
 // Treasure Hunter and Rogue. Each other explorer joins the roster the first time
@@ -304,9 +445,13 @@ function finishRecord() {
     const i = s.chapter;
     if (i != null) {
       if (!record.best[i]) {
-        rewards.push(chapters[i][3]);
-        const set = regalia[i - crownStart];
-        if (set) rewards.push(set.name + ' explorer & Minotaur skins', set.rule + ' modifier · New game');
+        if (i < crownStart) rewards.push(chapters[i][3]);
+        const page = pageFor(i);
+        if (page >= 0 && pageClears(page) === 3) {
+          const set = regalia[page];
+          if (earnedSkin(page) == null) s.unlockedSet = page;
+          else rewards.push(set.name + ' set already owned');
+        }
         for (const [c, r] of unlocks) if (c === i) rewards.push(roles[r][0] + ' unlocked');
       }
       record.best[i] = Math.max(record.best[i], s.stars);

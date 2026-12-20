@@ -129,7 +129,7 @@ const locked = (i) => i > 0 && !record.best[i - 1];
 const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const sceneStyle = (i) =>
   i >= crownStart
-    ? sceneStyle([9, 13, 6, 14][i - crownStart]) +
+    ? sceneStyle([9, 13, 6, 14, 11, 7, 13, 11, 6, 10, 8, 10, 12, 14, 15, 14][i - crownStart]) +
       ';background-color:' +
       palette[i] +
       '55;background-blend-mode:color'
@@ -146,6 +146,12 @@ function isle(i) {
     b.setAttribute('aria-label', chapters[j][0] + (locked(j) ? ' · locked' : ''));
   });
   const [title, difficulty, rule] = chapters[i];
+  islandMap.querySelector('.page-reward')?.remove();
+  if (i >= crownStart)
+    islandMap.insertAdjacentHTML(
+      'beforeend',
+      `<div class="page-reward">${icon('gem', 16)} ${pageReward(i)}</div>`,
+    );
   $('.map .launch').style.cssText = sceneStyle(i);
   $('.map .launch').innerHTML =
     `<div class="over">Chapter ${roman[i]} · ${difficulty} ${record.best[i] ? stars(record.best[i]) : ''}</div>
@@ -158,14 +164,14 @@ function collection() {
     chapters
       .map(
         (c, i) =>
-          `<div class="prize ${record.best[i] ? '' : 'locked'}">${i < 6 ? atlas(i + 3, 'treasures') : `<span class="atlas relic" style="--metal:${palette[i]}">${icon(chapterIcons[i], 29)}</span>`}<div>${record.best[i] ? c[3] : 'Chapter ' + roman[i]}<br><small>${c[0]} · ${stars(record.best[i])}</small></div></div>`,
+          `<div class="prize ${record.best[i] ? '' : 'locked'}">${i < 6 ? atlas(i + 3, 'treasures') : `<span class="atlas relic" style="--metal:${palette[i]}">${icon(chapterIcons[i], 29)}</span>`}<div>${i >= crownStart ? 'Chapter ' + roman[i] : record.best[i] ? c[3] : 'Chapter ' + roman[i]}<br><small>${c[0]} · ${stars(record.best[i])}</small></div></div>`,
       )
       .join('') +
       '<h3>Skins & modifiers</h3>' +
       regalia
         .map(
           ({ name, rule }, n) =>
-            `<p>${roman[crownStart + n]} · ${name} + ${rule} · ${earnedSkin(n) == null ? 'Locked' : 'Unlocked'}</p>`,
+            `<p>${rewardRegion(n).name} · ${name} + ${rule} · ${earnedSkin(n) == null ? 'Locked' : 'Unlocked'}</p>`,
         )
         .join('') +
       '<h3>Explorer unlocks</h3>' +
@@ -335,6 +341,14 @@ function startRun() {
   show('game');
   if (!daily) huntBriefing(true);
 }
+function routePrize(n) {
+  const set = regalia[n];
+  if (!set) return '';
+  return `<div class="route-prize"><img alt="" src="${dressed(5, n)}">
+    <div><strong>${set.name} unlocked</strong><small>Explorer & Minotaur skins</small>
+    <small>${set.rule} · New game</small></div>
+    <img alt="" src="${dressed(4, n)}"></div>`;
+}
 function result() {
   const i = s.chapter,
     advance = s.won && i != null && i < lastChapter;
@@ -344,11 +358,14 @@ function result() {
         ? 'Escaped!'
         : i === lastChapter
           ? 'The Isles freed'
-          : 'Chapter cleared'
+          : i >= crownStart && (i + 1) % 4 === 0
+            ? rewardRegion(pageFor(i)).name + ' cleared'
+            : 'Chapter cleared'
       : 'The labyrinth falls',
     `${i != null ? '<div class="banner" style="' + sceneStyle(i) + '"></div>' : ''}<p>${labelRun()} · ${s.won ? stars(s.stars) : 'Round ' + round()}</p>
  ${raceResult()}
  <p>${s.won ? E.escapeCount() + ' of ' + s.players.length + ' escaped' : esc(s.lost.reason)}</p>
+ ${routePrize(s.unlockedSet)}
  ${(s.rewards || []).map((r) => '<p>★ ' + esc(r) + '</p>').join('')}` +
       (advance ? row('Next chapter', 'setup(' + (i + 1) + ')', chapters[i + 1][0]) : '') +
       (i != null ? row('The Isles', "show('map')") : '') +

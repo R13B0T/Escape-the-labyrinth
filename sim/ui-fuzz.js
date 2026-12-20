@@ -120,7 +120,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await beforeHunt.dispose();
     assert.equal(await p.locator('.thread').count(), 0);
     // Finish each chapter from a controlled last move. Verify unlocks survive reload.
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 32; i++) {
       assert.equal(await p.evaluate(() => s.chapter), i);
       await p.evaluate(() => {
         s.openTurn = s.turn;
@@ -136,6 +136,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       await ringAct('escape');
       assert.equal(await p.evaluate(() => s.won), true);
       assert.ok(await p.evaluate(() => s.personalBest && record.chapterTimes[s.chapter] === s.race.elapsed));
+      if(i>=16) {
+        const sets=await p.evaluate(()=>regalia.map((_,n)=>earnedSkin(n)!=null));
+        assert.deepEqual(sets,[19,23,27,31].map(end=>i>=end));
+        assert.equal(await p.locator('.route-prize').count(),(i+1)%4===0?1:0);
+      }
       if (i === 5) {
         // Simulate a profile saved before the map expansion.
         await p.evaluate(() =>
@@ -148,7 +153,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         await tap('#sail');
         await tap('#start-game');
         await tap('#begin-hunt');
-      } else if (i < 19) {
+      } else if (i < 31) {
         await tap('.sheet button:has-text("Next chapter")');
         await tap('#start-game');
         await tap('#begin-hunt');
@@ -158,11 +163,11 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.equal(await p.evaluate(() => record.badges.includes('Beyond the Storm')), true);
     await p.reload();
     assert.deepEqual(await p.evaluate(() => [record.wins, roster().length, record.best]), [
-      20,
+      32,
       13,
-      Array(20).fill(3),
+      Array(32).fill(3),
     ]);
-    assert.ok(await p.evaluate(() => Object.keys(record.chapterTimes).length === 20 && !record.times));
+    assert.ok(await p.evaluate(() => Object.keys(record.chapterTimes).length === 32 && !record.times));
     // A Crown Sea victory opens independent cosmetics and a single optional rule.
     await p.evaluate(() => setup());
     await tap('#outfit');
@@ -180,7 +185,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await p.evaluate(() => closeSheet());
     // New attempts reset the clock. A loss or slower win cannot replace a clear time.
     await p.evaluate(() => {
-      record.chapterTimes[19] = 60000;
+      record.chapterTimes[31] = 60000;
       replay();
       closeSheet();
     });
@@ -203,7 +208,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
         },
         [won, ms],
       );
-      assert.equal(await p.evaluate(() => record.chapterTimes[19]), expected);
+      assert.equal(await p.evaluate(() => record.chapterTimes[31]), expected);
       assert.equal(await p.locator('.share-daily').count(), 0);
       assert.match(await p.locator('.sheet .target').innerText(), won ? /Clear time/ : /Time/);
       if (expected === 60000) {
@@ -213,7 +218,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     }
     assert.match(await p.locator('.sheet').innerText(), /Previous best/);
     await p.reload();
-    assert.deepEqual(await p.evaluate(() => [record.chapterTimes[19], record.best[19]]), [59000, 3]);
+    assert.deepEqual(await p.evaluate(() => [record.chapterTimes[31], record.best[31]]), [59000, 3]);
     assert.deepEqual(
       await p.evaluate(() => chapterTeams.flatMap((team, i) => (team.includes(12) ? [i + 1] : []))),
       [3, 11, 13, 17],
@@ -378,7 +383,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.match(await p.locator('.news').innerText(), /Tap, then choose/i);
     assert.equal(await p.locator('#news-read').count(), 0);
     await tap('#latest-news');
-    assert.match(await p.locator('.news').innerText(), /Vault of Stars/i);
+    assert.match(await p.locator('.news').innerText(), /Star Sea/i);
     await tap('#news-close');
     assert.ok(await p.evaluate(() => localStorage.getItem(newsKey) === newsIssue));
     // The tutorial plays a guided game without touching the saved run.
@@ -1407,7 +1412,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
           }
         }
         if (i >= 16) {
-          if (s.bullSkin !== i-16 || s.skins[E.player().role] !== i-16) throw Error('Missing trial skin');
+          if (s.bullSkin !== pageFor(i) || s.skins[E.player().role] !== pageFor(i)) throw Error('Missing trial skin');
           if (i === 16) {
             s.monsters = [];
             for (const j of [12,13]) Object.assign(s.tiles[j], {mask:5,seen:true,trap:false});
@@ -1433,7 +1438,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       }
       return [teams.size, new Set(roles.map((_, i) => roleArt(i))).size];
     });
-    assert.deepEqual(campaign, [20, 13]);
+    assert.deepEqual(campaign, [32, 13]);
     await p.setViewportSize({ width: 1024, height: 768 });
     await p.waitForSelector('main.wide');
     await p.evaluate(() => {

@@ -204,7 +204,23 @@ const roman = [
   'XIII',
   'XIV',
   'XV',
-  'XVI', 'XVII', 'XVIII', 'XIX', 'XX',
+  'XVI',
+  'XVII',
+  'XVIII',
+  'XIX',
+  'XX',
+  'XXI',
+  'XXII',
+  'XXIII',
+  'XXIV',
+  'XXV',
+  'XXVI',
+  'XXVII',
+  'XXVIII',
+  'XXIX',
+  'XXX',
+  'XXXI',
+  'XXXII',
 ];
 const islandMap = document.createElement('div');
 islandMap.className = 'island-map';
@@ -246,7 +262,46 @@ const regions = [
       [45, 15],
     ],
   },
-  {name:'Crown Sea',start:16,stops:[[28,65],[73,48],[31,34],[73,19]]},
+  {
+    name: 'Crown Sea',
+    start: 16,
+    stops: [
+      [28, 65],
+      [73, 48],
+      [31, 34],
+      [73, 19],
+    ],
+  },
+  {
+    name: 'Ember Coast',
+    start: 20,
+    stops: [
+      [70, 64],
+      [32, 50],
+      [73, 39],
+      [24, 26],
+    ],
+  },
+  {
+    name: 'Jade Isles',
+    start: 24,
+    stops: [
+      [71, 65],
+      [29, 51],
+      [71, 38],
+      [21, 27],
+    ],
+  },
+  {
+    name: 'Star Sea',
+    start: 28,
+    stops: [
+      [30, 64],
+      [68, 50],
+      [27, 39],
+      [76, 26],
+    ],
+  },
 ];
 function browseRegion(index) {
   const { start, stops } = regions[index];
@@ -282,7 +337,7 @@ function drawRegion(index) {
 }
 function sheet(title, body) {
   if (busy) return;
-  if (typeof ringClose === 'function' && board) (ringClose(), packClose());
+  if (typeof ringClose === 'function' && board) ringClose(), packClose();
   let o = $('#overlay');
   o.innerHTML =
     '<div class="sheet" role="dialog"><button class="x" aria-label="Close" onclick="closeSheet()">' +
