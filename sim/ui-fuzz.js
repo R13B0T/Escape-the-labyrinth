@@ -372,6 +372,15 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await p.reload();
     await p.waitForSelector('#resume');
     assert.equal(await p.locator('#overlay.on .news').count(), 0);
+    // The previous issue stays available without resetting the read flag.
+    await p.evaluate(() => menu());
+    await tap('#menu-previous-news');
+    assert.match(await p.locator('.news').innerText(), /Tap, then choose/i);
+    assert.equal(await p.locator('#news-read').count(), 0);
+    await tap('#latest-news');
+    assert.match(await p.locator('.news').innerText(), /Vault of Stars/i);
+    await tap('#news-close');
+    assert.ok(await p.evaluate(() => localStorage.getItem(newsKey) === newsIssue));
     // The tutorial plays a guided game without touching the saved run.
     const savedRun = await p.evaluate(() => localStorage.getItem(key));
     await p.evaluate(() => tutorialStart());

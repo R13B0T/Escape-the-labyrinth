@@ -4129,3 +4129,13 @@ input:focus {
 .looks.ruleset button { flex-direction:row; justify-content:start; text-align:left; padding:8px 12px; gap:12px; }
 .looks.ruleset svg { flex-shrink:0; }
 .fittings .gold { width:100%; margin-top:14px; }
+
+.news .news-tip {
+  margin: 12px 0;
+  color: #e2ede9;
+}
+.news #latest-news {
+  margin-top: 10px;
+  width: 100%;
+  color: var(--gold);
+}

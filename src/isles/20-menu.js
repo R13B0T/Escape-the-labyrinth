@@ -133,7 +133,9 @@ function menu() {
         ${inGame ? tile('menu-home', 'back', 'Home', 'Title screen', "show('home')") : tut ? '' : tile('menu-tutorial', 'forward', 'Tutorial', 'Learn by playing', 'tutorialStart()')}
       </div>
       <div class="hub-head">Learn</div>
-      <div class="hub-chips">${chip('menu-guide', 'book', 'How to play', 'guide()')}${inGame && !tut ? chip('menu-tutorial', 'forward', 'Tutorial', 'tutorialStart()') : ''}${chip('menu-news', 'scroll', 'What’s new', 'news()', unread)}</div>
+      <div class="hub-chips">${chip('menu-guide', 'book', 'How to play', 'guide()')}${inGame && !tut ? chip('menu-tutorial', 'forward', 'Tutorial', 'tutorialStart()') : ''}</div>
+      <div class="hub-head">News</div>
+      <div class="hub-chips">${chip('menu-news', 'scroll', 'What’s new', 'news()', unread)}${chip('menu-previous-news', 'back', 'Previous news', 'previousNews()')}</div>
       <div class="hub-head">Progress</div>
       <div class="hub-chips">${chip('menu-collection', 'gem', 'Collection', 'collection()')}${chip('menu-records', 'heart', 'Records', 'records()')}${s ? chip('menu-dice', 'hack', 'Dice log', 'historySheet()') : ''}</div>
       <div class="hub-head">Explorers</div>
