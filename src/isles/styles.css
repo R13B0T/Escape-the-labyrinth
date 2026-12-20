@@ -3239,8 +3239,8 @@ input:focus {
   box-shadow: 0 3px 8px #000b;
 }
 .ring .hub.aside {
-  left: 8px;
-  top: 8px;
+  left: 4px;
+  top: 4px;
   width: 32px;
   height: 32px;
 }
@@ -3363,6 +3363,19 @@ input:focus {
   letter-spacing: 0.4px;
   color: #ff8f7a;
   text-transform: none;
+}
+#board .ring .opt em {
+  top: 51px;
+  padding: 1px 5px;
+  width: max-content;
+  max-width: 104px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transform-origin: top center;
+  line-height: 11px;
+}
+#board .ring .opt em small {
+  line-height: 11px;
 }
 .ring .opt.person em small {
   color: #ff8f7a;

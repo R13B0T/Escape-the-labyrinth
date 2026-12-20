@@ -450,7 +450,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await p.evaluate(() => {
       s.couriered = false;
       s.ap = 4;
-      Object.assign(s.players[1], { pos: 1, items: ['Medpac'], starterCount: 0 });
+      Object.assign(s.players[1], { pos: 1, items: ['Medpac'], starterCount: 0, started: true });
       render();
     });
     await tap('#pack');
@@ -984,6 +984,50 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     });
     assert.deepEqual(cluster, [7, true, 2, 2]);
     assert.deepEqual(await crowd(), [7, 1]);
+    // Exercise the A3 pile-up, every other tile and long custom names. Check
+    // rendered bounds and hit testing after the game's own mobile scaling.
+    await p.evaluate(async () => {
+      await document.fonts.ready;
+      const party = [...s.players.slice(0, 2), ...s.monsters, ...s.players.slice(2)];
+      const name = s.players[0].name;
+      const bounds = board.getBoundingClientRect();
+      for (const count of [2, 3, 4, 5, 6, 7]) {
+        s.players[0].name = count === 7 ? 'W'.repeat(18) : name;
+        for (let i = 0; i < 25; i++) {
+          party.forEach((q, k) => (q.pos = k < count ? i : (i + 1) % 25));
+          ringOpen(i, 'party');
+          const buttons = [...board.querySelectorAll('.ring .person, .ring .hub')];
+          if (buttons.length !== count + 1) throw Error('Missing choices on ' + E.at(i));
+          const occupied = [];
+          for (const button of buttons) {
+            const r = button.getBoundingClientRect();
+            const target = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+            if (!button.contains(target)) throw Error('Blocked choice on ' + E.at(i));
+            const parts = [button, ...button.querySelectorAll('em, b, .hearts')];
+            const rects = parts.map((el) => el.getBoundingClientRect());
+            for (const a of rects) {
+              if (
+                a.left < bounds.left ||
+                a.right > bounds.right ||
+                a.top < bounds.top ||
+                a.bottom > bounds.bottom
+              )
+                throw Error('Clipped choice on ' + E.at(i));
+              if (
+                occupied.some(
+                  (b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top,
+                )
+              )
+                throw Error('Overlapping choices on ' + E.at(i));
+            }
+            occupied.push(...rects);
+          }
+        }
+      }
+      ringClose();
+      party.forEach((q) => (q.pos = 11));
+      s.players[0].name = name;
+    });
     // Check the animated path and orientation for a negative quarter turn.
     await p.evaluate(async () => {
       s.monsters = [{ id: 0, pos: 8 }];

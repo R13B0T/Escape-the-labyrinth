@@ -120,7 +120,7 @@ function ringPerson(q) {
     hp = bull ? 0 : s.players[q.img].hp;
   return {
     art: portrait(q.img),
-    label: esc(q.name),
+    label: bull ? q.name.replace(/ Minotaur$/, '') : q.name,
     small: bull ? 'Minotaur' : hp ? ringHearts(hp) : 'Down',
     said: bull ? '' : hp ? hp + ' of 5 health' : 'Down',
     hp: !bull && hp > 0,
@@ -131,7 +131,7 @@ function ringPerson(q) {
   };
 }
 // Returns false when the tile has nothing to show, so the caller can explain why.
-function ringOpen(i, open = null) {
+function ringOpen(i, open = null, page = 0) {
   if (busy) return false;
   ringClose();
   const groups = ringGroups(i),
@@ -177,6 +177,19 @@ function ringOpen(i, open = null) {
         run: () => ringOpen(i, 'party'),
       });
   }
+  // A large Courier hand-off can exceed the eight spaces around the tile.
+  if (petals.length > 8) {
+    const pages = Math.ceil(petals.length / 7);
+    petals = petals.slice(page * 7, page * 7 + 7);
+    petals.push({
+      type: 'more',
+      parent: true,
+      label: 'More',
+      cost: page + 1 + '/' + pages,
+      art: icon('forward', 24),
+      run: () => ringOpen(i, open, (page + 1) % pages),
+    });
+  }
   const back = open && choices > 1;
   const x = cx(i) + 38,
     y = cy(i) + 38,
@@ -201,23 +214,70 @@ function ringOpen(i, open = null) {
   hub.innerHTML = icon(back ? 'back' : 'close', 17);
   hub.onclick = () => (back ? ringOpen(i) : ringClose());
   ring.append(hub);
-  placePetals(ring, petals, start, step, radius);
   board.classList.add('ringing');
   board.append(veil, ring);
+  placePetals(ring, petals, start, step, radius, { x, y });
   const kind = s.tiles[i].seen ? E.tileType(i) : 'unexplored';
   notice(E.at(i) + ' · ' + kind[0].toUpperCase() + kind.slice(1));
   return true;
 }
+// Measure in board pixels, independent of phone scaling and the opening animation.
+function fitTileRing(buttons, fan, { x, y }) {
+  const labels = buttons.map((button) => button.querySelector('em'));
+  const sizes = labels.map((label) => ({ w: label.offsetWidth, h: label.offsetHeight }));
+  // Keep even a long unbroken custom name inside its slot.
+  const boxes = sizes.map(({ w, h }, k) => {
+    if (h > 44) labels[k].style.scale = 44 / h;
+    const cx = x + fan[k][0],
+      cy = y + fan[k][1],
+      half = Math.max(32, w / 2);
+    return { left: cx - half, right: cx + half, top: cy - 30, bottom: cy + 29 + Math.min(h, 44) };
+  });
+  const focus = { left: x - 38, right: x + 38, top: y - 38, bottom: y + 38 };
+  const overlaps = (a, b) =>
+    a.left < b.right + 4 && a.right > b.left - 4 && a.top < b.bottom + 4 && a.bottom > b.top - 4;
+  // Keep the original fan wherever it fits, including labels and AP badges.
+  if (
+    boxes.every(
+      (a, k) =>
+        a.left >= 4 &&
+        a.right <= 376 &&
+        a.top >= 4 &&
+        a.bottom <= 376 &&
+        !overlaps(a, focus) &&
+        !boxes.slice(0, k).some((b) => overlaps(a, b)),
+    )
+  )
+    return fan;
+
+  // Pack the nearest slots around the highlighted tile. Only move a row or
+  // column inward when its labels would cross the board edge.
+  function axis(c, size) {
+    const gap = 5,
+      step = Math.max(76, size) + gap,
+      edge = size / 2 + gap;
+    const first = c === 190 ? c - step : c < 190 ? c : c - 2 * step;
+    const start = Math.max(edge, Math.min(380 - edge - 2 * step, first));
+    return [start - c, start + step - c, start + 2 * step - c];
+  }
+  const width = Math.max(...boxes.map((b) => b.right - b.left));
+  const height = Math.max(...boxes.map((b) => b.bottom - b.top));
+  const slots = axis(y, height).flatMap((dy) => axis(x, width).map((dx) => [dx, dy]));
+  const distance = ([dx, dy]) => dx * dx + dy * dy;
+  slots.sort((a, b) => distance(a) - distance(b));
+  // The nearest slot belongs to the tile. Centre the rest including the label.
+  const spots = slots.slice(1, buttons.length + 1).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  return spots.map(([dx, dy]) => [dx, dy + 30 - height / 2]);
+}
 // Shared by the tile ring and the pack ring. Fills the fan in reading order.
-function placePetals(ring, petals, start, step, radius, leftToRight = false) {
-  const spots = petals
+function placePetals(ring, petals, start, step, radius, tile = null) {
+  const fan = petals
     .map((_, k) => {
       const angle = ((start + k * step) * Math.PI) / 180;
       return [Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius)];
     })
-    .sort((a, b) => (leftToRight ? a[0] - b[0] : a[1] - b[1] || a[0] - b[0]));
-  petals.forEach((p, k) => {
-    const [dx, dy] = spots[k];
+    .sort((a, b) => (tile ? a[1] - b[1] || a[0] - b[0] : a[0] - b[0]));
+  const buttons = petals.map((p) => {
     const b = document.createElement('button');
     b.className =
       'opt' +
@@ -228,19 +288,31 @@ function placePetals(ring, petals, start, step, radius, leftToRight = false) {
       (p.off ? ' off' : '') +
       (p.note ? ' note' : '') +
       (p.hp ? ' hp' : '');
-    b.style.cssText = `left:${dx}px;top:${dy}px;--fx:${-dx}px;--fy:${-dy}px${p.face ? ';--face:' + p.face : ''}`;
-    b.setAttribute('aria-label', p.label + (p.small ? ' · ' + (p.said || p.small) : '') + (p.cost ? ' · ' + p.cost : ''));
+    if (p.face) b.style.setProperty('--face', p.face);
+    b.setAttribute(
+      'aria-label',
+      p.label + (p.small ? ' · ' + (p.said || p.small) : '') + (p.cost ? ' · ' + p.cost : ''),
+    );
     if (p.type) b.dataset.type = p.type;
     if (p.off) b.setAttribute('aria-disabled', 'true');
     b.innerHTML =
       p.art +
       (p.cost ? `<b>${p.cost}</b>` : '') +
-      `<em>${p.label}${p.pips ? `<span class="pips">${p.pips.map((kind) => `<i class="${kind}"></i>`).join('')}</span>` : ''}${p.small ? `<small>${p.small}</small>` : ''}</em>`;
+      `<em>${esc(p.label)}${p.pips ? `<span class="pips">${p.pips.map((kind) => `<i class="${kind}"></i>`).join('')}</span>` : ''}${p.small ? `<small>${p.type === 'courier' ? esc(p.small) : p.small}</small>` : ''}</em>`;
     b.onclick = (e) => {
       e.stopPropagation();
       if (!busy) p.run();
     };
-    ring.append(b);
+    return b;
+  });
+  ring.append(...buttons);
+  const spots = tile ? fitTileRing(buttons, fan, tile) : fan;
+  buttons.forEach((button, k) => {
+    const [dx, dy] = spots[k];
+    button.style.left = dx + 'px';
+    button.style.top = dy + 'px';
+    button.style.setProperty('--fx', -dx + 'px');
+    button.style.setProperty('--fy', -dy + 'px');
   });
 }
 // Pack fans out above its dock button: items with their count top right and
@@ -345,7 +417,7 @@ function packOpen() {
     packClose();
   };
   ring.append(hub);
-  placePetals(ring, petals, start, step, radius, true);
+  placePetals(ring, petals, start, step, radius);
   layer.append(ring);
   game.append(layer);
   if (!p.items.length) notice('Pack is empty · search floor tiles to find items');
