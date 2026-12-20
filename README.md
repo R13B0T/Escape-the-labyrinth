@@ -70,6 +70,10 @@ See [`sim/RESULTS.md`](sim/RESULTS.md).
 - **Game checks** (`.github/workflows/checks.yml`) runs on every pull request and every push to `main`. It runs the balance gate (`sim/check.js`, 400 games per party size, extended to 2,000 within two standard errors of either limit) and plays random games through the built page (`sim/ui-fuzz.js`). A red cross means a change broke balance or the interface.
 - **Build and publish** (`.github/workflows/publish.yml`) runs when `src/`, `assets/` or `build.js` change on `main`. It rebuilds `Escape-the-Labyrinth.html` and commits it, so GitHub Pages always serves the latest game.
 
+## News
+
+Open **Menu → What’s new** for the Crown Sea release article. **Menu → Previous news** keeps the earlier illustrated bulletin available, even after marking the latest issue as read.
+
 ## Expeditions
 
 Choose Campaign or Daily maze from Home or the in-game menu. Starting another expedition replaces the active board. The collection and personal records stay in this browser. No account or server is required.
