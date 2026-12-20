@@ -74,7 +74,12 @@ See [`sim/RESULTS.md`](sim/RESULTS.md).
 
 Choose Campaign or Daily maze from Home or the in-game menu. Starting another expedition replaces the active board. The collection and personal records stay in this browser. No account or server is required.
 
-- The 16 chapters span Crete (I–VI), Wild Isles (VII–XI) and Outer Sea (XII–XVI). Use the arrows beside the region name to browse. Clear each chapter with its fixed team to earn its artefact and open the next. Normal games start with five explorers (Medic, Hacker, Adventurer, Treasure Hunter, Rogue). Clearing II, III, IV, VI, VIII, X, XII and XVI unlocks Mariner, Cursed, Engineer, Minotaur Hunter, Control Freak, Oracle, Courier and finally Over Achiever. Locked explorers show greyed out on the setup screen. Daily mazes always use the full roster.
+- The 20 chapters span Crete (I–VI), Wild Isles (VII–XI), Outer Sea (XII–XVI) and Crown Sea (XVII–XX). Use the arrows beside the region name to browse. Clear each chapter with its fixed team to earn its artefact and open the next. Normal games start with five explorers (Medic, Hacker, Adventurer, Treasure Hunter, Rogue). Clearing II, III, IV, VI, VIII, X, XII and XVI unlocks Mariner, Cursed, Engineer, Minotaur Hunter, Control Freak, Oracle, Courier and finally Over Achiever. Locked explorers show greyed out on the setup screen. Daily mazes always use the full roster.
+- **New game → Skins & modifiers** lets you select each explorer’s outfit, a look shared by large and roaming Minotaurs, and one optional rule. Tap a portrait to preview locked looks. Each Crown Sea victory unlocks a set on this device. Campaign teams and Daily mazes keep their own rules. Replaying a single game retains its selections.
+- **XVII Shatter Strait** unlocks Glacier and Ice bridges. Forced crossings stay open.
+- **XVIII Pyre of Icarus** unlocks Firebird and Repellent kit. Each explorer gets one free Repellent.
+- **XIX Sacred Grove** unlocks Dryad and Bloom. The first seal on each pedestal heals each injured explorer still in the maze by 1 HP.
+- **XX Vault of Stars** unlocks Starfall and Star map. All pedestals start revealed.
 - The daily Standard challenge resets at midnight AEST and uses a shared date, a fixed party and seeded rolls. Reloading resumes the saved random sequence.
 - Sound in the menu controls the adaptive score and effects. The system reduced motion setting skips automatic movement animations.
 - Run `node sim/pedestals.js` for the A2 repeated-pair and final two-token regression.
