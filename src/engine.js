@@ -180,6 +180,13 @@ function migrate(){
   }
   if(!state)return;
   state.events??=[];
+  // Old saves could keep unspent AP after a mid-turn knockout. A lone AP
+  // is legitimate if this explorer already began the turn downed.
+  if(!state.hold&&player().hp===0&&state.ap>0){
+    const startedWithMore=state.log?.some(({turn,message})=>
+      turn===state.turn&&/ began their turn with [2-9] AP\.$/.test(message));
+    if(state.ap>1||startedWithMore)state.ap=0;
+  }
   for(const [id,p] of state.players.entries()){
     if(p.starterCount!=null)continue;
     // Older builds spent the first matching copy. Count prior uses so a
@@ -274,8 +281,11 @@ function hit(id,amount,kind,source='Minotaur'){
     return;
   }
   if(before&&!p.hp){
+    // Guided teammates move using the active explorer's AP, not their own.
+    if(id===state.active)state.ap=0;
     state.stats.downed++;
-    announce('Health','Player downed',`${p.name} gets 1 AP on each turn. A teammate on the same tile can spend ${tune().rescueCost} AP to rescue them. One more hit and they are lost.`,{icon:'♥'});
+    const apLoss=id===state.active?' Any remaining AP is lost.':'';
+    announce('Health','Player downed',`${p.name} is down.${apLoss} While down, they start each turn with 1 AP. A teammate on the same tile can spend ${tune().rescueCost} AP to rescue them. One more hit and they are lost.`,{icon:'♥'});
   }
 }
 // On equal volume, the most recent sound wins.

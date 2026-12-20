@@ -1126,16 +1126,16 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     assert.deepEqual(braces, [false, true, true]);
     console.log('Radial tile menu, Quick taps and Hack choices and brace rules passed');
     // Standard game, C3 to a hidden trap at D3. Force the draw and any rolls.
-    const trigger = async (card, rolls, capped = false) => {
+    const trigger = async (card, rolls, { capped = false, hp = 5, expectedAP = 3 } = {}) => {
       await p.evaluate(
-        ({ card, rolls, capped }) => {
+        ({ card, rolls, capped, hp }) => {
           setup();
           draft.count = 2;
           draft.difficulty = 'Standard';
           startRun();
           closeSheet();
           fast = true;
-          Object.assign(s.players[0], { pos: 12, role: 8, hp: 5 });
+          Object.assign(s.players[0], { pos: 12, role: 8, hp });
           s.players[1].pos = 7;
           s.gate = 22;
           s.monsters = [{ id: 0, pos: 14 }];
@@ -1154,7 +1154,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
           E.rng = () => rolls.shift() ?? 0.12;
           render();
         },
-        { card, rolls, capped },
+        { card, rolls, capped, hp },
       );
       assert.equal(await p.locator('.trap-mark').count(), 0);
       await tap('#tap13');
@@ -1162,7 +1162,9 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
       assert.equal(await p.locator('.trap-emblem').count(), 2);
       assert.match(await p.locator('.hunt').innerText(), /Trap at D3/);
       await p.evaluate(() => finishTurn());
-      assert.deepEqual(await p.evaluate(() => [board.inert, known.length, s.turn, s.ap]), [true, 0, 1, 3]);
+      assert.deepEqual(await p.evaluate(() => [board.inert, known.length, s.turn, s.ap]), [
+        true, 0, 1, expectedAP,
+      ]);
     };
     await trigger('spawn', [0.68, 0.52]);
     assert.match(await p.locator('#trap-summary').innerText(), /New Minotaur at E4/i);
@@ -1181,7 +1183,7 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('.hunt');
     assert.match(await p.locator('.hunt-locations').innerText(), /Roamer · E4/);
     await tap('#begin-hunt');
-    await trigger('spawn', [], true);
+    await trigger('spawn', [], { capped: true });
     assert.match(await p.locator('#trap-summary').innerText(), /No new Minotaur/i);
     assert.equal(await p.evaluate(() => s.monsters.length), 2);
     await tap('#accept-trap');
@@ -1203,7 +1205,31 @@ const game = require('node:fs').readFileSync(path.join(__dirname, '..', 'Escape-
     await tap('#tap12');
     assert.equal(await p.evaluate(() => E.player().pos), 12);
     assert.equal(await p.locator('.trap-mark:not(.occupied)').count(), 1);
-    console.log('Trap outcomes, acceptance, reload and figure size checks passed');
+    // A knockout burns the remaining AP immediately, even before accepting
+    // the trap. Resuming the save must not grant next turn's single AP early.
+    await trigger(1, [0.95], { hp: 1, expectedAP: 0 });
+    assert.match(await p.locator('#trap-summary').innerText(), /Downed/i);
+    await p.reload();
+    await tap('#resume');
+    await tap('#accept-trap');
+    assert.deepEqual((await state()).slice(0, 2), [0, 0]);
+    assert.equal(await p.evaluate(() => E.options(12).some((a) => !a.disabled)), false);
+    await p.evaluate(() => {
+      s.events = [];
+      s.monsters = [];
+      s.tiles[7].trap = false;
+      s.solo = true;
+    });
+    await tap('#end');
+    await p.evaluate(() => {
+      s.ap = 0;
+    });
+    await tap('#end');
+    assert.deepEqual((await state()).slice(0, 2), [0, 1]);
+    await p.reload();
+    await tap('#resume');
+    assert.deepEqual((await state()).slice(0, 2), [0, 1]);
+    console.log('Trap outcomes, downed AP, acceptance, reload and figure size checks passed');
     // Attempt to change every roster both before and after opening the chapter.
     const campaign = await p.evaluate(() => {
       const teams = new Set();
